@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1016">
+<title>Plumbdeep v3 · Demo</title>
+<style>
+html, body { margin: 0; padding: 0; border: 0; height: 100%; background: #0d1016; color: #f2ead8;
+  overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  font-family: Georgia, 'Times New Roman', serif; }
+#canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; outline: none; touch-action: none; }
+#tela { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 18px; padding: 24px; box-sizing: border-box; text-align: center;
+  background: radial-gradient(ellipse at 50% 30%, #1d2634 0%, #0d1016 70%); z-index: 2; }
+#tela h1 { margin: 0; font-size: clamp(34px, 9vw, 64px); letter-spacing: 0.08em; color: #f5d79a;
+  text-shadow: 0 2px 0 #3a2a14, 0 0 24px rgba(245, 190, 110, 0.35); }
+#tela p { margin: 0; color: #b9c0cc; font-size: clamp(14px, 3.8vw, 18px); max-width: 520px; line-height: 1.4; }
+#barra { width: min(420px, 80vw); height: 12px; border-radius: 6px; background: #05070a; border: 1px solid #6b5332; overflow: hidden; }
+#barra div { height: 100%; width: 0%; background: linear-gradient(90deg, #a8742e, #f5d79a); transition: width 0.15s; }
+#estado { font-size: 14px; color: #8d95a3; min-height: 1.3em; }
+#tocar { display: none; font: inherit; font-size: clamp(18px, 5vw, 24px); color: #1a1208; background: #f2c879;
+  border: 2px solid #fff1cf; border-radius: 14px; padding: 16px 34px; cursor: pointer;
+  box-shadow: 0 0 0 4px rgba(242, 200, 121, 0.18), 0 6px 22px rgba(0, 0, 0, 0.5); }
+#tocar:active { transform: scale(0.97); }
+#aviso { display: none; position: fixed; inset: 0; z-index: 3; background: rgba(5, 7, 10, 0.92);
+  align-items: center; justify-content: center; flex-direction: column; gap: 14px; padding: 24px; text-align: center; }
+#aviso button { font: inherit; font-size: 18px; padding: 12px 26px; border-radius: 10px; border: 1px solid #f2c879;
+  background: #2a2216; color: #f2ead8; }
+small { color: #6f7785; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Seu navegador não suporta canvas.</canvas>
+<div id="tela">
+  <h1>PLUMBDEEP</h1>
+  <p>A Guilda do Prumo · demo de combate co-op</p>
+  <div id="barra"><div></div></div>
+  <div id="estado">preparando…</div>
+  <button id="tocar">Tocar para começar</button>
+  <p><small>Toque: joystick à esquerda, botões à direita · PC: WASD, J ataque, K habilidade, Espaço esquiva, L passar</small></p>
+</div>
+<div id="aviso"><p id="aviso_txt"></p><button onclick="location.reload()">Recarregar</button></div>
+<script>
+// Pacote: o .wasm e o .pck vêm comprimidos com gzip e divididos em partes .bin (limite de 15 MB por arquivo).
+// Este script baixa as partes, junta, descomprime (DecompressionStream) e entrega ao Godot por um fetch interceptado.
+const PACOTE = __PACOTE__;
+const barra = document.querySelector('#barra div');
+const estado = document.getElementById('estado');
+const btn = document.getElementById('tocar');
+const prontos = {};
+function aviso(t) {
+  document.getElementById('aviso_txt').textContent = t;
+  document.getElementById('aviso').style.display = 'flex';
+}
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('dblclick', (e) => e.preventDefault());
+
+let baixado = 0;
+const totalGz = Object.values(PACOTE).reduce((a, p) => a + p.gz, 0);
+async function baixarParte(url) {
+  const r = await fetch(url, { cache: 'force-cache' });
+  if (!r.ok) throw new Error('falha ao baixar ' + url + ' (' + r.status + ')');
+  const leitor = r.body.getReader();
+  const pedacos = [];
+  for (;;) {
+    const { done, value } = await leitor.read();
+    if (done) break;
+    pedacos.push(value);
+    baixado += value.length;
+    barra.style.width = (100 * Math.min(baixado / totalGz, 1)).toFixed(1) + '%';
+    estado.textContent = 'baixando ' + (baixado / 1048576).toFixed(1) + ' de ' + (totalGz / 1048576).toFixed(1) + ' MB';
+  }
+  return new Blob(pedacos);
+}
+async function montar(nome) {
+  const p = PACOTE[nome];
+  const blobs = [];
+  for (const parte of p.partes) blobs.push(await baixarParte(parte));
+  const ds = new Blob(blobs).stream().pipeThrough(new DecompressionStream('gzip'));
+  const buf = await new Response(ds).arrayBuffer();
+  if (buf.byteLength !== p.tam) throw new Error(nome + ': tamanho inesperado ' + buf.byteLength);
+  prontos[nome] = buf;
+}
+
+// fetch interceptado: o Godot pede godot.wasm e godot.pck; respondemos com os bytes já montados
+const fetchOriginal = window.fetch.bind(window);
+window.fetch = function (rec, opts) {
+  const url = typeof rec === 'string' ? rec : (rec && rec.url) || '';
+  const nome = url.split('?')[0].split('/').pop();
+  if (PACOTE[nome] && prontos[nome]) {
+    const buf = prontos[nome];
+    delete prontos[nome]; // libera a memória depois de entregar
+    const tipo = nome.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream';
+    return Promise.resolve(new Response(buf, { status: 200, headers: { 'Content-Type': tipo, 'Content-Length': String(buf.byteLength) } }));
+  }
+  return fetchOriginal(rec, opts);
+};
+
+let engine = null;
+function iniciar() {
+  btn.style.display = 'none';
+  estado.textContent = 'iniciando o motor…';
+  barra.style.width = '100%';
+  const canvas = document.getElementById('canvas');
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    aviso('O navegador perdeu o contexto gráfico (WebGL), geralmente por falta de memória ou ao trocar de app. Recarregue a página.');
+  }, false);
+  // tela cheia onde o navegador deixa (no iPhone o Safari não permite para o canvas; use "Adicionar à Tela de Início")
+  try {
+    const el = document.documentElement;
+    if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  } catch (e) {}
+  // desbloqueio do áudio no gesto (o iOS só toca som criado/retomado num toque)
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) { const ac = new AC(); const b = ac.createBuffer(1, 1, 22050); const s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); ac.resume(); setTimeout(() => ac.close(), 500); }
+  } catch (e) {}
+  const cfg = __CONFIG__;
+  engine = new Engine(cfg);
+  engine.startGame({
+    onProgress: (c, t) => { if (t > 0) barra.style.width = (100 * c / t).toFixed(1) + '%'; },
+  }).then(() => {
+    document.getElementById('tela').style.display = 'none';
+    canvas.focus();
+  }, (err) => { console.error(err); aviso('Erro ao iniciar: ' + (err && err.message ? err.message : err)); });
+}
+btn.addEventListener('click', iniciar);
+
+// roda depois que o godot.js carregou (o fetch já foi interceptado antes dele)
+window.addEventListener('load', async () => {
+  const falta = (typeof Engine !== 'undefined') ? Engine.getMissingFeatures({ threads: false }) : ['godot.js'];
+  if (falta.length) { aviso('Este navegador não tem: ' + falta.join(', ')); return; }
+  if (typeof DecompressionStream === 'undefined') { aviso('Este navegador é antigo demais (falta DecompressionStream). Atualize o Safari/Chrome.'); return; }
+  try {
+    for (const nome of Object.keys(PACOTE)) await montar(nome);
+    estado.textContent = 'pronto';
+    btn.style.display = 'block';
+    if (new URLSearchParams(location.search).has('auto')) iniciar();
+  } catch (e) {
+    console.error(e);
+    aviso('Não foi possível baixar a demo: ' + e.message);
+  }
+});
+</script>
+<script src="godot.js"></script>
+</body>
+</html>
