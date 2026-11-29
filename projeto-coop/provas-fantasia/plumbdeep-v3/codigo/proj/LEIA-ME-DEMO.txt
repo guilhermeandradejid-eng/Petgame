@@ -1,0 +1,33 @@
+PLUMBDEEP v3 — DEMO JOGÁVEL (treino na Poça sob a Cascata)
+
+O que é: o mesmo mundo, os mesmos 4 heróis (Cavaleiro, Arqueira, Maga, Clérigo), animações, fichas de golpe, efeitos
+e juice das provas, agora no seu controle, contra Afogados e um Guarda Afundado que reagem, morrem e voltam.
+
+Como abrir
+  1. Instale o Godot 4.7.2 (versão padrão, não a .NET).
+  2. Abra esta pasta (a que tem project.godot) no Godot e aperte F5 (Rodar). Sem argumentos, o projeto abre a demo.
+     Na primeira vez o Godot importa os arquivos; pode levar alguns minutos.
+  Pela linha de comando:
+     godot --path .  -- cena=demo pc=1                                   (nível PC: névoa volumétrica, SSAO, luzes reais)
+     godot --path . --rendering-method gl_compatibility -- cena=demo      (nível iPhone/web)
+     godot --path .  -- cena=demo pc=1 auto=1                            (vitrine automática: cada herói faz combo e especial)
+
+Controles (teclado)
+  1 2 3 4 / Tab   troca de herói
+  W A S D / setas anda;  Shift corre
+  J               ataque; aperte de novo na janela de cancelamento para o combo
+                  (Cavaleiro: corte, revés, golpe descendente; Clérigo: maçada, revés, esmagamento;
+                   Arqueira: tiros rápido e firme; Maga: faíscas em cadeia)
+  K               especial: Cavaleiro = pancada de escudo; Arqueira = tiro carregado;
+                  Maga = Arco Voltaico (a Corrente; na poça ela corre pela água); Clérigo = Bênção (círculo sagrado e cura)
+  L               Cavaleiro = bloqueio; Arqueira = flecha de resina (Visgo isolante) no aliado mais perto
+  Q / E           gira a câmera;   roda do mouse ou + / -  zoom
+  R               os inimigos voltam;   F1 esconde a ajuda;   Esc sai
+Toque ou mouse
+  Botões na tela: heróis (embaixo, à esquerda) e Ataque / Especial / Extra (embaixo, à direita).
+  Toque ou clique no chão: o herói anda até lá (corre se for longe).
+
+Limites desta demo
+  - Os inimigos são bonecos de treino (sem IA de ataque).
+  - Não há som.
+  - Os outros heróis ficam parados enquanto você controla um.
