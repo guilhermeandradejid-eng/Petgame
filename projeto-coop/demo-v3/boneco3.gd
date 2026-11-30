@@ -11,20 +11,21 @@ const A := "res://assets/"
 static var shaders := {}
 static var fichas := {}
 static var texs := {}
+static var glbs := {}
 
 static var M_FLASH := 1
 const HEROIS := ["cavaleiro", "arqueira", "maga", "clerigo"]
-const BICHOS := ["carnical", "isca", "guarda"]
+const BICHOS := ["afogado", "lanterneiro", "guarda", "aranha", "cultista", "brotado", "carrasco", "treino"]
 # cor escura do contorno: própria de cada personagem (não depende da cor do jogador)
 const CONTORNO := {"cavaleiro": Color("1e1214"), "arqueira": Color("141a10"), "maga": Color("1a1020"), "clerigo": Color("1e160e"),
-	"carnical": Color("0c0a10"), "isca": Color("0a0810"), "guarda": Color("0a0a0e")}
-const PELE := {"cavaleiro": Color("d9a07c"), "arqueira": Color("d6a07a"), "maga": Color("6a4636"), "clerigo": Color("b98262"),
-	"carnical": Color("8a8a7a"), "isca": Color("b0a0a8"), "guarda": Color("303038")}
-const ABERTURA := {"cavaleiro": 0.7, "arqueira": 0.8, "maga": 0.64, "clerigo": 0.72}
-# r1: formato do olho por classe: [inclina, baixo, amendoa, fundo]
-const OLHO := {"cavaleiro": [-0.08, 0.3, 0.0, 0.2], "arqueira": [0.18, 0.08, 1.0, 0.0], "maga": [-0.4, 0.12, 0.3, 0.1], "clerigo": [0.0, 0.18, 0.0, 1.0]}
-const EMIS := {"cavaleiro": Color("ffc070"), "arqueira": Color("ffc070"), "maga": Color("9ee8ff"), "clerigo": Color("ffd890"),
-	"carnical": Color("ff3cae"), "isca": Color("ff3cae"), "guarda": Color("ff3cae")}
+	"afogado": Color("0c0a10"), "lanterneiro": Color("0a0810"), "guarda": Color("0a0a0e"), "aranha": Color("0a0810"),
+	"cultista": Color("100810"), "brotado": Color("0c0a08"), "carrasco": Color("0a0608"), "treino": Color("140e0a")}
+const EMIS := {"cavaleiro": Color("ffc070"), "arqueira": Color("ffc070"), "maga": Color("9ee8ff"), "clerigo": Color("ffd890")}
+# v2 chibi: tom da cena multiplicado na parte "sem luz" da pintura dos inimigos (um degrau abaixo dos heróis, para
+# os heróis lerem primeiro; o magenta da emissão fica por cima)
+const AMB_BICHO := Color(1.05, 1.02, 1.18)
+# variações de pele (mesma UV, outro atlas de cor)
+const VARIANTES := {"afogado": ["", "afogado_b_cor.png", "afogado_c_cor.png"]}
 const COR_PADRAO := {"cavaleiro": Color("f0a030"), "arqueira": Color("38d4e4"), "maga": Color("3e7cf0"), "clerigo": Color("c8323c")}
 
 var nome := ""
@@ -80,16 +81,20 @@ static func tex(path: String, normal := false) -> Texture2D:
 	texs[path] = t2
 	return t2
 
-func setup(n: String, cor = null, mask_col = null):
+func setup(n: String, cor = null, mask_col = null, variante := 0):
 	nome = n
 	heroi = n in HEROIS
 	rng.seed = hash(n)
 	cor_jogador = cor if cor != null else COR_PADRAO.get(n, Color(0.8, 0.2, 0.6))
-	var doc := GLTFDocument.new()
-	var state := GLTFState.new()
-	if doc.append_from_file(_U.gp(A + "glb/" + n + ".glb"), state) != OK:
-		push_error("glb " + n)
-	var sc := doc.generate_scene(state, 60.0) as Node3D
+	var arq := "guarda" if n == "treino" else n
+	# v2: o GLB é lido uma vez por tipo (vários Afogados saem do mesmo estado; malha e animações compartilhadas)
+	if not glbs.has(arq):
+		var doc0 := GLTFDocument.new()
+		var st0 := GLTFState.new()
+		if doc0.append_from_file(_U.gp(A + "glb/" + arq + ".glb"), st0) != OK:
+			push_error("glb " + n)
+		glbs[arq] = [doc0, st0]
+	var sc := (glbs[arq][0] as GLTFDocument).generate_scene(glbs[arq][1], 60.0) as Node3D
 	add_child(sc)
 	cena_raiz = sc
 	escala_base = sc.scale
@@ -101,56 +106,52 @@ func setup(n: String, cor = null, mask_col = null):
 		ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	var sks := sc.find_children("*", "Skeleton3D", true, false)
 	skel = sks[0] if sks.size() > 0 else null
-	abertura_base = ABERTURA.get(n, 1.0)
 	for mi in sc.find_children("*", "MeshInstance3D", true, false):
-		malha = mi
 		var m: Mesh = mi.mesh
+		var eh_contorno: bool = String(mi.name).begins_with("contorno")
+		if not eh_contorno:
+			malha = mi
 		for i in m.get_surface_count():
-			var mn: String = m.surface_get_material(i).resource_name if m.surface_get_material(i) else "corpo"
-			var sm := ShaderMaterial.new()
+			var mat0: Material = m.surface_get_material(i)
 			if mask_col != null:
-				var s := StandardMaterial3D.new()
-				s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-				s.albedo_color = mask_col
-				mi.set_surface_override_material(i, s)
+				var s0 := StandardMaterial3D.new()
+				s0.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				s0.albedo_color = mask_col
+				mi.set_surface_override_material(i, s0)
 				continue
-			if mn.ends_with("olho"):
-				sm.shader = sh("botao")
-				sm.set_shader_parameter("abertura", abertura_base)
-				sm.set_shader_parameter("pele", PELE.get(n, Color(0.6, 0.45, 0.35)))
-				var fo: Array = OLHO.get(n, [0.0, 0.0, 0.0, 0.0])
-				sm.set_shader_parameter("inclina", fo[0]); sm.set_shader_parameter("baixo", fo[1])
-				sm.set_shader_parameter("amendoa", fo[2]); sm.set_shader_parameter("fundo", fo[3])
-				_reg("olho", sm)
-			else:
-				sm.shader = sh("heroi")
-				var base := A + "tex/" + n
-				sm.set_shader_parameter("tex_albedo", tex(base + "_albedo.png"))
-				sm.set_shader_parameter("tex_orm", tex(base + "_orm.png"))
-				sm.set_shader_parameter("tex_mascara", tex(base + "_mascara.png"))
-				sm.set_shader_parameter("tex_normal", tex(base + "_normal.png", true))
+			var alb: Texture2D = (mat0 as BaseMaterial3D).albedo_texture if mat0 is BaseMaterial3D else null
+			var sm := ShaderMaterial.new()
+			if heroi:
+				# v2 chibi: o atlas pintado carrega o volume (quase sem luz), rosto de anime trocado por UV, contorno fino
+				sm.shader = sh("chibi")
+				sm.set_shader_parameter("tex_albedo", alb)
 				sm.set_shader_parameter("cor_jogador", cor_jogador)
 				sm.set_shader_parameter("emis_cor", EMIS.get(n, Color.WHITE))
-				sm.set_shader_parameter("borda", 1.0 if heroi else 0.6)
-				# valor de figurino por herói (portões de cinza na câmera de jogo): capuz oliva e aço um degrau mais escuros
-				if heroi:
-					sm.set_shader_parameter("valor", {"arqueira": 0.9}.get(n, 1.0))
-				if not heroi:
-					# inimigos: corpo escuro com ARESTA FRIA (lê de qualquer ângulo, mesmo de contra-luz)
-					sm.set_shader_parameter("amb_cima", Color("6a7a96"))
-					sm.set_shader_parameter("valor", {"carnical": 0.58, "isca": 0.72, "guarda": 1.0}.get(n, 0.6))
-					if n == "guarda":
-						sm.set_shader_parameter("amb_k", 0.8)
-					sm.set_shader_parameter("borda_cor", Color("8fb4e0"))
+				sm.set_shader_parameter("rosto_du", 0.25)
 				var ct := ShaderMaterial.new()
-				ct.shader = sh("contorno3")
+				ct.shader = sh("chibi_contorno")
 				ct.set_shader_parameter("cor", CONTORNO.get(n, Color(0.08, 0.05, 0.06)))
-				ct.set_shader_parameter("px", 2.7 if heroi else 2.8)
-				ct.set_shader_parameter("tex_albedo", tex(base + "_albedo.png"))
-				ct.set_shader_parameter("tinge", 0.6 if heroi else 0.25)
+				ct.set_shader_parameter("px", 1.8)
 				sm.next_pass = ct
 				_reg("corpo", sm)
 				_reg("contorno", ct)
+			elif eh_contorno:
+				# casca invertida do próprio GLB (normais suaves): espessura constante em tela
+				sm.shader = sh("contorno_chibi")
+				sm.set_shader_parameter("cor", CONTORNO.get(n, Color(0.06, 0.04, 0.08)))
+				sm.set_shader_parameter("px", 1.6)
+				_reg("contorno", sm)
+			else:
+				sm.shader = sh("chibi_bicho")
+				var vs: Array = VARIANTES.get(n, [])
+				if variante > 0 and variante < vs.size():
+					alb = tex(A + "tex/" + String(vs[variante]))
+				sm.set_shader_parameter("cor", alb)
+				sm.set_shader_parameter("emis", (mat0 as BaseMaterial3D).emission_texture if mat0 is BaseMaterial3D else null)
+				sm.set_shader_parameter("amb", AMB_BICHO if n != "treino" else Color(0.85, 0.78, 0.66))
+				sm.set_shader_parameter("plano", 0.8)
+				sm.set_shader_parameter("emis_k", 1.0 if n != "treino" else 0.0)
+				_reg("corpo", sm)
 			mi.set_surface_override_material(i, sm)
 		mi.extra_cull_margin = 2.0
 		for k in m.get_blend_shape_count():
@@ -158,13 +159,9 @@ func setup(n: String, cor = null, mask_col = null):
 	if skel:
 		mola = Mola.new()
 		skel.add_child(mola)
-		for s in ["L", "R"]:
-			_corr("corr_cotovelo." + s, "upperarm." + s, "forearm." + s, 20.0, 130.0)
-			_corr("corr_joelho." + s, "thigh." + s, "shin." + s, 20.0, 130.0)
-			_corr("corr_ombro." + s, "chest", "upperarm." + s, 70.0, 150.0)
 		i_lant = skel.find_bone("lanterna")
-		if i_lant >= 0 and mask_col == null:
-			param(["corpo"], "lanterna_k", (0.08 if nome == "clerigo" else 0.22) if heroi else 0.0)
+		if i_lant >= 0 and mask_col == null and heroi:
+			param(["corpo"], "lanterna_k", 0.08 if nome == "clerigo" else 0.22)
 	pisca_prox = 60 + rng.randi_range(0, 120)
 	return self
 
@@ -180,8 +177,8 @@ func _corr(forma: String, a: String, b: String, a0: float, a1: float) -> void:
 func luz_propria(energia := 0.9, alcance := 1.4) -> void:
 	# PC: OmniLights presas aos ossos (lanterna do cinto, cristal da Maga, lanterna sagrada, isca); iPhone: luz pintada
 	var cfg := {"maga": [["cristal", Color("9ee8ff"), 0.9, 1.6, 0.05]], "clerigo": [["lanterna", Color("ffd890"), 0.5, 1.4, 0.142]],
-		"isca": [["isca", Color("ff3cae"), 1.2, 2.0, 0.12]], "carnical": [["head", Color("ff3cae"), 0.25, 0.6, 0.15]],
-		"guarda": [["head", Color("ff3cae"), 0.5, 0.9, 0.2]]}
+		"lanterneiro": [["isca", Color("ff3cae"), 1.2, 2.0, 0.12]], "afogado": [["head", Color("ff3cae"), 0.25, 0.6, 0.15]],
+		"guarda": [["head", Color("ff3cae"), 0.5, 0.9, 0.2]], "carrasco": [["machado", Color("ff3cae"), 0.6, 1.4, 0.4]]}
 	var lista: Array = cfg.get(nome, [])
 	if i_lant >= 0 and nome != "clerigo":
 		lista = lista + [["lanterna", Color("ffb060"), energia, alcance, 0.05]]
@@ -230,16 +227,17 @@ func tem(a: String) -> bool:
 	return ap != null and ap.has_animation(a)
 
 # ------------------------------------------------------------------ rosto
+var rosto_q := 0.0      # v2 chibi: quadro de expressão pintado (0 neutro, 1 pisca, 2 bravo/grito, 3 dor)
 func rosto(e: String, k := 1.0) -> void:
-	# expressões prontas (somam blend shapes); "" volta ao neutro
+	# expressões prontas: no chibi o rosto é pintado (4 quadros no atlas, trocados por deslocamento de UV)
 	expr = {}
 	match e:
-		"brava": expr = {"sobr_brava": k}
-		"esforco": expr = {"sobr_brava": k, "boca_grito": k * 0.55}
-		"grito": expr = {"sobr_brava": k, "boca_grito": k}
-		"dor": expr = {"sobr_triste": k, "boca_dor": k}
-		"alegria": expr = {"sobr_ergue": k, "boca_alegre": k}
-		"surpresa": expr = {"sobr_ergue": k, "boca_grito": k * 0.4}
+		"brava", "esforco", "grito":
+			rosto_q = 2.0
+		"dor":
+			rosto_q = 3.0
+		_:
+			rosto_q = 0.0
 
 func forma(n: String, v: float) -> void:
 	if bs.has(n) and malha:
@@ -322,19 +320,19 @@ func passo(congelado := false) -> void:
 			param(["corpo"], "lanterna_pos", gl * Vector3(0, 0.142 if nome == "clerigo" else 0.05, 0))
 	_reacao_aditiva(congelado)
 	_soltas_passo(congelado)
-	# piscar
-	if not congelado and heroi:
-		pisca_f += 1
-		var ab := abertura_base
-		var d := pisca_f - pisca_prox
-		if d >= 0 and d < 7:
-			ab = abertura_base * [0.55, 0.1, -0.05, -0.05, 0.3, 0.7, 0.95][d]
-		elif d >= 7:
-			pisca_f = 0
-			pisca_prox = 70 + rng.randi_range(0, 150)
-		if expr.has("boca_dor") and expr["boca_dor"] > 0.5:
-			ab = abertura_base * 0.45
-		param(["olho"], "abertura", ab)
+	# piscar (quadro 1 do rosto pintado) quando o rosto está neutro
+	if heroi:
+		var q := rosto_q
+		if not congelado:
+			pisca_f += 1
+			var d := pisca_f - pisca_prox
+			if d >= 0 and d < 6:
+				if q == 0.0 and d >= 1 and d < 5:
+					q = 1.0
+			elif d >= 6:
+				pisca_f = 0
+				pisca_prox = 70 + rng.randi_range(0, 150)
+		param(["corpo"], "rosto", q)
 
 func olhos(k: String, v) -> void:
 	param(["olho"], k, v)
@@ -363,12 +361,6 @@ func springs_default() -> void:
 		"clerigo":
 			spring("tabardo", 2.6, 0.32, 0.8, 0.5); spring("lanterna", 1.6, 0.14, 3.5, 0.9); spring("barba", 3.0, 0.3, 0.5, 0.3)
 			spring("maca_cabeca", 5.0, 0.35, 0.0, 0.6)
-		"carnical":
-			spring("trapo", 2.2, 0.22, 1.5, 0.6); spring("mandibula", 3.0, 0.25, 1.0, 0.4)
-		"isca":
-			spring("haste", 2.0, 0.25, 0.5, 0.5); spring("isca", 1.6, 0.15, 3.0, 0.8)
-		"guarda":
-			spring("capa1", 1.8, 0.3, 1.0, 0.4); spring("capa2", 2.2, 0.3, 1.0, 0.5); spring("tabardo", 2.2, 0.3, 1.0, 0.5)
 
 func segurar(a: Node3D, osso := "prop") -> void:
 	if anexo == null:
@@ -450,7 +442,6 @@ func soltar_peca(peca: String, osso: String, impulso: Vector3, giro: float) -> v
 	for mi in sc.find_children("*", "MeshInstance3D", true, false):
 		aabb = (mi as MeshInstance3D).get_aabb()
 		var sm: ShaderMaterial = mats["corpo"][0].duplicate()
-		sm.next_pass = mats["contorno"][0].duplicate()
 		for k in (mi as MeshInstance3D).mesh.get_surface_count():
 			(mi as MeshInstance3D).set_surface_override_material(k, sm)
 	var c := aabb.get_center()

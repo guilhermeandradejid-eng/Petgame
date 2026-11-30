@@ -1,15 +1,16 @@
-// Teste da exportação web no Chromium do Playwright: node teste_web.js <perfil: iphone|pc> <acoes.json> <prefixo>
+// Teste da exportação web no Chromium do Playwright: node teste_web.js <perfil: iphone|iphone_l|pc> <acoes.json> <prefixo>
 // ações: ["espera", ms] ["foto", nome] ["toque", x, y] ["segura", [[x,y],...], ms] ["arrasta", x0,y0,x1,y1,ms, [[x,y] dedos extra]]
 //        ["tecla", tecla, ms] ["clique", x, y] ["espera_sel", seletor, estado, ms]
 const { chromium } = require('playwright');
 const fs = require('fs');
 const [perfil, acoesArq, pref] = process.argv.slice(2);
-const OUT = '/tmp/claude-0/-home-user-Petgame/d82ab3ff-e832-5e99-9156-5bd6d07186e0/scratchpad/plumbdeep-v3/demo_web_capturas/';
+const OUT = (process.env.CAPTURAS || require('path').join(__dirname, '../../demo_web_capturas')) + '/';
 (async () => {
   const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
-  const ctxOpts = perfil === 'iphone'
-    ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true,
-        userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' }
+  // perfis: iphone (em pé, 390x844), iphone_l (deitado, 844x390), pc (1280x720)
+  const UA_IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+  const ctxOpts = perfil.startsWith('iphone')
+    ? { viewport: perfil === 'iphone_l' ? { width: 844, height: 390 } : { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, userAgent: UA_IOS }
     : { viewport: { width: 1280, height: 720 } };
   const ctx = await browser.newContext(ctxOpts);
   const page = await ctx.newPage();

@@ -1,7 +1,52 @@
 # Plumbdeep v3 — demo jogável
 
-Treino da Guilda do Prumo na Poça sob a Cascata: você escolhe um dos quatro heróis e os outros três lutam ao seu
-lado com IA simples (co-op), contra ondas de Afogados (comum), Iscas (suporte) e o Guarda Afundado (elite).
+Treino da Guilda do Prumo na Poça sob a Cascata: você escolhe um dos quatro heróis e joga **sozinho** ou com os
+outros três **aliados de IA** (co-op), contra 7 ondas de inimigos variados, com um mini-chefe na onda 5.
+
+## Novidades desta versão (v2)
+
+- **Personagens chibi low poly.** Os 4 heróis (1.580 a 1.724 triângulos, rosto de anime pintado, 4 expressões trocadas
+  por UV, contorno fino) e 7 inimigos (684 a 1.560 triângulos). Os esqueletos, as animações dos heróis e as fichas de
+  timing são os mesmos de antes; os controles, os combos, a hierarquia de impacto e os efeitos não mudaram.
+- **Inimigos novos e IA por papel** (telegrafia legível: o inimigo carrega a pose, o magenta pulsa e a área do golpe
+  cresce no chão até a borda):
+  - **Afogado** (comum, bando): arranhão e agarrão. No máximo 2 atacam o mesmo herói; os outros rondam em volta.
+    3 peles diferentes. Sai da água com a animação `surge`.
+  - **Lanterneiro Cego** (suporte): fica atrás dos Afogados, pulsa a isca (cura +3 e fúria nos aliados perto) e usa a
+    isca hipnótica, que puxa quem olha para ele (vire as costas). Golpe médio durante o pulso o atordoa.
+  - **Aranha-de-teia**: ronda a 4-5 m, cospe teia (prende 2 s; a esquiva solta) e dá o bote em quem está preso.
+  - **Cultista da Boca**: cospe piche em arco (marca no chão onde vai cair), a poça deixa lento; foge aos pulinhos
+    quando você chega perto.
+  - **Brotado**: sopro de esporos (nuvem que fere) e porretada; ao morrer **sempre estoura** (anel magenta avisa) e
+    fere heróis e inimigos em volta.
+  - **Guarda Afundado** (elite): guarda alta frontal ("bloqueou"); pelas costas o dano é x1,5 e quebra a guarda.
+    Pancada em área e varrida. Perde o elmo e a ombreira na morte.
+  - **Carrasco de Thessimor** (mini-chefe, onda 5): decapitação em linha, giro de 360°; com metade da vida urra
+    (invulnerável, empurra) e entra na fase 2 (machado aceso, telegrafia mais curta, salto esmagador com marca no
+    alvo). Barra de vida própria no alto.
+  - Reações pelo peso do golpe: leve = `dano`, médio = `dano_forte` com recuo, pesado = `atordoado`. Golpe leve não
+    interrompe telegrafia nem ataque (hiper-armadura); depois de uma reação forte o inimigo fica firme por 50 quadros
+    (não trava em cadeia). Duas mortes por inimigo, sorteadas; a morte toca até o chão e só então se desfaz.
+- **Balanço** (feedback: "com a máquina junto os inimigos morrem muito rápido"):
+  - Vida em golpes básicos de **um** herói (leve 1, médio 2, pesado 3): Afogado 8, Lanterneiro 9, Aranha 6,
+    Cultista 7, Brotado 10, Guarda 32, Carrasco 90; um pouco mais a cada onda.
+  - A vida escala com os heróis em campo: x(0,55 + 0,45 x heróis). Sozinho = 1,0x; com 3 aliados = 2,35x.
+  - **Aliados de IA mais fracos**: metade do dano, knockback e atordoamento x0,6, habilidade 1,6x mais lenta, pausa
+    entre golpes (quase sem combo) e um tempo de reação antes de cortar uma telegrafia. Eles priorizam levantar
+    caídos, curar, dar Visgo e bater em quem ameaça **você**, de preferência num alvo diferente do seu. O número de
+    dano dos aliados aparece menor e azulado.
+- **Jogar sozinho / com aliados**: no título, escolha o herói e toque **Jogar sozinho** ou **Jogar com aliados**.
+  No menu de pausa, **Aliados: ligados/desligados** muda a qualquer momento (a vida dos inimigos vivos acompanha).
+  Sozinho, a troca de classe põe o novo herói no lugar do anterior e o botão Passar some.
+- **Inimigo de treino** (menu de pausa ou tecla Y): um boneco que não ataca, reage aos golpes e mostra o dano de cada
+  um, o total e o dano dos últimos 3 s. As ondas param enquanto ele está ligado; ao desligar, a onda recomeça.
+- **Ondas**: contador "Onda N / 7" com a frase da onda. 1: 4 Afogados · 2: Afogados + Lanterneiro · 3: Afogados +
+  2 Aranhas · 4: Afogados + 2 Cultistas + Brotado · 5: **Carrasco** + Afogados · 6: Guarda + Afogados + Lanterneiro +
+  Aranha · 7: todos juntos. Depois da 7, ondas sorteadas com um elite a cada duas.
+- **Som**: os inimigos novos usam a biblioteca existente, com eventos novos em `audio/godot/eventos.json`
+  (`aranha_chiado`, `aranha_bote`, `teia_lancar`, `teia_prende`, `cultista_cuspe`, `piche_poca`, `cultista_foge`,
+  `brotado_esporos`, `brotado_estouro`, `carrasco_urro`, `carrasco_swing`, `carrasco_impacto`, `guarda_bloqueio`,
+  `lanterneiro_pulso`, `lanterneiro_isca`).
 
 ## Como abrir
 
@@ -10,8 +55,8 @@ lado com IA simples (co-op), contra ondas de Afogados (comum), Iscas (suporte) e
   navegador deixa, a tela cheia. No iPhone, o Safari não deixa o jogo em tela cheia; para esconder as barras use
   Compartilhar → Adicionar à Tela de Início. O jogo funciona em pé e deitado (deitado é melhor).
 - **Godot 4.7.2 (editor):** abra a pasta deste projeto (a que tem `project.godot`) e aperte F5. Sem argumentos o
-  projeto abre a demo. Argumentos de teste: `-- auto=1` (todos os heróis na IA), `-- q=0` (qualidade baixa),
-  `-- heroi=0..3`.
+  projeto abre a demo. Argumentos de teste: `-- auto=1` (todos os heróis na IA), `-- jogar=1` (pula o título),
+  `-- sozinho=1`, `-- onda=N` (começa na onda N), `-- treino=1`, `-- q=0` (qualidade baixa), `-- heroi=0..3`.
 - Gerar a página: `Projeto → Exportar → Web` (preset já configurado, template sem threads) e depois
   `python3 web/empacotar.py` (gzip -9 do .wasm e do .pck em partes .bin de até 14 MB e o `index.html` próprio).
 
@@ -27,6 +72,9 @@ lado com IA simples (co-op), contra ondas de Afogados (comum), Iscas (suporte) e
 | Flecha de resina (só Arqueira) | **Resina** | I | RB |
 | Bloqueio (só Cavaleiro) | — (parado de frente ele bloqueia sozinho) | B | LB |
 | Trocar classe | menu de pausa | 1, 2, 3, 4 | — |
+| Aliados liga/desliga | menu de pausa | T | — |
+| Inimigo de treino | menu de pausa | Y | — |
+| Título: começar | Jogar sozinho / Jogar com aliados | Z (sozinho) / Enter (com aliados) | B / A |
 | Pausa | botão no canto superior direito | Esc ou P | Start |
 | Mostrar FPS | menu de pausa | F | — |
 
@@ -35,8 +83,8 @@ curto-curto-longo e o terceiro golpe é o mais pesado do combo.
 
 ## O que testar
 
-1. **Tela inicial:** os quatro heróis em idle (respiração, microgestos, lanternas no cinto). Toque num botão para
-   escolher; a câmera aproxima e o jogo começa. A classe pode ser trocada a qualquer hora no menu de pausa.
+1. **Tela inicial:** os quatro heróis chibi em idle. Toque num herói para escolher (ele comemora) e depois em
+   **Jogar sozinho** ou **Jogar com aliados**. A classe e os aliados podem ser trocados no menu de pausa.
 2. **Ritmo e peso de cada classe** (o mais importante desta rodada):
    - Cavaleiro: corte, revés, golpe descendente (antecipação longa, pés plantados). Habilidade: pancada de escudo
      com investida curta e empurrão forte.
@@ -53,9 +101,8 @@ curto-curto-longo e o terceiro golpe é o mais pesado do combo.
    água sem Visgo toma dano ("sem Visgo!").
 5. **Passar o Prumo:** o item da guilda voa num arco até o companheiro mais perto (na direção para onde você olha);
    ele vira, pega no alto e crava no chão, empurrando os inimigos em volta.
-6. **Inimigos:** surgem da água com poeira e respingo, telegrafam (brilho magenta e marca no chão crescendo),
-   atacam, apanham com flash, achatamento e knockback, e morrem desfeitos. A Isca pulsa e enfurece/cura os Afogados
-   perto (mate-a primeiro). O Guarda Afundado perde o elmo e a ombreira ao morrer; esquive da pancada dele.
+6. **Inimigos:** veja a lista em "Novidades". Teste cada onda com `-- onda=N` ou jogando; o inimigo de treino serve
+   para comparar o dano dos golpes.
 7. **Vida e reviver:** a barra do grupo fica no alto à esquerda. Herói caído ganha um anel dourado no chão; fique
    perto dele para levantá-lo (os companheiros de IA fazem isso também). Se todos caírem, a onda recomeça.
 8. **Som:** golpes, impactos, passos (pedra/água), ambiente da caverna (cascata, goteiras, lanternas, fungos),
@@ -106,8 +153,9 @@ pesados; a câmera lenta extra só acontece no último inimigo de cada onda.
 - O teste automático foi feito em Chromium sem GPU (SwiftShader, menos de 1 fps); o desempenho real no iPhone
   precisa ser conferido no aparelho.
 - A IA dos companheiros é simples (segue, ataca, levanta caídos, usa resina e habilidades em situações óbvias).
-- Os personagens ainda são os da v3; as pendências de arte (pescoço, rosto, simplificação low poly) estão em
-  `PENDENCIAS.md` e ficam para a próxima rodada.
+- A IA dos inimigos foi conferida em partidas automáticas (todas as ondas rodam, os inimigos telegrafam, acertam e
+  morrem); o equilíbrio fino (dano do Carrasco, frequência da teia) precisa de jogo de verdade no iPhone.
+- O cenário ainda é o da v3 (mais detalhado que os personagens chibi).
 
 ## Pacote web (`demo_web/`)
 
@@ -117,8 +165,11 @@ pesados; a câmera lenta extra só acontece no último inimigo de cada onda.
 | `godot.js` | 0,28 MB |
 | `godot.audio.worklet.js`, `godot.audio.position.worklet.js` | 0,01 MB |
 | `wasm.gz.0.bin` (godot.wasm de 39,5 MB em gzip) | 10,05 MB |
-| `pck.gz.0.bin`, `pck.gz.1.bin`, `pck.gz.2.bin` (godot.pck de 73,5 MB em gzip, partes de até 14 MB) | 14,00 + 14,00 + 11,16 MB |
-| **Total** | **49,5 MB** |
+| `pck.gz.0.bin`, `pck.gz.1.bin` (godot.pck em gzip, partes de até 14 MB) | 14,00 + 11,54 MB |
+| **Total** | **35,9 MB** (antes 49,5 MB: saíram as texturas 2048 e os GLBs dos personagens antigos) |
+
+Os GLBs são lidos em tempo de execução (`GLTFDocument`), por isso todo `.glb.import` precisa ficar com
+`importer="keep"`; um GLB novo importado como cena some do pacote web.
 
 Servir como página estática comum (não precisa de cabeçalhos especiais). As partes `.bin` são baixadas, juntadas e
 descomprimidas no navegador (DecompressionStream, Safari 16.4+ / Chrome 80+).
@@ -128,7 +179,9 @@ descomprimidas no navegador (DecompressionStream, Safari 16.4+ / Chrome 80+).
 Servidor local (`python3 -m http.server`) + Chromium do Playwright sem GPU (SwiftShader), roteiro em
 `web/teste_web.js`. Capturas em `demo_web_capturas/`.
 
-- iPhone (390x844, móvel, toque): carrega, mostra a tela de escolha, toque no Cavaleiro, joystick (o herói anda e
+- v2: capturas `v2_*` (iPhone em pé, iPhone deitado e PC): título, jogar sozinho, jogar com aliados, andar,
+  atacar, inimigos atacando, pausa, desligar/ligar aliados e inimigo de treino. Detalhes no fim deste arquivo.
+- v1 (anterior): iPhone (390x844, móvel, toque): carrega, mostra a tela de escolha, toque no Cavaleiro, joystick (o herói anda e
   para), três toques em Ataque (golpes `espada1` e `espada2`, nível leve, hit-stop 2), Habilidade, Esquiva, Passar e
   Pausa registrados; a qualidade baixa é escolhida sozinha no iPhone. Sem erros no console.
 - PC (1280x720, mouse e teclado): clique na Maga, D anda, J ataca, K Arco Voltaico (círculo rúnico), Espaço, Esc

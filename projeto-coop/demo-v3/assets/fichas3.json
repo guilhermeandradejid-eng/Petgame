@@ -718,21 +718,413 @@
    "cor": "ffd890"
   }
  },
- "carnical": {
+ "aranha": {
   "anda": {
-   "velocidade": 0.385,
-   "passo": 0.2,
-   "ciclo": 52
+   "velocidade": 0.7,
+   "ciclo": 30
   },
   "corre": {
-   "velocidade": 1.8,
-   "passo": 0.36,
-   "ciclo": 30
+   "velocidade": 1.9,
+   "ciclo": 16
+  },
+  "telegrafa": {
+   "telegrafa": [
+    0,
+    22
+   ],
+   "brilho": [
+    4,
+    22
+   ]
+  },
+  "ataque": {
+   "antecipacao": [
+    0,
+    4
+   ],
+   "ativo": [
+    4,
+    17
+   ],
+   "contato": 16,
+   "recuperacao": [
+    17,
+    44
+   ],
+   "cancelamento": 44,
+   "hitstop": 3,
+   "tremor": 0.2,
+   "peso": "medio",
+   "knockback": 0.3,
+   "reacao": "dano",
+   "avanco": 0.7,
+   "arma_osso": "head",
+   "ponta": 0.12,
+   "zoom": 0.0,
+   "camera_lenta": 0,
+   "smear": [],
+   "raio": 0.0,
+   "cor": "ff3cae"
+  },
+  "telegrafa2": {
+   "telegrafa": [
+    0,
+    30
+   ],
+   "brilho": [
+    8,
+    30
+   ]
+  },
+  "ataque2": {
+   "antecipacao": [
+    0,
+    4
+   ],
+   "ativo": [
+    4,
+    5
+   ],
+   "contato": 4,
+   "recuperacao": [
+    5,
+    44
+   ],
+   "cancelamento": 44,
+   "hitstop": 1,
+   "tremor": 0.05,
+   "peso": "leve",
+   "knockback": 0.0,
+   "reacao": "preso",
+   "avanco": 0.0,
+   "arma_osso": "fiandeira",
+   "ponta": 0.03,
+   "zoom": 0.0,
+   "camera_lenta": 0,
+   "smear": [],
+   "raio": 0.0,
+   "cor": "e8e0f0",
+   "projetil": {
+    "osso": "fiandeira",
+    "quadro": 4,
+    "velocidade": 6.0,
+    "alcance": 6.0,
+    "efeito": "teia",
+    "prende_s": 2.0,
+    "lento": 0.5
+   }
+  },
+  "dano": {
+   "reacao": "leve",
+   "dur": 24
+  },
+  "dano_forte": {
+   "reacao": "pesada",
+   "recuo": 0.35,
+   "dur": 40
+  },
+  "atordoado": {
+   "loop": true
+  },
+  "morte": {
+   "chao": 20,
+   "dur": 64
+  },
+  "morte2": {
+   "chao": 14,
+   "dur": 70
+  }
+ },
+ "guarda": {
+  "anda": {
+   "velocidade": 0.259,
+   "passo": 0.15,
+   "ciclo": 60
+  },
+  "corre": {
+   "velocidade": 0.857,
+   "passo": 0.24,
+   "ciclo": 40
+  },
+  "telegrafa": {
+   "telegrafa": [
+    0,
+    40
+   ],
+   "brilho": [
+    8,
+    40
+   ]
+  },
+  "ataque": {
+   "antecipacao": [
+    0,
+    6
+   ],
+   "ativo": [
+    6,
+    8
+   ],
+   "contato": 7,
+   "recuperacao": [
+    8,
+    76
+   ],
+   "cancelamento": 76,
+   "hitstop": 9,
+   "tremor": 0.6,
+   "peso": "pesado",
+   "knockback": 1.4,
+   "reacao": "dano_pesado",
+   "avanco": 0.14,
+   "arma_osso": "cutelo",
+   "ponta": 0.7,
+   "zoom": 0.04,
+   "camera_lenta": 0,
+   "smear": [
+    5,
+    7
+   ],
+   "raio": 1.4,
+   "cor": "ff3cae",
+   "preso": [
+    10,
+    44
+   ]
+  },
+  "telegrafa2": {
+   "telegrafa": [
+    0,
+    32
+   ],
+   "brilho": [
+    6,
+    32
+   ]
+  },
+  "ataque2": {
+   "antecipacao": [
+    0,
+    5
+   ],
+   "ativo": [
+    5,
+    11
+   ],
+   "contato": 7,
+   "recuperacao": [
+    11,
+    62
+   ],
+   "cancelamento": 62,
+   "hitstop": 7,
+   "tremor": 0.45,
+   "peso": "pesado",
+   "knockback": 1.0,
+   "reacao": "dano_pesado",
+   "avanco": 0.08,
+   "arma_osso": "cutelo",
+   "ponta": 0.7,
+   "zoom": 0.0,
+   "camera_lenta": 0,
+   "smear": [
+    5,
+    10
+   ],
+   "raio": 1.6,
+   "cor": "ff3cae",
+   "arco": [
+    -80,
+    80
+   ]
+  },
+  "guarda_alta": {
+   "bloqueio": 120
+  },
+  "guarda_choque": {
+   "reacao": "bloqueio",
+   "dur": 22
+  },
+  "dano": {
+   "reacao": "leve",
+   "dur": 24
+  },
+  "dano_forte": {
+   "reacao": "pesada",
+   "recuo": 0.12,
+   "dur": 44,
+   "chao": [
+    17,
+    18
+   ]
+  },
+  "atordoado": {
+   "loop": true
+  },
+  "morte": {
+   "chao": 22,
+   "dur": 64
+  },
+  "morte2": {
+   "chao": 27,
+   "dur": 70
+  },
+  "desmonta": {
+   "chao": 27,
+   "dur": 70
+  }
+ },
+ "lanterneiro": {
+  "anda": {
+   "velocidade": 0.273,
+   "passo": 0.12,
+   "ciclo": 44
+  },
+  "corre": {
+   "velocidade": 1.026,
+   "passo": 0.2,
+   "ciclo": 26
   },
   "telegrafa": {
    "telegrafa": [
     0,
     26
+   ],
+   "brilho": [
+    6,
+    26
+   ]
+  },
+  "ataque": {
+   "antecipacao": [
+    0,
+    6
+   ],
+   "ativo": [
+    6,
+    8
+   ],
+   "contato": 7,
+   "recuperacao": [
+    8,
+    42
+   ],
+   "cancelamento": 42,
+   "hitstop": 3,
+   "tremor": 0.25,
+   "peso": "medio",
+   "knockback": 0.4,
+   "reacao": "dano",
+   "avanco": 0.26,
+   "arma_osso": "head",
+   "ponta": 0.15,
+   "zoom": 0.0,
+   "camera_lenta": 0,
+   "smear": [],
+   "raio": 0.0,
+   "cor": "ff3cae"
+  },
+  "pulso": {
+   "telegrafa": [
+    0,
+    34
+   ],
+   "pulso": 36,
+   "raio": 3.6,
+   "dur": 76,
+   "cor": "ff3cae"
+  },
+  "telegrafa2": {
+   "telegrafa": [
+    0,
+    30
+   ],
+   "brilho": [
+    10,
+    30
+   ]
+  },
+  "ataque2": {
+   "antecipacao": [
+    0,
+    0
+   ],
+   "ativo": [
+    0,
+    80
+   ],
+   "contato": 20,
+   "recuperacao": [
+    80,
+    96
+   ],
+   "cancelamento": 96,
+   "hitstop": 0,
+   "tremor": 0.0,
+   "peso": "leve",
+   "knockback": -0.8,
+   "reacao": "puxado",
+   "avanco": 0.0,
+   "arma_osso": "isca",
+   "ponta": 0.0,
+   "zoom": 0.0,
+   "camera_lenta": 0,
+   "smear": [],
+   "raio": 0.0,
+   "cor": "ff3cae",
+   "puxa": {
+    "raio": 4.0,
+    "forca": 0.8,
+    "quadros": [
+     0,
+     80
+    ]
+   }
+  },
+  "dano": {
+   "reacao": "leve",
+   "dur": 24
+  },
+  "dano_forte": {
+   "reacao": "pesada",
+   "recuo": 0.24,
+   "dur": 44,
+   "chao": [
+    17,
+    18
+   ]
+  },
+  "atordoado": {
+   "loop": true
+  },
+  "morte": {
+   "chao": 22,
+   "dur": 64
+  },
+  "morte2": {
+   "chao": 27,
+   "dur": 70
+  }
+ },
+ "afogado": {
+  "anda": {
+   "velocidade": 0.22,
+   "passo": 0.11,
+   "ciclo": 50
+  },
+  "corre": {
+   "velocidade": 1.02,
+   "passo": 0.2,
+   "ciclo": 28
+  },
+  "telegrafa": {
+   "telegrafa": [
+    0,
+    28
+   ],
+   "brilho": [
+    6,
+    28
    ]
   },
   "ataque": {
@@ -750,36 +1142,118 @@
     40
    ],
    "cancelamento": 40,
-   "hitstop": 4,
-   "tremor": 0.3,
+   "hitstop": 3,
+   "tremor": 0.22,
    "peso": "medio",
-   "knockback": 0.6,
+   "knockback": 0.4,
    "reacao": "dano",
-   "avanco": 0.24,
+   "avanco": 0.2,
    "arma_osso": "hand.R",
+   "ponta": 0.08,
+   "zoom": 0.0,
+   "camera_lenta": 0,
+   "smear": [],
+   "raio": 0.0,
+   "cor": "ff3cae"
+  },
+  "telegrafa2": {
+   "telegrafa": [
+    0,
+    34
+   ],
+   "brilho": [
+    8,
+    34
+   ]
+  },
+  "ataque2": {
+   "antecipacao": [
+    0,
+    12
+   ],
+   "ativo": [
+    12,
+    27
+   ],
+   "contato": 16,
+   "recuperacao": [
+    27,
+    64
+   ],
+   "cancelamento": 64,
+   "hitstop": 3,
+   "tremor": 0.25,
+   "peso": "medio",
+   "knockback": 0.2,
+   "reacao": "agarrado",
+   "avanco": 0.3,
+   "arma_osso": "head",
    "ponta": 0.1,
    "zoom": 0.0,
    "camera_lenta": 0,
    "smear": [],
    "raio": 0.0,
-   "cor": "ff3cae"
+   "cor": "ff3cae",
+   "contatos": [
+    16,
+    26
+   ],
+   "prende": [
+    12,
+    40
+   ]
+  },
+  "dano": {
+   "reacao": "leve",
+   "dur": 24
+  },
+  "dano_forte": {
+   "reacao": "pesada",
+   "recuo": 0.22,
+   "dur": 44,
+   "chao": [
+    17,
+    18
+   ]
+  },
+  "atordoado": {
+   "loop": true
+  },
+  "morte": {
+   "chao": 22,
+   "dur": 64
+  },
+  "morte2": {
+   "chao": 27,
+   "dur": 70
+  },
+  "surge": {
+   "dur": 52
   }
  },
- "isca": {
+ "cultista": {
   "anda": {
-   "velocidade": 0.6,
-   "passo": 0.24,
-   "ciclo": 40
+   "velocidade": 0.208,
+   "passo": 0.1,
+   "ciclo": 48
   },
   "corre": {
-   "velocidade": 1.949,
-   "passo": 0.38,
-   "ciclo": 26
+   "velocidade": 0.756,
+   "passo": 0.17,
+   "ciclo": 30
+  },
+  "foge": {
+   "recuo": 0.36,
+   "dur": 42
   },
   "telegrafa": {
    "telegrafa": [
     0,
-    30
+    34
+   ],
+   "brilho": [
+    8,
+    34
    ]
   },
   "ataque": {
@@ -789,85 +1263,577 @@
    ],
    "ativo": [
     5,
-    7
+    6
    ],
-   "contato": 6,
+   "contato": 5,
    "recuperacao": [
-    7,
-    40
+    6,
+    46
    ],
-   "cancelamento": 40,
-   "hitstop": 4,
-   "tremor": 0.3,
-   "peso": "medio",
-   "knockback": 0.7,
+   "cancelamento": 46,
+   "hitstop": 1,
+   "tremor": 0.08,
+   "peso": "leve",
+   "knockback": 0.2,
    "reacao": "dano",
-   "avanco": 0.3,
-   "arma_osso": "head",
-   "ponta": 0.15,
+   "avanco": 0.0,
+   "arma_osso": "boca",
+   "ponta": 0.04,
    "zoom": 0.0,
    "camera_lenta": 0,
    "smear": [],
    "raio": 0.0,
-   "cor": "ff3cae"
+   "cor": "3a1a2a",
+   "projetil": {
+    "osso": "boca",
+    "quadro": 5,
+    "velocidade": 3.2,
+    "alcance": 7.0,
+    "arco": 0.6,
+    "efeito": "poca_piche",
+    "poca_raio": 0.9,
+    "poca_s": 4.0,
+    "lento": 0.45
+   }
+  },
+  "telegrafa2": {
+   "telegrafa": [
+    0,
+    18
+   ],
+   "brilho": [
+    4,
+    18
+   ]
+  },
+  "ataque2": {
+   "antecipacao": [
+    0,
+    4
+   ],
+   "ativo": [
+    4,
+    14
+   ],
+   "contato": 4,
+   "recuperacao": [
+    14,
+    34
+   ],
+   "cancelamento": 34,
+   "hitstop": 2,
+   "tremor": 0.12,
+   "peso": "leve",
+   "knockback": 0.25,
+   "reacao": "dano",
+   "avanco": 0.12,
+   "arma_osso": "hand.R",
+   "ponta": 0.05,
+   "zoom": 0.0,
+   "camera_lenta": 0,
+   "smear": [],
+   "raio": 0.0,
+   "cor": "ff3cae",
+   "contatos": [
+    4,
+    13
+   ]
+  },
+  "dano": {
+   "reacao": "leve",
+   "dur": 24
+  },
+  "dano_forte": {
+   "reacao": "pesada",
+   "recuo": 0.26,
+   "dur": 44,
+   "chao": [
+    17,
+    18
+   ]
+  },
+  "atordoado": {
+   "loop": true
+  },
+  "morte": {
+   "chao": 22,
+   "dur": 64
+  },
+  "morte2": {
+   "chao": 27,
+   "dur": 70
   }
  },
- "guarda": {
+ "carrasco": {
   "anda": {
-   "velocidade": 0.586,
-   "passo": 0.34,
-   "ciclo": 60
+   "velocidade": 0.323,
+   "passo": 0.2,
+   "ciclo": 64
   },
   "corre": {
-   "velocidade": 1.786,
-   "passo": 0.5,
-   "ciclo": 40
+   "velocidade": 1.278,
+   "passo": 0.34,
+   "ciclo": 38
   },
   "telegrafa": {
    "telegrafa": [
     0,
-    36
+    46
+   ],
+   "brilho": [
+    10,
+    46
    ]
   },
   "ataque": {
+   "antecipacao": [
+    0,
+    6
+   ],
+   "ativo": [
+    6,
+    8
+   ],
+   "contato": 7,
+   "recuperacao": [
+    8,
+    80
+   ],
+   "cancelamento": 80,
+   "hitstop": 10,
+   "tremor": 0.7,
+   "peso": "pesado",
+   "knockback": 1.6,
+   "reacao": "dano_pesado",
+   "avanco": 0.2,
+   "arma_osso": "machado",
+   "ponta": 0.85,
+   "zoom": 0.05,
+   "camera_lenta": 0,
+   "smear": [
+    5,
+    7
+   ],
+   "raio": 1.0,
+   "cor": "ff3cae",
+   "linha": {
+    "larg": 0.7,
+    "alcance": 2.1
+   },
+   "preso": [
+    10,
+    48
+   ]
+  },
+  "telegrafa2": {
+   "telegrafa": [
+    0,
+    40
+   ],
+   "brilho": [
+    8,
+    40
+   ]
+  },
+  "ataque2": {
+   "antecipacao": [
+    0,
+    4
+   ],
+   "ativo": [
+    4,
+    40
+   ],
+   "contato": 8,
+   "recuperacao": [
+    40,
+    84
+   ],
+   "cancelamento": 84,
+   "hitstop": 5,
+   "tremor": 0.4,
+   "peso": "pesado",
+   "knockback": 1.2,
+   "reacao": "dano_pesado",
+   "avanco": 0.0,
+   "arma_osso": "machado",
+   "ponta": 0.85,
+   "zoom": 0.0,
+   "camera_lenta": 0,
+   "smear": [],
+   "raio": 1.5,
+   "cor": "ff3cae",
+   "contatos": [
+    8,
+    24
+   ],
+   "area": "circulo",
+   "tonto_proprio": [
+    44,
+    84
+   ]
+  },
+  "urro_fase2": {
+   "invulneravel": [
+    0,
+    120
+   ],
+   "urro": 74,
+   "empurra": {
+    "quadro": 74,
+    "raio": 2.6,
+    "forca": 1.4
+   },
+   "dur": 150
+  },
+  "anda_f2": {
+   "velocidade": 0.545,
+   "passo": 0.24,
+   "ciclo": 48
+  },
+  "telegrafa3": {
+   "telegrafa": [
+    0,
+    34
+   ],
+   "brilho": [
+    6,
+    34
+   ],
+   "marca_alvo": true
+  },
+  "ataque3": {
+   "antecipacao": [
+    0,
+    8
+   ],
+   "ativo": [
+    8,
+    19
+   ],
+   "contato": 18,
+   "recuperacao": [
+    19,
+    76
+   ],
+   "cancelamento": 76,
+   "hitstop": 12,
+   "tremor": 0.85,
+   "peso": "pesado",
+   "knockback": 1.8,
+   "reacao": "dano_pesado",
+   "avanco": 1.6,
+   "arma_osso": "machado",
+   "ponta": 0.85,
+   "zoom": 0.06,
+   "camera_lenta": 10,
+   "smear": [],
+   "raio": 2.2,
+   "cor": "ff3cae",
+   "onda": {
+    "raio": 2.4,
+    "quadro": 18
+   }
+  },
+  "dano": {
+   "reacao": "leve",
+   "dur": 24
+  },
+  "dano_forte": {
+   "reacao": "pesada",
+   "recuo": 0.12,
+   "dur": 44,
+   "chao": [
+    17,
+    18
+   ]
+  },
+  "atordoado": {
+   "loop": true
+  },
+  "morte": {
+   "chao": 22,
+   "dur": 64
+  },
+  "morte2": {
+   "chao": 27,
+   "dur": 70
+  }
+ },
+ "brotado": {
+  "anda": {
+   "velocidade": 0.173,
+   "passo": 0.1,
+   "ciclo": 56
+  },
+  "corre": {
+   "velocidade": 0.667,
+   "passo": 0.17,
+   "ciclo": 34
+  },
+  "telegrafa": {
+   "telegrafa": [
+    0,
+    32
+   ],
+   "brilho": [
+    8,
+    32
+   ]
+  },
+  "ataque": {
+   "antecipacao": [
+    0,
+    6
+   ],
+   "ativo": [
+    6,
+    8
+   ],
+   "contato": 6,
+   "recuperacao": [
+    8,
+    48
+   ],
+   "cancelamento": 48,
+   "hitstop": 5,
+   "tremor": 0.3,
+   "peso": "medio",
+   "knockback": 0.6,
+   "reacao": "dano",
+   "avanco": 0.12,
+   "arma_osso": "hand.L",
+   "ponta": 0.08,
+   "zoom": 0.0,
+   "camera_lenta": 0,
+   "smear": [],
+   "raio": 0.9,
+   "cor": "ff3cae"
+  },
+  "telegrafa2": {
+   "telegrafa": [
+    0,
+    40
+   ],
+   "brilho": [
+    10,
+    40
+   ]
+  },
+  "ataque2": {
    "antecipacao": [
     0,
     5
    ],
    "ativo": [
     5,
+    30
+   ],
+   "contato": 5,
+   "recuperacao": [
+    30,
+    56
+   ],
+   "cancelamento": 56,
+   "hitstop": 1,
+   "tremor": 0.1,
+   "peso": "leve",
+   "knockback": 0.0,
+   "reacao": "veneno",
+   "avanco": 0.0,
+   "arma_osso": "saco1",
+   "ponta": 0.0,
+   "zoom": 0.0,
+   "camera_lenta": 0,
+   "smear": [],
+   "raio": 0.0,
+   "cor": "c8a0d0",
+   "nuvem": {
+    "quadro": 5,
+    "cone_graus": 70,
+    "alcance": 1.8,
+    "dur_s": 3.0,
+    "dano_s": 0.5
+   }
+  },
+  "dano": {
+   "reacao": "leve",
+   "dur": 24
+  },
+  "dano_forte": {
+   "reacao": "pesada",
+   "recuo": 0.22,
+   "dur": 44,
+   "chao": [
+    17,
+    18
+   ]
+  },
+  "atordoado": {
+   "loop": true
+  },
+  "morte": {
+   "explode": 49,
+   "raio": 1.6,
+   "dano": 2,
+   "amigo": true,
+   "telegrafa": [
+    0,
+    48
+   ],
+   "chao": 80,
+   "dur": 110
+  },
+  "morte2": {
+   "explode": 69,
+   "raio": 1.6,
+   "dano": 2,
+   "amigo": true,
+   "telegrafa": [
+    40,
+    68
+   ],
+   "chao": 27,
+   "dur": 100
+  }
+ },
+ "treino": {
+  "anda": {
+   "velocidade": 0.259,
+   "passo": 0.15,
+   "ciclo": 60
+  },
+  "corre": {
+   "velocidade": 0.857,
+   "passo": 0.24,
+   "ciclo": 40
+  },
+  "telegrafa": {
+   "telegrafa": [
+    0,
+    40
+   ],
+   "brilho": [
+    8,
+    40
+   ]
+  },
+  "ataque": {
+   "antecipacao": [
+    0,
+    6
+   ],
+   "ativo": [
+    6,
+    8
+   ],
+   "contato": 7,
+   "recuperacao": [
+    8,
+    76
+   ],
+   "cancelamento": 76,
+   "hitstop": 9,
+   "tremor": 0.6,
+   "peso": "pesado",
+   "knockback": 1.4,
+   "reacao": "dano_pesado",
+   "avanco": 0.14,
+   "arma_osso": "cutelo",
+   "ponta": 0.7,
+   "zoom": 0.04,
+   "camera_lenta": 0,
+   "smear": [
+    5,
     7
    ],
-   "contato": 6,
+   "raio": 1.4,
+   "cor": "ff3cae",
+   "preso": [
+    10,
+    44
+   ]
+  },
+  "telegrafa2": {
+   "telegrafa": [
+    0,
+    32
+   ],
+   "brilho": [
+    6,
+    32
+   ]
+  },
+  "ataque2": {
+   "antecipacao": [
+    0,
+    5
+   ],
+   "ativo": [
+    5,
+    11
+   ],
+   "contato": 7,
    "recuperacao": [
-    7,
+    11,
     62
    ],
    "cancelamento": 62,
-   "hitstop": 9,
-   "tremor": 0.7,
+   "hitstop": 7,
+   "tremor": 0.45,
    "peso": "pesado",
-   "knockback": 1.6,
+   "knockback": 1.0,
    "reacao": "dano_pesado",
-   "avanco": 0.16,
+   "avanco": 0.08,
    "arma_osso": "cutelo",
    "ponta": 0.7,
-   "zoom": 0.05,
+   "zoom": 0.0,
    "camera_lenta": 0,
    "smear": [
-    4,
-    6
+    5,
+    10
    ],
-   "raio": 1.3,
-   "cor": "ff3cae"
+   "raio": 1.6,
+   "cor": "ff3cae",
+   "arco": [
+    -80,
+    80
+   ]
+  },
+  "guarda_alta": {
+   "bloqueio": 120
+  },
+  "guarda_choque": {
+   "reacao": "bloqueio",
+   "dur": 22
+  },
+  "dano": {
+   "reacao": "leve",
+   "dur": 24
+  },
+  "dano_forte": {
+   "reacao": "pesada",
+   "recuo": 0.12,
+   "dur": 44,
+   "chao": [
+    17,
+    18
+   ]
+  },
+  "atordoado": {
+   "loop": true
+  },
+  "morte": {
+   "chao": 22,
+   "dur": 64
+  },
+  "morte2": {
+   "chao": 27,
+   "dur": 70
   },
   "desmonta": {
-   "desmonta": [
-    0,
-    70
-   ],
-   "elmo_voa": 6,
-   "joelhos": 20
+   "chao": 27,
+   "dur": 70
   }
  }
 }

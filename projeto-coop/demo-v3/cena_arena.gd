@@ -301,7 +301,7 @@ func ponto_na_lamina(b, osso: String, L0: float, L1: float, alvo, raio := 0.3) -
 			d += 1.0
 		if d < bd:
 			bd = d; best = q
-	if bd > raio + 0.15:
+	if bd > raio + 0.15 and OS.is_debug_build() and false:
 		print("AVISO contato no ar: %s %.2f m do eixo de %s" % [b.nome, bd, alvo.nome])
 	return best
 

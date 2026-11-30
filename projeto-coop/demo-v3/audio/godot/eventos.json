@@ -3131,6 +3131,426 @@
      "pitch": 1.0
     }
    ]
+  },
+  "aranha_chiado": {
+   "descricao": "Chiado da Aranha-de-teia (guincho agudo).",
+   "bus": "SFX",
+   "espacial": true,
+   "prioridade": 6,
+   "max_vozes": 3,
+   "cooldown_ms": 100,
+   "volume_db": -3,
+   "pitch": 1.0,
+   "pitch_var": 0.06,
+   "volume_var_db": 1.5,
+   "camadas": [
+    {
+     "grupo": "ouvidor_guincho",
+     "papel": "corpo",
+     "volume_db": -3,
+     "atraso_ms": 0.0,
+     "pitch": 1.75
+    }
+   ]
+  },
+  "aranha_bote": {
+   "descricao": "Bote saltado da Aranha.",
+   "bus": "SFX",
+   "espacial": true,
+   "prioridade": 7,
+   "max_vozes": 3,
+   "cooldown_ms": 100,
+   "volume_db": 0.0,
+   "pitch": 1.0,
+   "pitch_var": 0.06,
+   "volume_var_db": 1.5,
+   "camadas": [
+    {
+     "grupo": "punhal_whoosh",
+     "papel": "corpo",
+     "volume_db": 0,
+     "atraso_ms": 0.0,
+     "pitch": 1.2
+    },
+    {
+     "grupo": "bocalume_ataque",
+     "papel": "camada",
+     "volume_db": -4,
+     "atraso_ms": 60,
+     "pitch": 1.45
+    }
+   ]
+  },
+  "teia_lancar": {
+   "descricao": "A Aranha cospe o novelo de teia.",
+   "bus": "SFX",
+   "espacial": true,
+   "prioridade": 6,
+   "max_vozes": 3,
+   "cooldown_ms": 100,
+   "volume_db": 0.0,
+   "pitch": 1.0,
+   "pitch_var": 0.06,
+   "volume_var_db": 1.5,
+   "camadas": [
+    {
+     "grupo": "corda_chicote",
+     "papel": "corpo",
+     "volume_db": -2,
+     "atraso_ms": 0.0,
+     "pitch": 1.3
+    },
+    {
+     "grupo": "resina_visgo",
+     "papel": "camada",
+     "volume_db": -8,
+     "atraso_ms": 0.0,
+     "pitch": 1.4
+    }
+   ]
+  },
+  "teia_prende": {
+   "descricao": "A teia gruda no herói.",
+   "bus": "SFX",
+   "espacial": true,
+   "prioridade": 7,
+   "max_vozes": 3,
+   "cooldown_ms": 100,
+   "volume_db": 0.0,
+   "pitch": 1.0,
+   "pitch_var": 0.06,
+   "volume_var_db": 1.5,
+   "camadas": [
+    {
+     "grupo": "resina_visgo",
+     "papel": "corpo",
+     "volume_db": 0,
+     "atraso_ms": 0.0,
+     "pitch": 0.85
+    },
+    {
+     "grupo": "gosma_esmaga",
+     "papel": "camada",
+     "volume_db": -6,
+     "atraso_ms": 0.0,
+     "pitch": 1.3
+    }
+   ]
+  },
+  "cultista_cuspe": {
+   "descricao": "O Cultista cospe piche pela boca do ventre.",
+   "bus": "SFX",
+   "espacial": true,
+   "prioridade": 6,
+   "max_vozes": 3,
+   "cooldown_ms": 100,
+   "volume_db": 0.0,
+   "pitch": 1.0,
+   "pitch_var": 0.06,
+   "volume_var_db": 1.5,
+   "camadas": [
+    {
+     "grupo": "bocalume_gorgolejo",
+     "papel": "corpo",
+     "volume_db": -2,
+     "atraso_ms": 0.0,
+     "pitch": 0.75
+    },
+    {
+     "grupo": "lancar",
+     "papel": "camada",
+     "volume_db": -6,
+     "atraso_ms": 40,
+     "pitch": 0.7
+    }
+   ]
+  },
+  "piche_poca": {
+   "descricao": "A bola de piche cai e vira poça.",
+   "bus": "SFX",
+   "espacial": true,
+   "prioridade": 6,
+   "max_vozes": 3,
+   "cooldown_ms": 100,
+   "volume_db": 0.0,
+   "pitch": 1.0,
+   "pitch_var": 0.06,
+   "volume_var_db": 1.5,
+   "camadas": [
+    {
+     "grupo": "gosma_esmaga",
+     "papel": "corpo",
+     "volume_db": 0,
+     "atraso_ms": 0.0,
+     "pitch": 0.62
+    }
+   ]
+  },
+  "cultista_foge": {
+   "descricao": "Pulinho de fuga do Cultista.",
+   "bus": "SFX",
+   "espacial": true,
+   "prioridade": 4,
+   "max_vozes": 3,
+   "cooldown_ms": 200,
+   "volume_db": 0.0,
+   "pitch": 1.0,
+   "pitch_var": 0.06,
+   "volume_var_db": 1.5,
+   "camadas": [
+    {
+     "grupo": "passo_pedra",
+     "papel": "corpo",
+     "volume_db": -2,
+     "atraso_ms": 0.0,
+     "pitch": 1.35
+    },
+    {
+     "grupo": "criatura_grunhido",
+     "papel": "camada",
+     "volume_db": -8,
+     "atraso_ms": 0.0,
+     "pitch": 1.5
+    }
+   ]
+  },
+  "brotado_esporos": {
+   "descricao": "Sopro de esporos do Brotado.",
+   "bus": "SFX",
+   "espacial": true,
+   "prioridade": 6,
+   "max_vozes": 3,
+   "cooldown_ms": 100,
+   "volume_db": 0.0,
+   "pitch": 1.0,
+   "pitch_var": 0.06,
+   "volume_var_db": 1.5,
+   "camadas": [
+    {
+     "grupo": "floracao",
+     "papel": "corpo",
+     "volume_db": -2,
+     "atraso_ms": 0.0,
+     "pitch": 0.62
+    },
+    {
+     "grupo": "gosma_esmaga",
+     "papel": "camada",
+     "volume_db": -10,
+     "atraso_ms": 0.0,
+     "pitch": 0.5
+    }
+   ]
+  },
+  "brotado_estouro": {
+   "descricao": "O Brotado incha e estoura.",
+   "bus": "SFX",
+   "espacial": true,
+   "prioridade": 9,
+   "max_vozes": 2,
+   "cooldown_ms": 60,
+   "volume_db": 0.0,
+   "pitch": 1.0,
+   "pitch_var": 0.06,
+   "volume_var_db": 1.5,
+   "camadas": [
+    {
+     "grupo": "gosma_esmaga",
+     "papel": "corpo",
+     "volume_db": 2,
+     "atraso_ms": 0.0,
+     "pitch": 0.8
+    },
+    {
+     "grupo": "peso_thump",
+     "papel": "camada",
+     "volume_db": 0,
+     "atraso_ms": 20,
+     "pitch": 0.9
+    },
+    {
+     "grupo": "carne_pesado",
+     "papel": "camada",
+     "volume_db": -4,
+     "atraso_ms": 10,
+     "pitch": 0.7
+    }
+   ]
+  },
+  "carrasco_urro": {
+   "descricao": "Urro de transição do Carrasco (fase 2).",
+   "bus": "SFX",
+   "espacial": true,
+   "prioridade": 10,
+   "max_vozes": 1,
+   "cooldown_ms": 500,
+   "volume_db": 0.0,
+   "pitch": 1.0,
+   "pitch_var": 0.06,
+   "volume_var_db": 1.5,
+   "camadas": [
+    {
+     "grupo": "chefe_rugido",
+     "papel": "corpo",
+     "volume_db": 2,
+     "atraso_ms": 0.0,
+     "pitch": 0.72
+    },
+    {
+     "grupo": "aterrissagem_pesada",
+     "papel": "camada",
+     "volume_db": -2,
+     "atraso_ms": 300,
+     "pitch": 0.7
+    }
+   ]
+  },
+  "carrasco_swing": {
+   "descricao": "O machado do Carrasco corta o ar.",
+   "bus": "SFX",
+   "espacial": true,
+   "prioridade": 8,
+   "max_vozes": 3,
+   "cooldown_ms": 100,
+   "volume_db": 0.0,
+   "pitch": 1.0,
+   "pitch_var": 0.06,
+   "volume_var_db": 1.5,
+   "camadas": [
+    {
+     "grupo": "viga_whoosh",
+     "papel": "corpo",
+     "volume_db": 0,
+     "atraso_ms": 0.0,
+     "pitch": 0.78
+    },
+    {
+     "grupo": "pa_whoosh",
+     "papel": "camada",
+     "volume_db": -6,
+     "atraso_ms": 0.0,
+     "pitch": 0.7
+    }
+   ]
+  },
+  "carrasco_impacto": {
+   "descricao": "O machado do Carrasco crava na pedra.",
+   "bus": "SFX",
+   "espacial": true,
+   "prioridade": 9,
+   "max_vozes": 2,
+   "cooldown_ms": 100,
+   "volume_db": 0.0,
+   "pitch": 1.0,
+   "pitch_var": 0.06,
+   "volume_var_db": 1.5,
+   "camadas": [
+    {
+     "grupo": "comp_escorador_impacto_final",
+     "papel": "corpo",
+     "volume_db": 2,
+     "atraso_ms": 0.0,
+     "pitch": 0.72
+    },
+    {
+     "grupo": "peso_thump",
+     "papel": "camada",
+     "volume_db": 0,
+     "atraso_ms": 10,
+     "pitch": 0.8
+    },
+    {
+     "grupo": "osso_quebra",
+     "papel": "camada",
+     "volume_db": -8,
+     "atraso_ms": 30,
+     "pitch": 0.7
+    }
+   ]
+  },
+  "guarda_bloqueio": {
+   "descricao": "A guarda alta do Guarda segura o golpe.",
+   "bus": "SFX",
+   "espacial": true,
+   "prioridade": 7,
+   "max_vozes": 3,
+   "cooldown_ms": 100,
+   "volume_db": 0.0,
+   "pitch": 1.0,
+   "pitch_var": 0.06,
+   "volume_var_db": 1.5,
+   "camadas": [
+    {
+     "grupo": "comp_escorador_impacto_leve",
+     "papel": "corpo",
+     "volume_db": 0,
+     "atraso_ms": 0.0,
+     "pitch": 1.25
+    },
+    {
+     "grupo": "peso_thump",
+     "papel": "camada",
+     "volume_db": -8,
+     "atraso_ms": 0.0,
+     "pitch": 1.4
+    }
+   ]
+  },
+  "lanterneiro_pulso": {
+   "descricao": "Pulso da isca do Lanterneiro (cura e enfurece).",
+   "bus": "SFX",
+   "espacial": true,
+   "prioridade": 7,
+   "max_vozes": 3,
+   "cooldown_ms": 100,
+   "volume_db": 0.0,
+   "pitch": 1.0,
+   "pitch_var": 0.06,
+   "volume_var_db": 1.5,
+   "camadas": [
+    {
+     "grupo": "ouvidor_guincho",
+     "papel": "corpo",
+     "volume_db": -2,
+     "atraso_ms": 0.0,
+     "pitch": 0.8
+    },
+    {
+     "grupo": "raio_carga",
+     "papel": "camada",
+     "volume_db": -6,
+     "atraso_ms": 0.0,
+     "pitch": 0.6
+    }
+   ]
+  },
+  "lanterneiro_isca": {
+   "descricao": "Isca hipnótica do Lanterneiro (puxa).",
+   "bus": "SFX",
+   "espacial": true,
+   "prioridade": 7,
+   "max_vozes": 3,
+   "cooldown_ms": 100,
+   "volume_db": 0.0,
+   "pitch": 1.0,
+   "pitch_var": 0.06,
+   "volume_var_db": 1.5,
+   "camadas": [
+    {
+     "grupo": "raio_carga",
+     "papel": "corpo",
+     "volume_db": -2,
+     "atraso_ms": 0.0,
+     "pitch": 0.45
+    },
+    {
+     "grupo": "bocalume_gorgolejo",
+     "papel": "camada",
+     "volume_db": -8,
+     "atraso_ms": 120,
+     "pitch": 1.3
+    }
+   ]
   }
  },
  "musica": {

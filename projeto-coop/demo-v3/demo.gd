@@ -346,7 +346,7 @@ func acertar(b, alvo, fc: Dictionary, e: Dictionary, nome: String, final: bool) 
 	kb[alvo].append([sf, dir * kbm, 8 if not final else 14])
 	ferir(alvo, 2 if final else 1)
 
-func ferir(c, n: int) -> void:
+func ferir(c, n: float, _fonte = null) -> void:
 	if not vida.has(c) or morto.has(c):
 		return
 	vida[c] = int(vida[c]) - n

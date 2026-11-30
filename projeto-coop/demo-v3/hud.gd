@@ -195,11 +195,28 @@ func _draw() -> void:
 			_texto(p2, n[1], int(float(n[4]) * esc), Color(c, a), HORIZONTAL_ALIGNMENT_CENTER, -1.0, 7)
 	_grupo()
 	# ondas e abates
-	if dados.has("onda") and int(dados["onda"]) > 0:
-		var txt := "Onda %d" % int(dados["onda"])
-		var oy := 0.0 if s.x > s.y else 128.0   # retrato: abaixo da barra do grupo
+	var oy := 0.0 if s.x > s.y else (128.0 if dados.get("herois", []).size() > 2 else 70.0)   # retrato: abaixo da barra do grupo
+	if dados.get("treino", "") != "":
+		_texto(Vector2(s.x * 0.5, 50 + oy), "Treino", 34, Color(1.0, 0.86, 0.55))
+		_texto(Vector2(s.x * 0.5, 84 + oy), dados["treino"], 20 if s.x > s.y else 17, Color(0.9, 0.88, 0.8))
+	elif dados.has("onda") and int(dados["onda"]) > 0:
+		var no_: int = int(dados["onda"])
+		var tot: int = int(dados.get("ondas", 0))
+		var txt := ("Onda %d / %d" % [no_, tot]) if no_ <= tot else "Onda %d" % no_
 		_texto(Vector2(s.x * 0.5, 50 + oy), txt, 34, Color(0.96, 0.9, 0.78))
-		_texto(Vector2(s.x * 0.5, 84 + oy), "abates %d   ·   inimigos %d" % [int(dados.get("abates", 0)), int(dados.get("vivos", 0))], 20, Color(0.78, 0.8, 0.86))
+		_texto(Vector2(s.x * 0.5, 84 + oy), "abates %d   ·   inimigos %d%s" % [int(dados.get("abates", 0)), int(dados.get("vivos", 0)), "   ·   sozinho" if dados.get("solo", false) else ""], 20, Color(0.78, 0.8, 0.86))
+	# barra do elite / mini-chefe
+	var ch: Dictionary = dados.get("chefe", {})
+	if not ch.is_empty():
+		var w := minf(s.x * 0.5, 460.0)
+		var y0 := 104.0 + oy
+		var x0 := s.x * 0.5 - w * 0.5
+		draw_rect(Rect2(x0 - 2, y0 - 2, w + 4, 16), Color(0.02, 0.02, 0.03, 0.8))
+		var cf := Color(0.86, 0.2, 0.5) if int(ch.get("fase", 0)) < 2 else Color(1.0, 0.3, 0.62)
+		draw_rect(Rect2(x0, y0, w * float(ch["frac"]), 12), cf)
+		if int(ch.get("fase", 0)) >= 1:
+			draw_rect(Rect2(x0 + w * 0.5 - 1, y0 - 2, 2, 16), Color(1, 0.9, 0.8, 0.8))
+		_texto(Vector2(s.x * 0.5, y0 + 34), String(ch["nome"]) + ("  ·  fase 2" if int(ch.get("fase", 0)) == 2 else ""), 18, Color(0.98, 0.85, 0.9))
 	if dados.get("fps", "") != "":
 		_texto(Vector2(s.x - 96, 112), dados["fps"], 18, Color(0.7, 1.0, 0.7), HORIZONTAL_ALIGNMENT_LEFT, 200.0)
 	# faixa de aviso
@@ -247,6 +264,8 @@ func _grupo() -> void:
 			_texto(Vector2(px + w - 8, py + 42), "caído" if rv <= 0.0 else "%d%%" % int(rv * 100.0), 15, Color(1.0, 0.75, 0.55), HORIZONTAL_ALIGNMENT_RIGHT, 120.0, 4)
 		if h.get("prumo", false):
 			_texto(Vector2(px + w - 8, py + 22), "Prumo", 14, Color(0.95, 0.78, 0.45), HORIZONTAL_ALIGNMENT_RIGHT, 120.0, 4)
+		if h.get("preso", false):
+			_texto(Vector2(px + w - 8, py + 42), "preso", 14, Color(0.9, 0.9, 1.0), HORIZONTAL_ALIGNMENT_RIGHT, 120.0, 4)
 		if h.get("visgo", false):
 			_texto(Vector2(px + w - 8, py + 42), "Visgo", 14, Color(1.0, 0.7, 0.28), HORIZONTAL_ALIGNMENT_RIGHT, 120.0, 4)
 
