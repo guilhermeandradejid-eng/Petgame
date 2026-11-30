@@ -2286,7 +2286,8 @@ func _fx_santuario(e: Dictionary, k: int) -> void:
 	cm.set_shader_parameter("tempo", T)
 	cm.set_shader_parameter("semente", float(e["id"]) * 0.41)
 	cm.set_shader_parameter("R", R)
-	cm.set_shader_parameter("forca", 1.0 if pc else 0.9)
+	# depois do pulso de entrada o disco baixa para ~45%: a zona continua legível sem esconder as telegrafias magenta
+	cm.set_shader_parameter("forca", (1.0 if pc else 0.9) * lerpf(1.0, 0.45, cl(float(k - 20) / 30.0)))
 	cm.set_shader_parameter("cor", SANT_COR)
 	cm.set_shader_parameter("cor2", SANT_VIDA)
 	# MURETA de luz com 8 pilares baixos (cilindro aberto que segue o relevo)
