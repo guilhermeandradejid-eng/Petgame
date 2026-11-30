@@ -53,9 +53,11 @@ static func mat_para(mn: String, extra := {}) -> ShaderMaterial:
 		"emis":
 			m.shader = sh("emis")
 		"metal":
-			m.shader = sh("mini"); m.set_shader_parameter("metal", 1.0)
+			m.shader = sh("mini"); m.set_shader_parameter("metal", 1.0); m.set_shader_parameter("luz_cen", 1.0)
 		"mini", "cor":
-			m.shader = sh("mini")
+			m.shader = sh("mini"); m.set_shader_parameter("luz_cen", 1.0)    # v4: props recebem a luz pintada
+		"resina":
+			m.shader = sh("resina"); m.set_shader_parameter("energia", 0.8); m.set_shader_parameter("dessat", 0.35)
 		"tufo":
 			m.shader = sh("tufo")
 		"rocha":
@@ -67,10 +69,15 @@ static func mat_para(mn: String, extra := {}) -> ShaderMaterial:
 			return m
 		_:
 			m.shader = sh("terreno")
-	if mn == "mini" and extra.get("tex_k", 0.0) > 0.0:
-		texturas(m, ["pedra"])
+	if mn in ["mini", "cor", "metal"]:
+		if extra.get("tex_k", 0.0) > 0.0:
+			texturas(m, ["pedra"])
+		if extra.get("madeira_k", 0.0) > 0.0:
+			texturas(m, ["madeira"])
 	for k in extra:
-		if mn == "emis" and k in ["tom", "lavagem", "tex_k", "tex_esc", "esc", "curv_k"]:
+		if mn == "emis" and k in ["tom", "lavagem", "tex_k", "tex_esc", "esc", "curv_k", "luz_cen", "contato", "madeira_k", "madeira_eixo"]:
+			continue
+		if mn == "resina" and k in ["luz_cen", "contato", "madeira_k", "madeira_eixo"]:
 			continue
 		m.set_shader_parameter(k, extra[k])
 	return m

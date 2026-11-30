@@ -149,7 +149,14 @@ func construir(opts := {}) -> void:
 
 # v4: registre aqui os filtros de chão (antes de montar_chao/montar_espalho). Uma linha por frente de cenário.
 func preparar_filtros() -> void:
-	pass
+	# v4 (props): a colunata e o piso da Ruína se planejam antes da grama e do espalho; a vegetação só nasce nas
+	# juntas e nos buracos das lajes (nunca em cima de laje, coluna, placa ou do estrado do cofre)
+	colunata = Colunata.new()
+	colunata.planejar(ter)
+	pavimento = Pavimento.new()
+	pavimento.planejar(ter, colunata.reservas() + _reservas_ruina())
+	filtros_chao.append(pavimento.sobre_laje)
+	pavimento.limpar_espalho(ter)
 
 func chao_livre(p: Vector3) -> bool:
 	for f in filtros_chao:
@@ -192,7 +199,6 @@ func montar_espalho() -> void:
 		mats["rocha%d" % k] = P.malha("rocha%d" % k, {"esc": 1.2, "curv_k": 3.0, "tom": 0.8, "caustica_k": 0.0, "tex_esc": 0.26})
 		mats["fungo_med%d" % k] = P.malha("fungo%d" % k, {"esc": 2.0, "energia": 1.0, "dessat": 0.34, "base_acesa": 0.5, "reage": 1.0, "reage_alt": 0.9, "pulsa": 1.0, "oclui": 1.0}, "mini")
 		mats["fungo_gig%d" % k] = P.malha("fungo%d" % k, {"esc": 2.0, "energia": 1.0, "dessat": 0.34, "base_acesa": 0.5, "reage": 1.0, "reage_alt": 0.9, "pulsa": 1.0, "oclui": 1.0}, "mini")
-		mats["ladrilho%d" % k] = P.malha("ladrilho%d" % k, {"tom": 0.6, "lavagem": 0.85, "tex_k": 1.0, "tex_esc": 0.45}, "mini")
 	var cores := [[Color(0.18, 0.78, 0.78), 1.0], [Color(0.42, 0.36, 0.95), 0.9], [Color(0.55, 0.95, 0.35), 0.8]]
 	for k in 3:
 		var c: Color = cores[k][0]
@@ -202,8 +208,9 @@ func montar_espalho() -> void:
 	mats["samambaia"] = P.malha("samambaia", {"altura": 0.45, "base_cor": Vector3(0.010, 0.02, 0.016), "meio_cor": Vector3(0.03, 0.068, 0.045), "ponta_cor": Vector3(0.075, 0.15, 0.09)})
 	mats["pendente0"] = P.malha("pendente_musgo", {"pendente": 1.0, "altura": 1.2, "base_cor": Vector3(0.02, 0.03, 0.02), "meio_cor": Vector3(0.05, 0.08, 0.045), "ponta_cor": Vector3(0.09, 0.13, 0.07)})
 	mats["pendente1"] = P.malha("pendente_raiz", {"pendente": 1.0, "altura": 1.6, "base_cor": Vector3(0.016, 0.011, 0.008), "meio_cor": Vector3(0.05, 0.035, 0.022), "ponta_cor": Vector3(0.075, 0.055, 0.035)})
-	mats["coluna"] = P.malha("coluna_ruina", {"tom": 0.58, "lavagem": 0.85, "tex_k": 1.0, "tex_esc": 0.35, "oclui": 1.0}, "mini")
-	mats["coluna_caida"] = mats["coluna"]
+	# v4 (props): ladrilhos e colunas do cache viram o piso de lajes encaixadas e a colunata procedurais
+	montar_pavimento()
+	montar_colunata()
 	mats["pedrisco"] = mats["rocha1"]
 	var gm := P.malha("grama_m", {"altura": 0.3})
 	var gpc := [P.malha("grama0", {"altura": 0.19}), P.malha("grama1", {"altura": 0.3}), P.malha("grama2", {"altura": 0.44})]
@@ -410,26 +417,49 @@ func montar_escombros() -> void:
 	for k in 9:
 		var a := rng.randf() * TAU; var r := rng.randf_range(0.2, 2.3)
 		P.inst(escombros_no, P.malha("rocha%d" % (k % 3), {"esc": 1.2, "curv_k": 3.0, "tom": 0.75, "tex_esc": 0.26}), Vector3(cos(a) * r, rng.randf_range(-0.2, 0.6), sin(a) * r), rng.randf() * TAU, rng.randf_range(0.45, 0.9), pc)
+	var tmat := P.mat_para("mini", {"lavagem": 0.85, "tex_k": 1.0, "tex_esc": 0.35})
 	for k in 2:
-		var m := P.inst(escombros_no, P.malha("coluna_ruina", {"tom": 0.58, "lavagem": 0.85, "tex_k": 1.0, "tex_esc": 0.35}, "mini"), Vector3(-1.0 + k * 1.8, 0.4, 0.3), 0.8 + k, 1.6)
+		var tb := Colunata.malha_tambor(1.1 - k * 0.3, k).commit(null, tmat)
+		var m := P.inst(escombros_no, tb, Vector3(-1.0 + k * 1.8, 0.4, 0.3 - k * 0.6), 0.8 + k, 1.5)
 		m.rotation.x = PI * 0.5
 	obstaculos["escombros"] = [D.ESCOMBROS["p"], float(D.ESCOMBROS["r"])]
 
 func montar_parede_segredo() -> void:
-	# ---- a parede rachada do segredo (ladrilhos empilhados com uma fenda de luz fria)
+	# ---- a parede rachada do segredo (v4: alvenaria de blocos em junta corrida, pilastras, entulho no pé e uma fenda
+	# em zigue-zague que vaza luz fria e pulsa quando um herói chega perto: a dica de que ela cede)
 	parede_no = Node3D.new(); parede_no.name = "parede_segredo"
 	no_de("ruina").add_child(parede_no)
 	var pw := Vector3(D.PAREDE_SEGREDO["p"].x, ter.h(D.PAREDE_SEGREDO["p"]), D.PAREDE_SEGREDO["p"].y)
 	parede_no.position = pw
 	parede_no.rotation.y = atan2(D.CAMINHOS[5]["pts"][1].x - D.CAMINHOS[5]["pts"][0].x, D.CAMINHOS[5]["pts"][1].y - D.CAMINHOS[5]["pts"][0].y)
-	var lj := P.malha("ladrilho1", {"tom": 0.55, "lavagem": 0.85, "tex_k": 1.0, "tex_esc": 0.45}, "mini")
-	for k in 12:
-		var col := k % 4; var lin := k / 4
-		var m := P.inst(parede_no, lj, Vector3(-1.35 + col * 0.9 + (0.45 if lin % 2 else 0.0), 0.3 + lin * 0.62, 0.0), 0.0, 1.55)
-		m.rotation.x = PI * 0.5
-		m.rotation.z = rng.randf_range(-0.06, 0.06)
-	P.luz_cartao(parede_no, Vector3(0.1, 1.0, 0.3), Color(0.5, 0.8, 1.0), 1.6, 0.5)
+	parede_def = Colunata.planejar_parede()
+	parede_mat = P.mat_para("mini", {"lavagem": 0.9, "tex_k": 1.0, "tex_esc": 0.45})
+	var alv := MeshInstance3D.new(); alv.name = "alvenaria"
+	alv.mesh = Colunata.malha_blocos(parede_def["blocos"])          # inteira: 1 malha (os pedaços só nascem ao quebrar)
+	alv.material_override = parede_mat
+	alv.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if pc else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parede_no.add_child(alv)
+	fenda_mat = P.mat_para("emis", {"energia": 1.2})
+	var fd := MeshInstance3D.new(); fd.name = "fenda"
+	fd.mesh = Colunata.malha_fenda(parede_def)
+	fd.material_override = fenda_mat
+	fd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parede_no.add_child(fd)
+	# pilastras e entulho num nó irmão: ficam de pé quando a parede cai
+	var mold := MeshInstance3D.new(); mold.name = "parede_moldura"
+	mold.mesh = Colunata.malha_moldura(parede_def)
+	mold.material_override = parede_mat
+	mold.cast_shadow = alv.cast_shadow
+	no_de("ruina").add_child(mold)
+	mold.transform = parede_no.transform
+	var hal := P.luz_cartao(parede_no, Vector3(0.1, 1.0, 0.45), Color(0.5, 0.8, 1.0), 1.6, 0.5)
+	hal.name = "halo"
+	var hal2 := P.luz_cartao(parede_no, Vector3(0.1, 1.0, -0.45), Color(0.5, 0.8, 1.0), 1.4, 0.35)
+	hal2.name = "halo2"
 	obstaculos["parede_segredo"] = [D.PAREDE_SEGREDO["p"], float(D.PAREDE_SEGREDO["r"])]
+	for lado in [-1.0, 1.0]:
+		var q: Vector3 = parede_no.transform * Vector3(lado * (float(parede_def["larg"]) * 0.5 + 0.3), 0, 0)
+		obstaculos["pilastra_%d" % int(lado)] = [Vector2(q.x, q.z), 0.4]
 
 func montar_ponte_e_ninho() -> void:
 	# v4: dividida em ponte e ninho
@@ -506,13 +536,18 @@ func montar_baus() -> void:
 		no.position = Vector3(p2.x, ter.h(p2), p2.y)
 		no.rotation.y = float(b["yaw"])
 		var tp: String = b["tipo"]
-		P.inst(no, P.malha("bau_" + tp, {}, "mini"), Vector3.ZERO, 0.0, 1.0, pc)
+		# v4 (props): veio de madeira nos baús de tábua, pedra lavrada no cofre; todos assentados no chão (contato)
+		var ex := {"contato": 1.0, "madeira_k": 1.0} if tp != "trancado" else {"contato": 1.0, "tex_k": 1.0, "tex_esc": 0.6}
+		if tp == "trancado":
+			no.position.y += 0.25          # o cofre fica em cima do estrado (montar_colunata)
+		P.inst(no, P.malha("bau_" + tp, ex), Vector3.ZERO, 0.0, 1.0, pc)
 		var dims := {"comum": [0.31, 0.46], "raro": [0.34, 0.5], "trancado": [0.4, 0.56]}
 		var dd: Array = dims[tp]
 		var tampa := Node3D.new(); tampa.name = "tampa"
 		no.add_child(tampa)
 		tampa.position = Vector3(0, float(dd[1]) + (0.12 if tp == "trancado" else 0.0), -float(dd[0]))
-		P.inst(tampa, P.malha("bau_" + tp + "_tampa", {}, "mini"), Vector3.ZERO, 0.0, 1.0, pc)
+		var ex_t := ex.duplicate(); ex_t.erase("contato")     # a tampa não encosta no chão
+		P.inst(tampa, P.malha("bau_" + tp + "_tampa", ex_t), Vector3.ZERO, 0.0, 1.0, pc)
 		var cor: Color = {"comum": Color(1.0, 0.75, 0.4), "raro": Color(0.55, 0.8, 1.0), "trancado": Color(0.4, 0.95, 0.9)}[tp]
 		var hal := P.luz_cartao(no, Vector3(0, 0.45, 0.2), cor, 2.2 if tp != "comum" else 1.6, 0.55)
 		hal.name = "halo"
@@ -522,6 +557,11 @@ func montar_baus() -> void:
 		baus[b["id"]] = {"def": b, "no": no, "tampa": tampa, "aberto": false, "trancado": trancado, "visivel": visivel, "ofertas": [], "t_abre": -1.0}
 		if visivel:
 			obstaculos[b["id"]] = [p2, 0.6]
+		if trancado:
+			_correntes(no)
+			# o estrado: um círculo só (convexo, ninguém fica preso), puxado para trás: pela frente o herói ainda
+			# encosta a ~0,95 m do cofre para abrir
+			obstaculos[b["id"]] = [p2 + Vector2(0.0, -0.35).rotated(-float(b["yaw"])), 0.95]
 
 func montar_sacos() -> void:
 	var saco := P.malha("saco_ouro", {}, "mini")
@@ -533,16 +573,196 @@ func montar_sacos() -> void:
 		sacos[s["id"]] = {"def": s, "no": no, "pego": false}
 
 func montar_placas() -> void:
-	var pb := P.malha("placa_base", {}, "mini")
-	var pt := P.malha("placa_topo", {}, "mini")
+	# v4 (props): placas de runa redondas (aro de pedra com 4 dentes, disco com a runa entalhada que acende) e as
+	# canaletas que levam a luz de cada placa até o cofre
+	var mat := P.mat_para("mini", {"lavagem": 0.85, "tex_k": 1.0, "tex_esc": 0.5})
+	var pb := Colunata.malha_placa_base()
+	pb.surface_set_material(0, mat)
+	var pt := Colunata.malha_placa_topo()
+	pt.surface_set_material(0, mat)
+	var qr := Colunata.malha_runa()
+	var celulas := [Vector2(2, 0), Vector2(2, 2)]
+	var i := 0
 	for pl in D.PLACAS:
 		var pai := no_de("ruina")
 		var p2: Vector2 = pl["p"]
-		var no := P.inst(pai, pb, Vector3(p2.x, ter.h(p2), p2.y), 0.0, 1.0)
+		var no := P.inst(pai, pb, Vector3(p2.x, ter.h(p2), p2.y), Pavimento.GIRO, 1.0)
 		var topo := P.inst(no, pt, Vector3(0, 0.15, 0), 0.0, 1.0)
+		var rm := ShaderMaterial.new(); rm.shader = P.sh("runa_fluxo")
+		rm.set_shader_parameter("modo", 1.0)
+		rm.set_shader_parameter("tex_runa", P.tex_cen("runa"))
+		rm.set_shader_parameter("celula", celulas[i % 2])
+		rm.set_shader_parameter("base", 0.12)
+		var rq := P.inst(topo, qr, Vector3.ZERO, 0.0, 1.0)
+		rq.material_override = rm
 		var hal := P.luz_cartao(no, Vector3(0, 0.3, 0), Color(0.4, 0.95, 0.9), 1.8, 0.0)
 		hal.name = "halo"
-		placas[pl["id"]] = {"def": pl, "no": no, "topo": topo, "ate": -1.0, "afundada": false, "k": 0.0}
+		placas[pl["id"]] = {"def": pl, "no": no, "topo": topo, "ate": -1.0, "afundada": false, "k": 0.0, "runa": rm, "canal": i, "fluxo": 0.0}
+		i += 1
+	# canaletas: a fita de luz no fundo dos sulcos (1 chamada para as duas)
+	canal_mat = ShaderMaterial.new(); canal_mat.shader = P.sh("runa_fluxo")
+	var cm := MeshInstance3D.new(); cm.name = "canaletas"
+	cm.mesh = pavimento.malha_canais()
+	cm.material_override = canal_mat
+	cm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	no_de("ruina").add_child(cm)
+
+# ================================================================== v4 (props): Ruína de pedra (piso, colunata, cofre)
+const Pavimento = preload("res://fase/pavimento.gd")
+const Colunata = preload("res://fase/colunata.gd")
+const Geo = preload("res://fase/geo.gd")
+var pavimento: Pavimento
+var colunata: Colunata
+var parede_def := {}
+var parede_mat: ShaderMaterial
+var fenda_mat: ShaderMaterial
+var canal_mat: ShaderMaterial
+var correntes: Array = []            # MultiMeshInstance3D das correntes do cofre (caem ao destrancar)
+var chamas_mat: ShaderMaterial
+var _malha_elo: ArrayMesh
+
+# onde não entra laje além das colunas: placas, estrado do cofre, sacos, postes, parede do segredo
+func _reservas_ruina() -> Array:
+	var r := []
+	for pl in D.PLACAS:
+		r.append([pl["p"], 0.95, true])
+	for b in D.BAUS:
+		if b["area"] == "ruina" and b.has("placas"):
+			r.append([b["p"], 1.4, true])
+	for sc in D.SACOS:
+		if sc["area"] == "ruina":
+			r.append([sc["p"], 0.55, false])
+	for it in ter.espalho.get("poste", []):
+		if area_nome(int(it[5])) == "ruina":
+			r.append([Vector2(it[0], it[2]), 0.35, false])
+	r.append([D.PAREDE_SEGREDO["p"], 2.2, false])
+	return r
+
+func montar_pavimento() -> void:
+	var mi := MeshInstance3D.new(); mi.name = "pavimento"
+	mi.mesh = pavimento.malha()
+	mi.material_override = P.mat_para("mini", {"lavagem": 0.92, "tex_k": 1.0, "tex_esc": 0.45, "aresta": 0.85})
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	no_de("ruina").add_child(mi)
+	# o chão por baixo: dentro da praça só aparece pelas juntas e buracos (terra escura e úmida, sem laje pintada)
+	if mat_chao:
+		mat_chao.set_shader_parameter("praca", Vector4(Pavimento.RC.x, Pavimento.RC.y, Pavimento.RAIOS.x, Pavimento.RAIOS.y))
+
+func montar_colunata() -> void:
+	var m := Geo.Malha.new()
+	colunata.preencher(m)
+	# o estrado do cofre (2 degraus) com velas nos cantos entra na mesma malha
+	var chamas := []
+	for b in D.BAUS:
+		if b["area"] == "ruina" and b.has("placas"):
+			var p2: Vector2 = b["p"]
+			var xf := Transform3D(Basis(Vector3.UP, float(b["yaw"])), Vector3(p2.x, ter.h(p2), p2.y))
+			chamas = Colunata.estrado(m, xf)
+	var mi := MeshInstance3D.new(); mi.name = "colunata"
+	mi.mesh = m.commit()
+	mi.material_override = P.mat_para("mini", {"lavagem": 0.85, "tex_k": 1.0, "tex_esc": 0.35, "oclui": 1.0})
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if pc else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	no_de("ruina").add_child(mi)
+	for o in colunata.obst:
+		obstaculos[o[0]] = [o[1], float(o[2])]
+	if not chamas.is_empty():
+		chamas_mat = P.mat_para("emis", {"energia": 1.5})
+		var ch := MeshInstance3D.new(); ch.name = "chamas"
+		ch.mesh = Colunata.malha_chamas(chamas)
+		ch.material_override = chamas_mat
+		ch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		no_de("ruina").add_child(ch)
+		var hp := []
+		for c in chamas:
+			hp.append(c + Vector3(0, 0.02, 0))
+		P.halos(no_de("ruina"), hp, Color(1.0, 0.66, 0.3), 0.3, 0.42 if pc else 0.34)
+		# uma poça de luz quente pintada atrás do estrado (as velas acendem o pórtico; o herói ilumina a frente)
+		var cc := Vector3.ZERO
+		for c in chamas:
+			cc += c
+		luzes_lq.append(cc / chamas.size() + Vector3(0, 0.0, -1.1))
+
+# correntes cruzadas sobre a tampa do cofre (caem quando as duas placas destrancam)
+func _correntes(no: Node3D) -> void:
+	if _malha_elo == null:
+		_malha_elo = Geo.elo(0.05, 0.013).commit(null, P.mat_para("metal", {"tom": 0.9}))
+	correntes = []
+	for lado in [-1.0, 1.0]:
+		var a := Vector3(-0.8 * lado, 0.03, 0.46)
+		var b := Vector3(-0.52 * lado, 0.95 + 0.03 * lado, 0.34)
+		var c := Vector3(0.52 * lado, 0.95 + 0.03 * lado, -0.34)
+		var d := Vector3(0.8 * lado, 0.03, -0.46)
+		var its := Geo.pontos_corrente(a, b, 0.02) + Geo.pontos_corrente(b, c, 0.01) + Geo.pontos_corrente(c, d, 0.02)
+		var nc := Node3D.new(); nc.name = "corrente"
+		no.add_child(nc)
+		P.multi(nc, _malha_elo, its)
+		correntes.append(nc)
+
+# a fenda da parede do segredo respira e acende quando um herói chega perto (de 4 m a 1,5 m)
+func _parede_passo(_dt: float) -> void:
+	if segredo_aberto_ or fenda_mat == null or parede_no == null:
+		return
+	var perto := 0.0
+	for hr in herois:
+		var d := (Vector2(hr.global_position.x, hr.global_position.z) - D.PAREDE_SEGREDO["p"]).length()
+		perto = maxf(perto, smoothstep(4.5, 1.5, d))
+	var resp := 0.5 + 0.5 * sin(t * (1.6 + 3.0 * perto))
+	fenda_mat.set_shader_parameter("energia", lerpf(0.9, 2.4, perto) * (0.8 + 0.2 * resp))
+	var hal: MeshInstance3D = parede_no.get_node_or_null("halo")
+	if hal:
+		hal.material_override.set_shader_parameter("forca", lerpf(0.4, 0.95, perto) * (0.85 + 0.15 * resp))
+
+func _cofre_livre() -> bool:
+	for bid in baus:
+		var b: Dictionary = baus[bid]
+		if b["def"].has("placas"):
+			return not b["trancado"]
+	return false
+
+# as correntes do cofre se soltam quando a luz das canaletas chega: escorregam para os lados e somem no estrado
+func _soltar_correntes() -> void:
+	var k := 0
+	for nc in correntes:
+		var lado := -1.0 if k == 0 else 1.0
+		k += 1
+		var p0: Vector3 = nc.position
+		_anima(nc, 1.5, func(u: float, n: Node3D):
+			var w := clampf((u * 1.5 - 0.55) / 0.95, 0.0, 1.0)
+			n.position = p0 + Vector3(0.35 * lado * w, -0.9 * w * w, 0.25 * w)
+			n.rotation = Vector3(0.5 * w, 0.0, 0.8 * lado * w)
+			if u >= 1.0: n.visible = false)
+	if chamas_mat:
+		_anima(self, 1.2, func(u: float, _n: Node3D): chamas_mat.set_shader_parameter("energia", 1.5 + 1.5 * sin(u * PI)))
+
+# selo de arena: 5 espinhos de pedra facetados em arco atravessando a saída, com faixas magenta acesas, e um véu
+# magenta entre eles (shader veu_selo). Sobem com mola; na saída afundam esfarelando.
+func _malha_selo(base: Vector3, giro: float) -> ArrayMesh:
+	var r := RandomNumberGenerator.new(); r.seed = int(absf(base.x * 13.0 + base.z * 7.0))
+	var pedra := Geo.Malha.new()
+	var faixa := Geo.Malha.new()
+	var b := Basis(Vector3.UP, giro)
+	for k in 5:
+		var x := -2.2 + 1.1 * k + r.randf_range(-0.12, 0.12)
+		var z := 0.4 * (1.0 - pow(x / 2.2, 2.0))
+		var w := base + b * Vector3(x, 0, z)
+		var pw := Vector2(w.x, w.z)
+		if ter.d_andavel(pw) > 0.15:
+			continue
+		var y := ter.h(pw) - base.y - 0.15
+		var h := r.randf_range(1.6, 2.4) * (1.0 if k != 2 else 1.12)
+		var r0 := r.randf_range(0.32, 0.44)
+		var incl := Vector2(r.randf_range(-0.14, 0.14), 0.12 + r.randf_range(0.0, 0.14))
+		var xf := Transform3D(b, b * Vector3(x, y, z))
+		# lasca de pedra escura e torta (5 faces, anéis lascados), brotada do chão
+		Geo.cone(pedra, xf, r0, h, 5, 3, Color(0.1, 0.095, 0.1), r, {"lasca": 0.26, "torcao": 0.7, "inclina": incl, "luz_k": 0.3})
+		# uma faixa de runa acesa (anel fino um pouco por fora da pedra)
+		var fy := r.randf_range(0.3, 0.42)
+		var rr := r0 * pow(1.0 - fy, 0.85) * 1.22
+		var c := Vector3(incl.x * fy * h, fy * h, incl.y * fy * h)
+		Geo.torno(faixa, xf.translated_local(c), [[rr, -0.025, 1.0, 0.0], [rr * 0.96, 0.025, 1.0, 0.0]], Color(0.94, 0.24, 0.62), {"lados": 5, "a0": 0.3, "luz_k": 0.0})
+	var m := pedra.commit(null, P.mat_para("mini", {"lavagem": 0.8, "tex_k": 1.0, "tex_esc": 0.5, "tom": 0.85}))
+	faixa.commit(m, P.mat_para("emis", {"energia": 1.6}))
+	return m
 
 func montar_clima() -> void:
 	# névoa baixa que rasteja (1 cartão que acompanha o foco) e lâminas sobre o abismo (profundidade)
@@ -932,18 +1152,35 @@ func _selar(id: String, on: bool) -> void:
 	var def: Dictionary = encontros[id]["def"]
 	if on:
 		var nos := []
+		var centro: Vector2 = D.AREAS[def["area"]]["c"]
 		for s in def.get("selos", []):
 			var no := Node3D.new()
 			add_child(no)
 			var base := Vector3(s.x, ter.h(s), s.y)
-			no.position = base + Vector3(0, -2.5, 0)
-			for k in 4:
-				var a := TAU * k / 4.0 + 0.4
-				P.inst(no, P.malha("rocha%d" % (k % 3), {"esc": 1.2, "curv_k": 3.0, "tom": 0.6, "tex_esc": 0.26}), Vector3(cos(a) * 1.3, 0, sin(a) * 1.3), rng.randf() * TAU, 0.75, pc)
-			P.luz_cartao(no, Vector3(0, 2.6, 0), Color(0.94, 0.24, 0.62), 3.2, 0.6)
+			var dv: Vector2 = (centro - s).normalized()
+			var giro := atan2(dv.x, dv.y)
+			no.position = base + Vector3(0, -2.6, 0)
+			var mi := MeshInstance3D.new()
+			mi.mesh = _malha_selo(base, giro)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if pc else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			no.add_child(mi)
+			var veu := MeshInstance3D.new(); veu.name = "veu"
+			var q := QuadMesh.new(); q.size = Vector2(4.6, 2.3)
+			veu.mesh = q
+			var vm := ShaderMaterial.new(); vm.shader = P.sh("veu_selo")
+			vm.set_shader_parameter("k", 0.0)
+			veu.material_override = vm
+			veu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			veu.position = Basis(Vector3.UP, giro) * Vector3(0, 1.15, 0.3)
+			veu.rotation.y = giro
+			no.add_child(veu)
+			P.luz_cartao(no, Vector3(0, 2.2, 0), Color(0.94, 0.24, 0.62), 3.0, 0.45)
 			nos.append(no)
 			obstaculos["selo_%s_%d" % [id, nos.size()]] = [s, 2.6]
-			_anima(no, 0.45, func(u: float, n: Node3D): n.position = base + Vector3(0, -2.5 * (1.0 - _eo(u)), 0))
+			_anima(no, 0.55, func(u: float, n: Node3D):
+				n.position = base + Vector3(0, -2.6 * (1.0 - _eo_back(u)), 0)
+				n.rotation.z = 0.04 * sin(u * 40.0) * (1.0 - u)
+				vm.set_shader_parameter("k", clampf(u * 1.6 - 0.4, 0.0, 1.0)))
 		selos[id] = nos
 		aviso.emit("A saída se fechou!")
 	else:
@@ -952,8 +1189,12 @@ func _selar(id: String, on: bool) -> void:
 			i += 1
 			obstaculos.erase("selo_%s_%d" % [id, i])
 			var base: Vector3 = no.position
-			_anima(no, 0.8, func(u: float, n: Node3D):
-				n.position = base + Vector3(0, -2.8 * u * u, 0)
+			var veu: MeshInstance3D = no.get_node_or_null("veu")
+			_anima(no, 0.85, func(u: float, n: Node3D):
+				n.position = base + Vector3(0, -2.4 * u * u, 0)
+				n.scale = Vector3(1.0, lerpf(1.0, 0.6, u), 1.0)
+				n.rotation.z = 0.03 * sin(u * 50.0)
+				if veu: veu.material_override.set_shader_parameter("k", 1.0 - minf(u * 3.0, 1.0))
 				if u >= 1.0: n.queue_free())
 		selos.erase(id)
 
@@ -1072,6 +1313,27 @@ func _placas(dt: float) -> void:
 		var resta := float(pl["ate"]) - t
 		var pisca := 1.0 if (resta > 1.5 or em_cima) else (0.5 + 0.5 * sin(t * 22.0))
 		hal.material_override.set_shader_parameter("forca", 0.75 * float(pl["k"]) * pisca)
+		# v4: a runa entalhada acende e a luz corre pelo sulco até o cofre (enche em ~0,8 s, esvazia em ~1,6 s)
+		var livre := _cofre_livre()
+		if livre:
+			pisca = 1.0
+		pl["fluxo"] = move_toward(float(pl["fluxo"]), 1.0 if (af or livre) else 0.0, dt * (1.25 if (af or livre) else 0.6))
+		var rm: ShaderMaterial = pl.get("runa")
+		if rm:
+			rm.set_shader_parameter("k", Vector2(maxf(float(pl["k"]), 1.0 if livre else 0.0), 0.0))
+			rm.set_shader_parameter("pisca", Vector2(pisca, 1.0))
+		pl["pisca_v"] = pisca
+	if canal_mat:
+		var kk := Vector2.ZERO; var pp := Vector2.ONE
+		for id in placas:
+			var pl: Dictionary = placas[id]
+			if int(pl.get("canal", 0)) == 0:
+				kk.x = float(pl["fluxo"]); pp.x = float(pl.get("pisca_v", 1.0))
+			else:
+				kk.y = float(pl["fluxo"]); pp.y = float(pl.get("pisca_v", 1.0))
+		canal_mat.set_shader_parameter("k", kk)
+		canal_mat.set_shader_parameter("pisca", pp)
+	_parede_passo(dt)
 	# o cofre: as duas placas afundadas ao mesmo tempo
 	for bid in baus:
 		var b: Dictionary = baus[bid]
@@ -1088,6 +1350,7 @@ func _placas(dt: float) -> void:
 			_som("prumo_recepcao", b["no"].global_position)
 			var hal: Node3D = b["no"].get_node("halo")
 			_anima(hal, 1.0, func(u: float, n: Node3D): n.scale = Vector3.ONE * (1.0 + 3.0 * sin(u * PI)))
+			_soltar_correntes()
 
 func estado_placas() -> Dictionary:
 	var r := {}
@@ -1109,15 +1372,60 @@ func abrir_segredo() -> void:
 	segredo_aberto_ = true
 	obstaculos.erase("parede_segredo")
 	_som("osso_quebra", parede_no.global_position)
+	# v4: a alvenaria inteira (1 malha) vira pedaços só agora: blocos em duplas voam para dentro do nicho, quicam no
+	# chão, assentam e afundam; as pilastras e o entulho ficam
+	var alv: Node3D = parede_no.get_node_or_null("alvenaria")
+	if alv:
+		alv.visible = false
+	var fd: Node3D = parede_no.get_node_or_null("fenda")
+	if fd:
+		fd.visible = false
+	var r := RandomNumberGenerator.new(); r.seed = 41
+	var bl: Array = parede_def.get("blocos", [])
 	var i := 0
-	for c in parede_no.get_children():
-		if c is MeshInstance3D and c.mesh is ArrayMesh:
-			i += 1
-			var p0: Vector3 = c.position
-			var dv := Vector3(rng.randf_range(-1.5, 1.5), rng.randf_range(1.0, 2.5), rng.randf_range(0.5, 2.0))
-			_anima(c, 0.9, func(u: float, n: Node3D):
-				n.position = p0 + dv * u + Vector3(0, -6.0 * u * u, 0)
-				n.rotation.y += 0.08
+	while i < bl.size():
+		var ids := [i]
+		if i + 1 < bl.size() and r.randf() < 0.55:
+			ids.append(i + 1)
+		i += ids.size()
+		var c := Vector3.ZERO
+		for k in ids:
+			c += (bl[k]["xf"] as Transform3D).origin
+		c /= ids.size()
+		var mi := MeshInstance3D.new()
+		mi.mesh = Colunata.malha_blocos(bl, ids, c)
+		mi.material_override = parede_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parede_no.add_child(mi)
+		mi.position = c
+		var st := {"p": c, "v": Vector3(r.randf_range(-1.6, 1.6) + c.x * 0.5, r.randf_range(0.8, 2.6), r.randf_range(1.6, 3.6)),
+			"w": Vector3(r.randf_range(-5, 5), r.randf_range(-3, 3), r.randf_range(-5, 5)), "u": 0.0, "chao": r.randf_range(0.12, 0.2), "afunda": r.randf() < 0.7}
+		var dur := 2.8
+		_anima(mi, dur, func(u: float, n: Node3D):
+			var dt_ := (u - float(st["u"])) * dur
+			st["u"] = u
+			var v: Vector3 = st["v"]
+			var p: Vector3 = st["p"]
+			v.y -= 9.8 * dt_
+			p += v * dt_
+			if p.y < float(st["chao"]):
+				p.y = float(st["chao"])
+				v = Vector3(v.x * 0.35, absf(v.y) * 0.25 if absf(v.y) > 1.5 else 0.0, v.z * 0.35)
+				st["w"] = (st["w"] as Vector3) * 0.4
+			st["v"] = v; st["p"] = p
+			n.rotation += (st["w"] as Vector3) * dt_
+			var sumir := clampf((u - 0.72) / 0.28, 0.0, 1.0) if st["afunda"] else 0.0
+			n.position = p + Vector3(0, -0.5 * sumir, 0)
+			if u >= 1.0 and st["afunda"]:
+				n.visible = false)
+	# clarão frio e o halo da fenda se abre
+	for hn in ["halo", "halo2"]:
+		var hal: MeshInstance3D = parede_no.get_node_or_null(hn)
+		if hal:
+			var f0 := float(hal.material_override.get_shader_parameter("forca"))
+			_anima(hal, 1.1, func(u: float, n: Node3D):
+				n.scale = Vector3.ONE * (1.0 + 3.5 * sin(u * PI * 0.5))
+				(n as MeshInstance3D).material_override.set_shader_parameter("forca", f0 * 1.6 * (1.0 - u))
 				if u >= 1.0: n.visible = false)
 	segredo_aberto.emit()
 	aviso.emit("Uma passagem escondida!")

@@ -36,8 +36,23 @@ uniform float tex_esc = 0.9;
 global uniform float dbg;
 uniform float oclui = 0.0;         // expedição: fungos gigantes e colunas abrem um furo pontilhado na frente do herói
 global uniform vec4 oclusao;       // xyz: herói do jogador, w: 1 liga
+// v4 (props): LUZ PINTADA DO MUNDO. Com luz_cen = 1 a peça recebe as poças quentes das lanternas e as frias das
+// colônias, e cai 28% fora delas, como o chão (sem isso ela parece colada por cima). 0 nos heróis e no boneco.
+uniform float luz_cen = 0.0;
+// pé da peça: escurece os primeiros ~0,25 m acima da origem (assenta baú, placa e berço no chão)
+uniform float contato = 0.0;
+// v4 (props): VEIO DE MADEIRA opcional (baús, ponte, estaca): cen_madeira em coordenadas do OBJETO (o veio
+// acompanha a tampa que gira). madeira_eixo: 0 = veio ao longo de x local, 1 = de y, 2 = de z. Nunca no metal.
+uniform sampler2D tex_madeira : filter_linear_mipmap, repeat_enable;
+uniform sampler2D tex_madeira_n : filter_linear_mipmap, repeat_enable;
+uniform float madeira_k = 0.0;
+uniform float madeira_eixo = 0.0;
+uniform vec2 madeira_esc = vec2(1.6, 0.45);   // repetições por metro (através, ao longo do veio)
 varying vec3 wp;
 varying vec3 wn;
+varying vec3 op;
+varying vec3 on;
+varying float pe_y;
 void vertex() {
 	if (reage > 0.0) {
 		vec3 o = MODEL_MATRIX[3].xyz;
@@ -53,6 +68,13 @@ void vertex() {
 	}
 	wp = VERTEX;
 	wn = NORMAL;
+	pe_y = VERTEX.y - MODEL_MATRIX[3].y;
+	op = vec3(0.0); on = vec3(0.0, 1.0, 0.0);
+	if (madeira_k > 0.0) {
+		// o mini trabalha em coordenadas de mundo: volta para o objeto só nas peças de madeira
+		op = (inverse(MODEL_MATRIX) * vec4(VERTEX, 1.0)).xyz;
+		on = normalize((vec4(NORMAL, 0.0) * MODEL_MATRIX).xyz);
+	}
 }
 vec3 sat(vec3 c, float s) { return mix(vec3(luma(c)), c, s); }
 void fragment() {
@@ -91,6 +113,24 @@ void fragment() {
 	P = mix(P, P * vec3(0.82, 0.86, 1.0), dn * 0.6);
 	// pincelada: variação fosca da tinta, presa ao modelo
 	P *= 0.95 + 0.1 * UV.x;
+	// veio de madeira (v4): tábuas com lenho tardio, nós e rachas, a mesma textura das vigas da guilda
+	if (madeira_k > 0.0) {
+		float mk = madeira_k * (1.0 - step(0.5, metal));
+		vec3 an = abs(on);
+		float ve = madeira_eixo < 0.5 ? op.x : (madeira_eixo < 1.5 ? op.y : op.z);
+		vec2 tr = madeira_eixo < 0.5 ? op.zy : (madeira_eixo < 1.5 ? op.xz : op.xy);
+		vec2 at = madeira_eixo < 0.5 ? an.zy : (madeira_eixo < 1.5 ? an.xz : an.xy);
+		// através do veio: a coordenada que corre na face (a outra é a profundidade)
+		float u = at.x > at.y ? tr.y : tr.x;
+		vec2 muv = vec2(u * madeira_esc.x, ve * madeira_esc.y);
+		vec4 dm = texture(tex_madeira, muv);
+		vec3 Pm = mix(vec3(luma(P)), P, 0.72) * (0.32 + 1.35 * dm.r);      // madeira velha: menos saturada
+		Pm = mix(Pm, Pm * vec3(0.55, 0.5, 0.48), dm.b * 0.7);                 // nós
+		Pm = mix(Pm, Pm * vec3(0.3, 0.31, 0.4), (1.0 - dm.g) * 0.9);         // rachas e juntas das tábuas
+		vec2 tnm = texture(tex_madeira_n, muv).xy * 2.0 - 1.0;
+		Pm *= 1.0 + (tnm.x * 0.35 - tnm.y * 0.25);                           // relevo das fibras, luz de cima-direita
+		P = mix(P, Pm, mk);
+	}
 	// 3) metal pintado como metal (metal não metálico): degradê de céu e chão pelo reflexo, em faixas
 	if (metal > 0.5) {
 		vec3 V = normalize(CAMERA_POSITION_WORLD - wp);
@@ -104,16 +144,18 @@ void fragment() {
 	// 4) luz de aresta: linha clara (+30% de valor, -20% de saturação) nas convexas, mais forte nas de cima
 	float ed = smoothstep(0.55, 1.1, cv) * (0.55 + 0.45 * clamp(n.y + 0.4, 0.0, 1.0)) * aresta;
 	P = mix(P, sat(P, 0.8) * 1.38 + 0.03, ed);
-	if (tex_k > 0.0) {
+	// v4: a pedra triplanar não pinta o metal (cadeado, cantoneiras e correntes do cofre)
+	float tk = tex_k * (1.0 - step(0.5, metal));
+	if (tk > 0.0) {
 		Tri TX = tri_cen(tex_pedra, tex_pedra_n, wp, n, tex_esc, 0.35, 0.6);
 		vec3 Lk = normalize(vec3(0.35, 1.0, 0.3));
-		P *= mix(1.0, 0.86 + 0.28 * TX.d.r, tex_k);
-		P *= 1.0 + (dot(TX.n, Lk) - dot(n, Lk)) * 0.8 * tex_k;
-		P = mix(P, P * vec3(0.32, 0.35, 0.44), (1.0 - TX.d.g) * 0.45 * tex_k);
-		P = mix(P, sat(P, 0.75) * 1.3 + 0.01, TX.d.b * 0.25 * tex_k);
+		P *= mix(1.0, 0.86 + 0.28 * TX.d.r, tk);
+		P *= 1.0 + (dot(TX.n, Lk) - dot(n, Lk)) * 0.8 * tk;
+		P = mix(P, P * vec3(0.32, 0.35, 0.44), (1.0 - TX.d.g) * 0.45 * tk);
+		P = mix(P, sat(P, 0.75) * 1.3 + 0.01, TX.d.b * 0.25 * tk);
 		// musgo nas juntas e no pé da pedra
 		float mg = (1.0 - TX.d.g) * smoothstep(0.55, 0.75, vnoise(wp.xz * 2.5 + wp.y)) * smoothstep(0.2, 0.8, n.y);
-		P = mix(P, vec3(0.05, 0.08, 0.04) * (0.8 + 0.5 * up), mg * 0.5 * tex_k);
+		P = mix(P, vec3(0.05, 0.08, 0.04) * (0.8 + 0.5 * up), mg * 0.5 * tk);
 	}
 	// leve degradê de altura da miniatura (os pés mais escuros, como na pintura)
 	P *= mix(0.9, 1.04, clamp(hgt * 1.3, 0.0, 1.0));
@@ -138,6 +180,13 @@ void fragment() {
 	P = mix(P, tingir.rgb * (0.9 + 0.3 * up), tingir.a * (0.35 + 0.65 * smoothstep(0.3, 0.7, vnoise(wp.xz * 18.0 + wp.y * 9.0))));
 	// piso de valor: o herói nunca afunda no escuro
 	P = max(P, P / max(luma(P), 0.001) * piso * step(0.0005, luma(P)));
+	// v4: assenta no chão e recebe a luz pintada do mundo (poças quentes e frias), como o terreno
+	if (contato > 0.0) {
+		P *= mix(1.0, mix(0.68, 1.0, smoothstep(0.0, 0.25, pe_y)), contato);
+	}
+	if (luz_cen > 0.0) {
+		P = mix(P, pocas_frias(pocas(P, wp, 1.0), wp), luz_cen);
+	}
 	P = clarao(P, wp, n);
 	// borda quente sem sombra (heróis): luz própria
 	vec3 V = normalize(CAMERA_POSITION_WORLD - wp);
