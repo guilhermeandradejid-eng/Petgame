@@ -1115,6 +1115,9 @@ func _fx_escudo(e: Dictionary, k: int) -> void:
 	var c: Vector3 = r["c"]
 	var alvo: Node3D = e.get("alvo")
 	var pre := int(e["pre"])
+	# v4: a Pancada é AÇO FRIO (azul-acinzentado), não branco-creme: lê diferente da Investida e do Grito
+	var aco := ACO_FRIO
+	var aco_claro := ACO_FRIO.lerp(Color(0.9, 0.96, 1.0), 0.55)
 	if k < 0:
 		if k < -4:
 			# planta os pés: dois sopros pequenos de poeira e pedrinhas que tremem
@@ -1126,7 +1129,7 @@ func _fx_escudo(e: Dictionary, k: int) -> void:
 		var lado := Vector3.UP.cross(D).normalized()
 		for j in 6:
 			var off := lado * (hh(j, 141) - 0.5) * 0.7 + Vector3(0, (hh(j, 142) - 0.3) * 0.5, 0)
-			pe(SOLIDO, RISCO, c - D * (0.35 + 0.18 * j) + off, D * 0.16, 0.014, 0.0, j, Color(0.85, 0.82, 0.75), 1.0)
+			pe(SOLIDO, RISCO, c - D * (0.35 + 0.18 * j) + off, D * 0.16, 0.014, 0.0, j, aco_claro, 1.0)
 		var pf := H + D * float(r["desl"]); pf.y = h(pf.x, pf.z)
 		for j in 4:
 			var pp := pf - D * (0.1 + 0.22 * j) + lado * (hh(j, 143) - 0.5) * 0.3
@@ -1136,18 +1139,19 @@ func _fx_escudo(e: Dictionary, k: int) -> void:
 	var p := c + D * 0.12
 	# contato: estrela, dois anéis de pressão no plano do escudo, faíscas do aro de ferro
 	if k < 3:
-		pt(SOLIDO, ESTRELA, p, [0.72, 0.5, 0.28][k], k / 3.0, 13.0, 0.785, Color(1.0, 0.86, 0.6), 1.3)
+		pt(SOLIDO, ESTRELA, p, [0.72, 0.5, 0.28][k], k / 3.0, 13.0, 0.785, aco_claro, 1.3)
 	if k < 12:
-		pe(SOLIDO, ANEL_PLANO, p + D * (0.1 + 0.4 * eo(k / 12.0)), D * (0.25 + 0.55 * eo(k / 12.0)), 0.0, k / 12.0, 14.0, Color(0.95, 0.9, 0.8), 1.15)
+		pe(SOLIDO, ANEL_PLANO, p + D * (0.1 + 0.4 * eo(k / 12.0)), D * (0.25 + 0.55 * eo(k / 12.0)), 0.0, k / 12.0, 14.0, aco_claro, 1.15)
 	if k < 22:
 		pe(SOLIDO, ANEL_PLANO, p + D * (0.05 + 0.7 * eo(k / 22.0)), D * (0.2 + 0.9 * eo(k / 22.0)), 0.0, k / 22.0, 15.0, POEIRA * 1.6, 1.0)
-	_faiscas(p, D, k, 7, 4.5, FAGULHA, 0.028, 21, 1.6)
+	_faiscas(p, D, k, 6, 4.5, Color(0.72, 0.88, 1.0), 0.028, 21, 1.6)
+	_faiscas(p, D, k, 3, 3.6, FAGULHA, 0.024, 27, 1.4)
 	# a pancada empurra o AR: duas meias-luas de choque que correm para a frente e se quebram
 	for j in 2:
 		var kj := k - j * 3
 		if kj >= 0 and kj < 11:
 			var u := eo(kj / 11.0)
-			pt(SOLIDO, CRESCENTE, p + D * (0.15 + 0.9 * u) + Vector3.UP * 0.05, (0.6 + 0.6 * u) * (1.0 - 0.25 * j), kj / 11.0, 16.0 + j, rot_tela(D), Color(0.86, 0.8, 0.7) if j == 0 else POEIRA * 1.8, 1.05)
+			pt(SOLIDO, CRESCENTE, p + D * (0.15 + 0.9 * u) + Vector3.UP * 0.05, (0.6 + 0.6 * u) * (1.0 - 0.25 * j) * (1.2 if e.get("aparou", false) else 1.0), kj / 11.0, 16.0 + j, rot_tela(D), aco if j == 0 else POEIRA * 1.8, 1.05)
 	# a ONDA DE POEIRA: um leque que corre pelo chão para a frente e se abre (sopros grandes + marca no chão)
 	var pg := H + D * (float(r["desl"]) + 0.5); pg.y = h(pg.x, pg.z)
 	_poeira(pg, k, 11, 1.7, 0.5, 70.0, 31, D, 0.85)
@@ -1156,8 +1160,14 @@ func _fx_escudo(e: Dictionary, k: int) -> void:
 	_detritos(pg, k, 8, 2.2, 13, D)
 	distorcer(e, "dist", p + D * 0.3, 2.6, 0, cl(k / 12.0), 0.03)
 	if alvo and k < 2:
-		clarear(alvo, 1.0)
-	luz(p, Color(1.0, 0.8, 0.55), 1.8 * pow(1.0 - cl(k / 9.0), 2.0), 2.6)
+		clarear(alvo, 1.0, aco_claro)
+	# aparou: a resposta sai com um corte de aço que atravessa o alvo (fio claro + halo frio)
+	if e.get("aparou", false) and k < 10:
+		var lado2 := Vector3.UP.cross(D).normalized()
+		var u2 := eo(k / 10.0)
+		fita(ADD, D_RAIO2, [p - lado2 * 0.7 * u2 + Vector3.UP * 0.1, p + lado2 * 0.7 * u2 - Vector3.UP * 0.05], [0.05, 0.05], ACO_FRIO, 1.4 * (1.0 - k / 10.0))
+		pt(ADD, HALO, p, 0.9, 0.0, 0.0, 0.0, ACO_FRIO, 0.7 * (1.0 - k / 10.0))
+	luz(p, ACO_FRIO, 1.8 * pow(1.0 - cl(k / 9.0), 2.0), 2.6)
 
 # ------------------------------------------------------------------ (c3) FLECHA da Arqueira
 # {de: mão do arco, alvo: Node3D (ou para: Vector3), carga: 0 (tiro rápido) a 1 (carregado), tipo: "comum" | "gelo" |
@@ -1621,6 +1631,584 @@ func _fx_bencao(e: Dictionary, k: int) -> void:
 	luz(base + Vector3(0, 0.3, 0), SAGRADO_LUZ, 1.8 * env * (1.0 - cl((k - 30) / 30.0)), R * 1.6)
 
 
+
+# ================================================================== v4 HABILIDADES REDESENHADAS (combate.gd)
+# Aparar (Pancada de Escudo), Salto do Juízo (Esmagamento), Santuário (Bênção) e Flecha-Arpão (Tiro Carregado).
+# Sem entrada no PADRAO: a cena passa pre/dur no disparar. Cada uma tem SILHUETA e COR próprias:
+#   aparar = lampejo de aço FRIO em cruz + faíscas azuis (Pancada inteira em aço azulado);
+#   juízo  = mira dourada de pouso, arco do salto, CRATERA com rachas e PEDRAS QUE LEVITAM e caem (nada de estrela);
+#   santuário = disco branco-quente com folhas verdes e MURETA de luz baixa com 8 pilares (dentro/fora claros);
+#   arpão = arpão 3D grosso de ponta larga com CORDA, túnel de vento, crava na parede.
+const ACO_FRIO := Color(0.55, 0.72, 0.95)
+const ACO_CLARO := Color(0.82, 0.92, 1.0)
+const SANT_COR := Color(1.0, 0.95, 0.82)
+const SANT_VIDA := Color(0.6, 1.0, 0.62)
+const CORDA_COR := Color(0.66, 0.52, 0.32)
+static var _malha_arpao: ArrayMesh
+static var _mat_arpao: StandardMaterial3D
+
+# grade no chão (a mesma de marca) com um shader próprio
+func _chao_sh(e: Dictionary, nome: String, centro: Vector3, R: float, shader: String, prio := 1) -> MeshInstance3D:
+	var mi: MeshInstance3D = no(e, nome, func():
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		const N := 14
+		for j in N:
+			for i in N:
+				var q := [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]
+				for v in q:
+					var u := float(v[0]) / N; var w := float(v[1]) / N
+					var x := centro.x + (u * 2.0 - 1.0) * R; var z := centro.z + (w * 2.0 - 1.0) * R
+					st.set_uv(Vector2(u, w))
+					st.add_vertex(Vector3(x, h(x, z) + 0.03, z) - centro)
+		var m := MeshInstance3D.new()
+		m.mesh = st.commit()
+		m.position = centro
+		var mat := ShaderMaterial.new(); mat.shader = load(shader)
+		mat.render_priority = prio
+		m.material_override = mat
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.extra_cull_margin = 100.0
+		return m)
+	return mi
+
+# ------------------------------------------------------------------ APARAR: o golpe bate no escudo na hora certa
+# {p: ponto no escudo, dir: para o atacante, no: Cavaleiro, alvo: atacante}. Lampejo de aço em CRUZ (dois fios longos
+# que encolhem), estrela fria, 2 anéis no plano do escudo, faíscas azuis (e 3 laranja do metal quente), luz fria.
+func _fx_aparar(e: Dictionary, k: int) -> void:
+	if k < 0:
+		return
+	var p: Vector3 = e["p"]
+	var D: Vector3 = e["dir"]; D.y = 0.0; D = D.normalized() if D.length() > 0.01 else Vector3.FORWARD
+	var lado := Vector3.UP.cross(D).normalized()
+	var alvo: Node3D = e.get("alvo")
+	var no_: Node3D = e.get("no")
+	if k < 9:
+		var u := k / 9.0
+		var L := 1.3 * (1.0 - u * u) + 0.05
+		# o "ting": cruz de luz fria (horizontal larga, vertical menor), núcleo branco
+		fita(ADD, D_RAIO2, [p - lado * L, p + lado * L], [0.07 * (1.0 - u), 0.07 * (1.0 - u)], ACO_CLARO, 1.6 * (1.0 - u))
+		fita(ADD, D_RAIO2, [p - Vector3.UP * L * 0.6, p + Vector3.UP * L * 0.6], [0.05 * (1.0 - u), 0.05 * (1.0 - u)], ACO_CLARO, 1.4 * (1.0 - u))
+		fita(ADD, D_RAIO_HALO, [p - lado * L * 0.8, p + lado * L * 0.8], [0.3 * (1.0 - u), 0.3 * (1.0 - u)], ACO_FRIO, 1.0 - u)
+	if k < 3:
+		pt(SOLIDO, ESTRELA, p, [0.95, 0.7, 0.4][k], k / 3.0, 501.0, 0.0, ACO_CLARO, 1.4)
+		pt(ADD, HALO, p, 1.3, 0.0, 0.0, 0.0, ACO_FRIO, 0.9 * (1.0 - k / 3.0))
+	if k < 10:
+		pe(SOLIDO, ANEL_PLANO, p + D * 0.05, D * (0.15 + 0.75 * eo(k / 10.0)), 0.0, k / 10.0, 502.0, ACO_CLARO, 1.4)
+	if k < 18:
+		pe(SOLIDO, ANEL_PLANO, p + D * (0.05 + 0.3 * eo(k / 18.0)), D * (0.1 + 1.1 * eo(k / 18.0)), 0.0, k / 18.0, 503.0, ACO_FRIO, 1.0)
+	# faíscas: leque frio para o atacante e para cima, poucas laranja (metal quente)
+	_faiscas(p, (D + Vector3.UP * 0.5).normalized(), k, 14, 6.5, ACO_CLARO, 0.03, 511, 1.5, 12.0)
+	_faiscas(p, (D + Vector3.UP * 0.2).normalized(), k, 4, 4.0, FAGULHA, 0.026, 517, 1.0, 9.0)
+	if k < 2 and alvo and is_instance_valid(alvo):
+		clarear(alvo, 1.0, ACO_CLARO)
+	if k < 5 and no_ and is_instance_valid(no_):
+		clarear(no_, 0.5 * (1.0 - k / 5.0), ACO_FRIO)
+	distorcer(e, "dist", p, 2.0, 0, cl(k / 10.0), 0.03)
+	luz(p, ACO_FRIO, 3.2 * pow(1.0 - cl(k / 12.0), 2.0), 3.0)
+
+# ------------------------------------------------------------------ SALTO DO JUÍZO
+# {no: Clérigo, p0/p1: chão da partida e do pouso, dir, R (dano), R_puxa, pre (= contato), q_ar (quadros no ar),
+#  g: ponto do impacto (a cena põe no pouso), alvos: [inimigos puxados]}. k = 0 é o pouso.
+func _fx_juizo(e: Dictionary, k: int) -> void:
+	var b: Node3D = e["no"]
+	var p0: Vector3 = e["p0"]; var p1: Vector3 = e["p1"]
+	var D: Vector3 = e["dir"]; D.y = 0.0; D = D.normalized()
+	var R: float = e["R"]
+	var q_ar := int(e.get("q_ar", 24))
+	var T := f_atual / 60.0
+	if k < 0:
+		if k < -q_ar:
+			# agacha: poeira presa nos pés e motes dourados entrando na cabeça da maça
+			var s0 := cl(float(k + int(e["pre"])) / float(int(e["pre"]) - q_ar))
+			if b and is_instance_valid(b):
+				var mc: Vector3 = b.osso_global("maca_cabeca").origin
+				for i in 8:
+					var ph := fposmod(s0 * 1.4 + hh(i, 601), 1.0)
+					var ang := hh(i, 602) * TAU
+					var pp := mc + Vector3(cos(ang), 0.4 * sin(ang * 2.0), sin(ang)) * 0.55 * (1.0 - ph)
+					pt(ADD, MOTE, pp, 0.06 * (0.4 + ph), ph, hh(i, 603), 0.0, SAGRADO, 1.2 * s0)
+				pt(ADD, HALO, mc, 0.45 * s0, 0.0, 0.0, 0.0, SAGRADO, 0.5 * s0)
+			return
+		# NO AR: a mira dourada fecha no ponto de pouso; arco do salto atrás do Clérigo; sombra que encolhe
+		var u := cl(float(k + q_ar) / float(q_ar))
+		var mk := _chao_sh(e, "pouso", p1, R * 0.9, "res://fx/fx_juizo.gdshader", 2)
+		var mm: ShaderMaterial = mk.material_override
+		mm.set_shader_parameter("modo", 0)
+		mm.set_shader_parameter("prog", u)
+		mm.set_shader_parameter("tempo", T)
+		mm.set_shader_parameter("semente", float(e["id"]) * 0.37)
+		mm.set_shader_parameter("R", R)
+		mm.set_shader_parameter("cor", SAGRADO)
+		luz(p1 + Vector3(0, 0.3, 0), SAGRADO_LUZ, 0.6 + 1.2 * u, R * 1.4)
+		if b and is_instance_valid(b):
+			var alt := 4.0 * float(e.get("alt", 0.9)) * u * (1.0 - u)
+			# arco: fita dourada do ponto de partida até o corpo (no ar), afinando para trás
+			var pts := []; var L := []
+			for j in 10:
+				var t := u * (1.0 - j / 9.0) * 0.999
+				var hp := p0.lerp(p1, t)
+				hp.y = h(hp.x, hp.z) + 0.7 + 4.0 * float(e.get("alt", 0.9)) * t * (1.0 - t)
+				pts.append(hp)
+				L.append(0.16 * (1.0 - j / 9.0) + 0.01)
+			fita(ADD, D_RASTRO, pts, L, LATAO.lerp(SAGRADO, 0.5), 1.0 - 0.3 * cl(alt), 0.0, 0.2)
+			var mc2: Vector3 = b.osso_global("maca_cabeca").origin
+			pt(ADD, HALO, mc2, 0.5, 0.0, 0.0, 0.0, SAGRADO, 0.6)
+		return
+	# POUSO
+	var g: Vector3 = e.get("g", p1 + D * 0.45)
+	if k == 0 and not e.has("g"):
+		e["g"] = g
+	var cr := _chao_sh(e, "cratera", g, R * 1.05, "res://fx/fx_juizo.gdshader", 1)
+	var cm: ShaderMaterial = cr.material_override
+	cm.set_shader_parameter("modo", 1)
+	cm.set_shader_parameter("prog", eo(k / 5.0))
+	cm.set_shader_parameter("calor", cl(1.0 - k / 40.0))
+	cm.set_shader_parameter("some", cl((k - 100) / 50.0))
+	cm.set_shader_parameter("semente", float(e["id"]) * 0.53)
+	cm.set_shader_parameter("R", R)
+	cm.set_shader_parameter("cor", SAGRADO)
+	cm.set_shader_parameter("cor2", ROCHA * 1.25)
+	# clarão curto (sem estrela): halo dourado no chão e um único anel saturado
+	if k < 5:
+		pt(ADD, HALO, g + Vector3(0, 0.25, 0), 2.2 * (1.0 - k / 6.0), 0.0, 0.0, 0.0, SAGRADO, 1.0 - k / 5.0)
+	if k < 16:
+		pt(ADD, ANEL_CHAO, g + Vector3(0, 0.06, 0), 2.0 * R * (0.25 + 0.9 * eo(k / 16.0)), k / 16.0, 611.0, 0.0, Color(1.0, 0.7, 0.25), 1.6)
+	# poeira em anel rolando para fora, rasteira
+	_poeira(g, k - 1, 8, R * 1.2, 0.6, 70.0, 621)
+	# PEDRAS QUE LEVITAM: sobem da cratera, pairam com aura dourada girando devagar e caem quicando
+	for i in 9:
+		var ang := (i + 0.4 * hh(i, 631)) / 9.0 * TAU
+		var r0 := 0.45 + 0.9 * hh(i, 632)
+		var base := g + Vector3(cos(ang) * r0, 0.0, sin(ang) * r0)
+		base.y = h(base.x, base.z) + 0.04
+		var topo := 0.55 + 0.6 * hh(i, 633)
+		var tam := 0.13 + 0.11 * hh(i, 634)
+		var k_up := 10.0 + 4.0 * hh(i, 635)
+		var k_cai := 30.0 + 10.0 * hh(i, 636)
+		var pp: Vector3
+		var rot := hh(i, 637) * 6.0
+		var aura := 0.0
+		if k < k_up:
+			pp = base + Vector3(0, topo * eo(k / k_up), 0)
+			rot += k * 0.12
+		elif k < k_cai:
+			var kk := k - k_up
+			pp = base + Vector3(0, topo + 0.05 * sin(kk * 0.25 + i), 0)
+			rot += k_up * 0.12 + kk * 0.04
+			aura = 1.0
+		else:
+			var t := (k - k_cai) / 60.0
+			var out := Vector3(cos(ang), 0, sin(ang)) * (0.4 + 0.5 * hh(i, 638))
+			pp = _voo(base + Vector3(0, topo, 0), out + Vector3(0, -0.5, 0), t, 14.0, 0.3)
+			rot += k_up * 0.12 + (k_cai - k_up) * 0.04 + t * 8.0 * (1.0 - cl(t * 1.5))
+			if k > k_cai + 60:
+				continue
+		pt(SOLIDO, LASCA, pp, tam, cl((k - k_cai - 30) / 30.0), hh(i, 639) + 5.0, rot, ROCHA * (1.0 + 0.4 * hh(i, 640)), 1.0)
+		if aura > 0.0:
+			pt(ADD, HALO, pp, tam * 3.2, 0.0, 0.0, 0.0, SAGRADO, 0.45)
+			pt(ADD, MOTE, pp + Vector3(cos(T * 3.0 + i) * tam * 1.2, -tam * 0.6, sin(T * 3.0 + i) * tam * 1.2), 0.05, 0.0, hh(i, 641), 0.0, SAGRADO, 1.2)
+	# o PUXÃO: riscos rasteiros correndo dos puxados PARA o centro (a Pancada empurra; o Salto junta)
+	if k < 18:
+		var al: Array = e.get("alvos", [])
+		for i in al.size():
+			var c: Node3D = al[i]
+			if not is_instance_valid(c):
+				continue
+			var dv: Vector3 = g - c.global_position; dv.y = 0.0
+			if dv.length() < 0.1:
+				continue
+			var dn := dv.normalized()
+			for j in 3:
+				var kj := k - j * 2
+				if kj < 0 or kj > 12:
+					continue
+				var lado := Vector3.UP.cross(dn) * (j - 1) * 0.18
+				var pr := c.global_position + lado + dn * (0.2 + 0.5 * eo(kj / 12.0))
+				pr.y = h(pr.x, pr.z) + 0.12
+				pe(ADD, RISCO, pr, dn * 0.25 * (1.0 - kj / 12.0), 0.025, kj / 12.0, hh(i * 3 + j, 651), SAGRADO.lerp(Color.WHITE, 0.3), 1.3)
+			var pf := c.global_position - dn * 0.25; pf.y = h(pf.x, pf.z) + 0.1
+			if k < 14:
+				pt(SOLIDO, SOPRO, pf, 0.22 + 0.1 * eo(k / 14.0), k / 14.0, hh(i, 652) + 9.0, 0.0, POEIRA, 1.0)
+	if b and is_instance_valid(b) and k < 3:
+		clarear(b, 0.6, SAGRADO)
+	distorcer(e, "dist", g + Vector3(0, 0.4, 0), 5.0, 0, cl(k / 16.0), 0.035)
+	luz(g + Vector3(0, 0.6, 0), SAGRADO_LUZ, 4.2 if k < 2 else 3.0 * exp(-k / 10.0), 5.0)
+
+# ------------------------------------------------------------------ SANTUÁRIO
+# {base: centro no chão, no: Clérigo, R, pre (= contato), dura (quadros no chão), dentro: [heróis dentro agora],
+#  curas: [[k, herói]]}. Antecipação: o símbolo junta luz verde e branca; no pico, uma onda verde corre do centro
+#  até a borda e a MURETA de luz sobe do chão; enquanto dura, folhas giram, feixes finos SOBEM de dentro e o aro
+#  pulsa a cada regeneração; quem está dentro ganha um anel verde nos pés.
+func _fx_santuario(e: Dictionary, k: int) -> void:
+	var base: Vector3 = e["base"]
+	var R: float = e["R"]
+	var dura := int(e.get("dura", 300))
+	var T := f_atual / 60.0
+	var b: Node3D = e.get("no")
+	if k < 0:
+		var s0 := cl(float(k + int(e["pre"])) / float(int(e["pre"])))
+		if b and is_instance_valid(b):
+			var mao: Vector3 = b.global_position + Vector3(0, 0.9 - 0.4 * s0, 0) + b.global_transform.basis.z * 0.25
+			for i in 10:
+				var ph := fposmod(s0 * 1.3 + hh(i, 701), 1.0)
+				var ang := hh(i, 702) * TAU + ph * 3.0
+				var pp := mao + Vector3(cos(ang), 0.2 * sin(ang * 3.0), sin(ang)) * 0.9 * (1.0 - ph)
+				pt(ADD, MOTE, pp, 0.07 * (0.4 + ph), ph, hh(i, 703), 0.0, SANT_VIDA if i % 2 == 0 else SANT_COR, 1.2 * s0)
+			pt(ADD, HALO, mao, 0.6 * s0, 0.0, 0.0, 0.0, SANT_COR, 0.6 * s0)
+			luz(mao, SANT_COR, 0.6 + 1.4 * s0, 2.5)
+		return
+	var nasce := eo(k / 14.0)
+	var sai := cl(float(k - dura) / 30.0)
+	if sai >= 1.0:
+		return
+	var pulso := 0.0
+	var curas: Array = e.get("curas", [])
+	if k < 20:
+		pulso = 1.0 - k / 20.0
+	elif k % 30 < 10:
+		pulso = 0.6 * (1.0 - (k % 30) / 10.0)
+	# CHÃO: disco claro com folhas e o aro
+	var ch := _chao_sh(e, "chao", base, R, "res://fx/fx_santuario.gdshader", 1)
+	var cm: ShaderMaterial = ch.material_override
+	cm.set_shader_parameter("modo", 0)
+	cm.set_shader_parameter("prog", nasce)
+	cm.set_shader_parameter("some", sai)
+	cm.set_shader_parameter("pulso", pulso)
+	cm.set_shader_parameter("tempo", T)
+	cm.set_shader_parameter("semente", float(e["id"]) * 0.41)
+	cm.set_shader_parameter("R", R)
+	cm.set_shader_parameter("forca", 1.0 if pc else 0.9)
+	cm.set_shader_parameter("cor", SANT_COR)
+	cm.set_shader_parameter("cor2", SANT_VIDA)
+	# MURETA de luz com 8 pilares baixos (cilindro aberto que segue o relevo)
+	var mu: MeshInstance3D = no(e, "mureta", func():
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		const N := 48
+		const ALT := 1.0
+		for i in N:
+			var a0 := TAU * i / N; var a1 := TAU * (i + 1) / N
+			var x0 := base.x + cos(a0) * R; var z0 := base.z + sin(a0) * R
+			var x1 := base.x + cos(a1) * R; var z1 := base.z + sin(a1) * R
+			var y0 := h(x0, z0) + 0.02; var y1 := h(x1, z1) + 0.02
+			var v00 := Vector3(x0, y0, z0) - base; var v10 := Vector3(x1, y1, z1) - base
+			var v01 := v00 + Vector3(0, ALT, 0); var v11 := v10 + Vector3(0, ALT, 0)
+			var u0 := float(i) / N; var u1 := float(i + 1) / N
+			for vv in [[v00, u0, 0.0], [v10, u1, 0.0], [v11, u1, 1.0], [v00, u0, 0.0], [v11, u1, 1.0], [v01, u0, 1.0]]:
+				st.set_uv(Vector2(vv[1], vv[2]))
+				st.add_vertex(vv[0])
+		var m := MeshInstance3D.new()
+		m.mesh = st.commit()
+		m.position = base
+		var mat := ShaderMaterial.new(); mat.shader = load("res://fx/fx_santuario.gdshader")
+		mat.render_priority = 4
+		m.material_override = mat
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.extra_cull_margin = 100.0
+		return m)
+	var mmat: ShaderMaterial = mu.material_override
+	mmat.set_shader_parameter("modo", 1)
+	mmat.set_shader_parameter("prog", eo(k / 10.0) * (1.0 - sai))
+	mmat.set_shader_parameter("some", sai)
+	mmat.set_shader_parameter("pulso", pulso)
+	mmat.set_shader_parameter("tempo", T)
+	mmat.set_shader_parameter("semente", float(e["id"]) * 0.23)
+	mmat.set_shader_parameter("alt_mureta", 0.42)
+	mmat.set_shader_parameter("forca", 1.0 if pc else 0.85)
+	mmat.set_shader_parameter("cor", SANT_COR)
+	mmat.set_shader_parameter("cor2", SANT_VIDA)
+	# o pico: onda verde que corre do centro até a borda e uma coroa de feixes subindo dos pilares
+	if k < 14:
+		pt(ADD, ANEL_CHAO, base + Vector3(0, 0.05, 0), 2.0 * R * (0.1 + 0.9 * eo(k / 14.0)), k / 14.0, 711.0, 0.0, SANT_VIDA, 1.5)
+		pt(ADD, HALO, base + Vector3(0, 0.3, 0), 1.6 * (1.0 - k / 14.0), 0.0, 0.0, 0.0, SANT_COR, 0.8 * (1.0 - k / 14.0))
+	# feixes finos que SOBEM de dentro (riscos verticais), e motes brancos e verdes
+	var viva := nasce * (1.0 - sai)
+	for i in 14:
+		var per := 50.0 + 30.0 * hh(i, 721)
+		var ph := fposmod((k + hh(i, 722) * per) / per, 1.0)
+		var ciclo := int(floor((k + hh(i, 722) * per) / per))
+		var ang := hh(i, 723 + ciclo) * TAU
+		var r := sqrt(hh(i, 724 + ciclo)) * R * 0.92
+		var pp := base + Vector3(cos(ang) * r, 0.0, sin(ang) * r)
+		pp.y = h(pp.x, pp.z) + 0.1 + 1.4 * ph
+		pe(ADD, RISCO, pp, Vector3.UP * (0.18 + 0.1 * hh(i, 725)) * (1.0 - ph * 0.5), 0.02, ph, hh(i, 726), SANT_COR if i % 3 else SANT_VIDA, 1.1 * viva * (1.0 - ph))
+		if i % 2 == 0:
+			pt(ADD, MOTE, pp + Vector3(0, 0.1, 0), 0.06 * (1.0 - ph), ph, hh(i, 727), 0.0, SANT_VIDA, 1.1 * viva)
+	# quem está DENTRO: anel verde nos pés e um brilho a cada regeneração
+	var dentro: Array = e.get("dentro", [])
+	for a in dentro:
+		if not is_instance_valid(a):
+			continue
+		var ap: Vector3 = a.global_position; ap.y = h(ap.x, ap.z) + 0.05
+		pt(ADD, ANEL_CHAO, ap, 1.0 + 0.1 * sin(T * 4.0), 0.35, 731.0, 0.0, SANT_VIDA, 0.9 * viva)
+		if k % 30 < 8 and k >= 20:
+			var u2 := (k % 30) / 8.0
+			pe(SOLIDO, ANEL_PLANO, ap + Vector3(0, 0.1 + 0.9 * u2, 0), Vector3.UP * (0.36 - 0.12 * u2), 0.0, u2, 732.0, SANT_VIDA, 1.0)
+	# cura na hora: anel que sobe pelo corpo e losangos verdes
+	for cu in curas:
+		var a2: Node3D = cu[1]
+		var ka := k - int(cu[0])
+		if ka < 0 or ka > 40 or not is_instance_valid(a2):
+			continue
+		var ap2 := a2.global_position
+		var u3 := eo(ka / 30.0)
+		if ka < 30:
+			pe(SOLIDO, ANEL_PLANO, ap2 + Vector3(0, 0.05 + 1.1 * u3, 0), Vector3.UP * (0.45 - 0.15 * u3), 0.0, u3 * 0.9, 741.0, SANT_VIDA, 1.2)
+		if ka < 8:
+			clarear(a2, 0.4 * (1.0 - ka / 8.0), SANT_VIDA)
+		for j in 6:
+			var t := (ka - hh(j, 742) * 20.0) / 30.0
+			if t < 0.0 or t > 1.0:
+				continue
+			var an := hh(j, 743) * TAU + t * 2.0
+			pt(SOLIDO, BRILHO, ap2 + Vector3(cos(an) * 0.3, 0.2 + 1.0 * t, sin(an) * 0.3), 0.1 * (1.0 - t), t, hh(j, 744), 0.0, SANT_VIDA, 1.3)
+	luz(base + Vector3(0, 0.4, 0), SANT_COR, (2.4 if k < 6 else 1.0 + 0.5 * pulso) * viva, R * 1.5)
+
+# ------------------------------------------------------------------ FLECHA-ARPÃO
+# {no: Arqueira, dir, de: arco na soltura, L: até a parede/fim (m), parede: bool, voo: quadros, vel (m/q),
+#  furos: [[k, ponto, inimigo]], pregados: [[k, inimigo, chão da parede, duração]], batidas: [[k, ponto]], solto}.
+# k = 0 é a SOLTURA. Puxada: vento juntando na ponta e o arpão no arco. Voo: arpão grosso + CORDA até o arco +
+# túnel de vento (anéis e espirais). Crava: treme, pó e lascas da parede; fica ARPAO_FICA e cai.
+static func malha_arpao() -> ArrayMesh:
+	if _malha_arpao != null:
+		return _malha_arpao
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# ao longo de -Z (ponta em -Z, para look_at), tons chapados por face (luz fria de cima), sem iluminação
+	var madeira := Color(0.36, 0.24, 0.14); var ferro := Color(0.3, 0.34, 0.4)
+	var lamina := Color(0.62, 0.72, 0.84); var gume := Color(0.9, 0.96, 1.0); var corda := Color(0.72, 0.58, 0.36)
+	var tubo := func(z0: float, z1: float, r0: float, r1: float, cor: Color, n := 6) -> void:
+		for i in n:
+			var a0 := TAU * i / n; var a1 := TAU * (i + 1) / n
+			var p00 := Vector3(cos(a0) * r0, sin(a0) * r0, z0); var p01 := Vector3(cos(a1) * r0, sin(a1) * r0, z0)
+			var p10 := Vector3(cos(a0) * r1, sin(a0) * r1, z1); var p11 := Vector3(cos(a1) * r1, sin(a1) * r1, z1)
+			var lit := 0.6 + 0.55 * maxf(sin((a0 + a1) * 0.5), 0.0)
+			var cc := Color(cor.r * lit, cor.g * lit, cor.b * lit)
+			for v in [p00, p10, p11, p00, p11, p01]:
+				st.set_color(cc); st.add_vertex(v)
+	var tri := func(a: Vector3, b: Vector3, c: Vector3, cor: Color) -> void:
+		for v in [a, b, c, a, c, b]:
+			st.set_color(cor); st.add_vertex(v)
+	# haste de madeira com 2 cintas de ferro; a ponta de trás com a corda enrolada e o olhal
+	tubo.call(0.62, -0.34, 0.03, 0.03, madeira)
+	tubo.call(0.12, 0.06, 0.038, 0.038, ferro)
+	tubo.call(-0.16, -0.22, 0.038, 0.038, ferro)
+	for i in 4:
+		tubo.call(0.6 - i * 0.045, 0.57 - i * 0.045, 0.042, 0.042, corda)
+	tubo.call(0.68, 0.62, 0.05, 0.03, ferro)
+	# colar e a LÂMINA larga (losango achatado) com 2 farpas para trás
+	tubo.call(-0.34, -0.4, 0.045, 0.03, ferro)
+	var tip := Vector3(0, 0, -0.82); var bs := Vector3(0, 0, -0.38)
+	var le := Vector3(-0.14, 0, -0.52); var ld := Vector3(0.14, 0, -0.52)
+	var cima := Vector3(0, 0.035, -0.56); var baixo := Vector3(0, -0.035, -0.56)
+	tri.call(tip, le, cima, gume); tri.call(tip, cima, ld, lamina)
+	tri.call(tip, ld, baixo, lamina * 0.6); tri.call(tip, baixo, le, lamina * 0.5)
+	tri.call(bs, cima, le, lamina * 0.9); tri.call(bs, ld, cima, lamina * 0.8)
+	tri.call(bs, baixo, ld, lamina * 0.45); tri.call(bs, le, baixo, lamina * 0.4)
+	for sg in [-1.0, 1.0]:
+		var f0 := Vector3(0.12 * sg, 0, -0.5); var f1 := Vector3(0.2 * sg, 0, -0.33); var f2 := Vector3(0.07 * sg, 0, -0.44)
+		tri.call(f0, f1, f2, lamina * 0.75)
+		tri.call(f0 + Vector3(0, 0.012, 0), f1, f2 + Vector3(0, 0.012, 0), gume * 0.85)
+	_malha_arpao = st.commit()
+	_mat_arpao = StandardMaterial3D.new()
+	_mat_arpao.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mat_arpao.vertex_color_use_as_albedo = true
+	_mat_arpao.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _malha_arpao
+
+const ARP_ESC := 0.85                   # escala da malha (1,27 m de ponta a ponta)
+const ARP_PONTA := 0.82 * ARP_ESC        # da origem da malha até a ponta
+const ARP_RABO := 0.68 * ARP_ESC         # da origem até o rabo (olhal da corda)
+func _arpao_no(e: Dictionary, nome: String) -> Node3D:
+	return no(e, nome, func():
+		var raiz := Node3D.new()
+		var mi := MeshInstance3D.new()
+		mi.scale = Vector3.ONE * ARP_ESC
+		mi.mesh = malha_arpao()
+		mi.material_override = _mat_arpao
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		raiz.add_child(mi)
+		return raiz)
+
+func _corda_arpao(a: Vector3, b2: Vector3, frouxa: float, corte: float, vib: float, sem: float) -> void:
+	# corda de fios torcidos do rabo do arpão (a) até a mão (b2); 'frouxa' faz a barriga cair; 'corte' 0..1 recolhe a
+	# ponta solta para o arpão (a Arqueira largou a corda e ela cai)
+	if corte >= 0.98:
+		return
+	var pts := []; var L := []
+	var n := 14
+	var lado := Vector3.UP.cross((b2 - a).normalized()).normalized()
+	for j in n:
+		var u := j / float(n - 1) * (1.0 - corte)
+		var p := a.lerp(b2, u)
+		p += Vector3.DOWN * frouxa * 4.0 * u * (1.0 - u)
+		p += lado * vib * sin(u * PI * 3.0 + f_atual * 1.7) * 0.05 * (1.0 - u)
+		var gy := h(p.x, p.z) + 0.03
+		if p.y < gy:
+			p.y = gy
+		pts.append(p)
+		L.append(0.036 * (1.0 - 0.5 * corte))
+	fita(SOLIDO, D_CORDA, pts, L, CORDA_COR, 1.0, 0.0, sem, [], true)
+
+func _fx_arpao(e: Dictionary, k: int) -> void:
+	var b: Node3D = e["no"]
+	var vivo_b: bool = b != null and is_instance_valid(b)
+	var T := f_atual / 60.0
+	var fl := _arpao_no(e, "arpao")
+	if k < 0:
+		# PUXADA: o arpão encaixado no arco, vento juntando na ponta (riscos que entram), anel que aperta
+		if not vivo_b:
+			_nos_usados.erase("%d:arpao" % e["id"])
+			return
+		var s0 := cl(float(k + int(e["pre"])) / float(int(e["pre"])))
+		var fw := Vector3(sin(b.rotation.y), 0, cos(b.rotation.y))
+		var B: Vector3 = b.osso_global("arco").origin
+		var nock := B - fw * (0.1 + 0.35 * eo(s0 / 0.8))
+		fl.global_position = nock + fw * ARP_RABO
+		fl.look_at(fl.global_position + fw, Vector3.UP)
+		var tip := fl.global_position + fw * ARP_PONTA
+		for i in 12:
+			var ang := hh(i, 801) * TAU
+			var dir := Vector3(cos(ang), sin(ang) * 0.8, sin(ang * 1.3) * 0.6).normalized()
+			var ph := fposmod(s0 * 1.8 + hh(i, 802), 1.0)
+			pe(SOLIDO, RISCO, tip + dir * (1.0 - ph) * 0.8, -dir * 0.06 * (0.5 + ph), 0.014, 0.0, hh(i, 803), ACO_CLARO, 1.1 * s0)
+		pe(SOLIDO, ANEL_PLANO, tip, fw * (0.4 - 0.28 * s0), 0.0, 0.5 - 0.4 * s0, 804.0, ACO_CLARO, 1.1)
+		pt(ADD, HALO, tip, 0.5 * s0, 0.0, 0.0, 0.0, ACO_FRIO, 0.6 * s0)
+		# a corda já pende do rabo do arpão até a mão
+		_corda_arpao(nock, B - fw * 0.05 + Vector3(0, -0.25, 0), 0.08, 0.0, 0.0, 0.3)
+		luz(tip, ACO_FRIO, 1.2 * s0, 2.2)
+		return
+	if not e.get("solto", false):
+		_nos_usados.erase("%d:arpao" % e["id"])
+		return
+	var de: Vector3 = e["de"]
+	var D: Vector3 = e["dir"]
+	var Lm: float = e["L"]
+	var voo := int(e["voo"])
+	var vel := Lm / maxf(float(voo), 1.0)
+	var parede: bool = e["parede"]
+	var fica := int(e.get("fica", 110))
+	# posição da CABEÇA (a ponta) e do rabo; sem parede, desce e crava no chão inclinado no fim
+	var t := cl(float(k) / float(voo))
+	var cab := de + D * Lm * t
+	var dir_v := D
+	var g_fim := de + D * Lm
+	g_fim.y = h(g_fim.x, g_fim.z)
+	if not parede:
+		var q := cl((t - 0.55) / 0.45)
+		cab.y = lerpf(de.y, g_fim.y - 0.12, q * q)
+		dir_v = (D + Vector3.DOWN * (0.15 + 1.3 * q)).normalized()
+	var trem := 0.0
+	if k >= voo:
+		var kf := k - voo
+		trem = exp(-kf / 6.0) * sin(kf * 2.1) * 0.12
+		if k > voo + fica:
+			_nos_usados.erase("%d:arpao" % e["id"])
+	var lado := Vector3.UP.cross(D).normalized()
+	var dir_t := (dir_v + lado * trem + Vector3.UP * trem * 0.4).normalized()
+	fl.global_position = cab - dir_t * ARP_PONTA
+	fl.look_at(fl.global_position + dir_t, Vector3.UP)
+	var rabo := cab - dir_t * (ARP_PONTA + ARP_RABO)
+	# CORDA: esticada no voo (presa na mão da Arqueira), depois afrouxa, ela larga e a corda cai recolhendo
+	if vivo_b and k < voo + 50:
+		var mao: Vector3 = b.osso_global("arco").origin
+		var kf2 := maxi(k - voo, 0)
+		var frouxa := 0.02 + 0.3 * eo(cl((kf2 - 8) / 24.0))
+		_corda_arpao(rabo, mao, frouxa, cl((kf2 - 16) / 30.0), 1.0 - t, 0.3)
+	# túnel de vento na soltura (3 anéis em sequência) e espirais atrás do arpão no voo
+	for j in 3:
+		var kj := k - j
+		if kj >= 0 and kj < 10:
+			var pj := de + D * (0.6 + 0.8 * j)
+			pe(SOLIDO, ANEL_PLANO, pj, D * (0.18 + 0.25 * j + 0.35 * eo(kj / 10.0)), 0.0, kj / 10.0, 811.0 + j, ACO_CLARO, 1.2)
+	if k < voo + 2:
+		for hl in 2:
+			var sp := []; var sl := []
+			for j in 12:
+				var tj := maxf(t - j * 0.035, 0.0)
+				var ang := tj * Lm * 2.6 + hl * PI
+				var pj := de + D * Lm * tj + (lado * cos(ang) + Vector3.UP * sin(ang)) * 0.16 * (1.0 - j / 12.0)
+				if not parede:
+					pj.y = lerpf(pj.y, g_fim.y + 0.3, cl((tj - 0.55) / 0.45))
+				sp.append(pj)
+				sl.append(0.03 * (1.0 - j / 12.0) + 0.004)
+			fita(SOLIDO, D_RASTRO, sp, sl, ACO_CLARO, 1.1, 0.0, 0.6 + hl * 0.1)
+		var pts := []; var L := []
+		for j in 8:
+			var tj := maxf(t - j * 0.05, 0.0)
+			pts.append(de + D * Lm * tj)
+			L.append(0.1 * (1.0 - j / 8.0) + 0.01)
+		fita(ADD, D_RASTRO, pts, L, ACO_FRIO, 0.8, 0.0, 0.4)
+		luz(cab, ACO_FRIO, 1.2, 2.0)
+	# furos: estrela fria na entrada e jato de faíscas e tinta SAINDO pelas costas
+	for fu in e.get("furos", []):
+		var kk := k - int(fu[0])
+		if kk < 0 or kk > 30:
+			continue
+		var pc: Vector3 = fu[1]
+		if kk < 3:
+			pt(SOLIDO, ESTRELA, pc, [0.6, 0.42, 0.22][kk], kk / 3.0, 821.0, 0.3, ACO_CLARO, 1.3)
+		_faiscas(pc + D * 0.25, (D + Vector3.UP * 0.25).normalized(), kk, 8, 5.0, ACO_CLARO, 0.026, 823 + int(fu[0]), 0.6, 9.0)
+		_tinta(pc + D * 0.2, D, kk, 4, 827 + int(fu[0]))
+		var al: Node3D = fu[2]
+		if kk < 2 and al and is_instance_valid(al):
+			clarear(al, 1.0, ACO_CLARO)
+	# cravou: na PAREDE, estrela + pó + lascas de pedra voltando; no CHÃO, poeira
+	if k >= voo and k < voo + 40:
+		var kf3 := k - voo
+		if parede:
+			if kf3 < 3:
+				pt(SOLIDO, ESTRELA, cab, [0.7, 0.5, 0.26][kf3], kf3 / 3.0, 831.0, 0.0, ACO_CLARO, 1.3)
+			if kf3 < 12:
+				pe(SOLIDO, ANEL_PLANO, cab - D * 0.05, -D * (0.2 + 0.7 * eo(kf3 / 12.0)), 0.0, kf3 / 12.0, 832.0, POEIRA * 1.6, 1.0)
+			_detritos(cab - D * 0.1, kf3, 8, 2.4, 833, -D)
+			_faiscas(cab, (-D + Vector3.UP * 0.4).normalized(), kf3, 8, 4.0, FAGULHA, 0.024, 835, 1.4, 9.0)
+			var pb := cab - D * 0.2; pb.y = h(pb.x, pb.z)
+			_poeira(pb, kf3, 5, 0.6, 0.4, 50.0, 837, -D, 1.2)
+		else:
+			_poeira(g_fim, kf3, 6, 0.7, 0.4, 50.0, 838)
+			_detritos(g_fim, kf3, 5, 1.8, 839)
+		if kf3 < 10:
+			luz(cab, ACO_FRIO, 2.0 * (1.0 - kf3 / 10.0), 2.4)
+	# PREGADO: o inimigo bate na parede: estrela grande, anel de pó na parede, lascas, e o alvo achata contra ela
+	for pr in e.get("pregados", []):
+		var kp := k - int(pr[0])
+		var al2: Node3D = pr[1]
+		var muro: Vector3 = pr[2]
+		var durq := int(pr[3])
+		if kp < 0 or kp > durq + 10:
+			continue
+		var pm := muro + Vector3(0, 0.6, 0)
+		if kp < 4:
+			pt(SOLIDO, ESTRELA, pm, [1.0, 0.8, 0.5, 0.28][kp], kp / 4.0, 841.0, 0.785, ACO_CLARO, 1.4)
+			pt(ADD, HALO, pm, 1.4, 0.0, 0.0, 0.0, ACO_FRIO, 0.8 * (1.0 - kp / 4.0))
+		if kp < 16:
+			pe(SOLIDO, ANEL_PLANO, pm - D * 0.1, -D * (0.3 + 1.0 * eo(kp / 16.0)), 0.0, kp / 16.0, 842.0, ACO_CLARO, 1.2)
+		_detritos(pm - D * 0.15, kp, 10, 2.8, 843 + int(pr[0]), -D)
+		_poeira(muro - D * 0.3, kp, 6, 0.9, 0.5, 60.0, 845 + int(pr[0]), -D, 1.4)
+		if al2 and is_instance_valid(al2):
+			if kp < 2:
+				clarear(al2, 1.0, ACO_CLARO)
+			var sq := exp(-kp / 6.0) * cos(kp * 0.6)
+			escalar(al2, Vector3(1.0 - 0.25 * sq, 1.0 + 0.18 * sq, 1.0 - 0.25 * sq))
+			# enquanto está pregado: 3 riscos frios girando na cabeça (tonto contra a parede)
+			if kp < durq:
+				var cab2 := al2.global_position + Vector3(0, float(pr[4]) + 0.15 if pr.size() > 4 else 1.15, 0)
+				for j in 3:
+					var an := T * 5.0 + j * TAU / 3.0
+					pt(ADD, MOTE, cab2 + Vector3(cos(an) * 0.28, 0.0, sin(an) * 0.28), 0.09, 0.0, hh(j, 847), 0.0, ACO_CLARO, 1.2)
+		if kp < 10:
+			luz(pm, ACO_FRIO, 2.6 * (1.0 - kp / 10.0), 3.0)
+	# BATEU: dois inimigos se chocam (estrela quente pequena e faíscas)
+	for bt in e.get("batidas", []):
+		var kb2 := k - int(bt[0])
+		if kb2 < 0 or kb2 > 20:
+			continue
+		var pbt: Vector3 = bt[1]
+		if kb2 < 3:
+			pt(SOLIDO, ESTRELA, pbt, [0.6, 0.42, 0.22][kb2], kb2 / 3.0, 851.0, 0.4, Color(1.0, 0.86, 0.55), 1.3)
+		_faiscas(pbt, Vector3.UP, kb2, 8, 3.5, FAGULHA, 0.026, 853 + int(bt[0]), 2.0, 9.0)
 
 func _voo(p0: Vector3, v0: Vector3, t: float, g: float, rest: float) -> Vector3:
 	# balística com um quique e assentamento (analítica: serve para qualquer quadro)
