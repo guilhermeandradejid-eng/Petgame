@@ -400,6 +400,8 @@ func _controles() -> void:
 		if pr > 0.0:
 			# recarga PRONTA: anel que abre e some
 			draw_arc(c, rr + 14.0 * (1.0 - pr), 0.0, TAU, 48, Color(1, 1, 1, pr), 3.0 * pr + 1.0, true)
+		if b["id"] == "atk" and float(b.get("carga_atk", 0.0)) > 0.0:
+			_anel_carga(c, rr, b)
 		if b["id"] == "pausa":
 			draw_rect(Rect2(c + Vector2(-9, -11), Vector2(6, 22)), Color(cor, 0.9))
 			draw_rect(Rect2(c + Vector2(3, -11), Vector2(6, 22)), Color(cor, 0.9))
@@ -426,6 +428,24 @@ func _controles() -> void:
 		draw_arc(c0, R_JOY, 0.0, TAU, 64, Color(LATAO, 0.22), 2.0, true)
 		draw_circle(c0, R_PINO, Color(LATAO, 0.16))
 		_texto(c0 + Vector2(0, R_JOY + 30), "arraste para andar", 16, Color(0.85, 0.82, 0.75, 0.55), HORIZONTAL_ALIGNMENT_CENTER, -1.0, 4)
+
+# v4: CARGA do Ataque (segurar): anel dourado por fora do botão que enche no sentido do relógio; cheio, pulsa; na
+# janela da soltura perfeita fica branco e mostra "SOLTE!"
+func _anel_carga(c: Vector2, rr: float, b: Dictionary) -> void:
+	var k: float = b["carga_atk"]
+	var cheia: bool = b.get("carga_cheia", false)
+	var perf: bool = b.get("carga_perf", false)
+	var ra := rr + 10.0
+	draw_arc(c, ra, 0.0, TAU, 56, Color(TINTA, 0.65), 9.0, true)
+	if not cheia:
+		draw_arc(c, ra, -PI * 0.5, -PI * 0.5 + TAU * k, 56, Color(1.0, 0.84, 0.42, 0.95), 6.0, true)
+		return
+	var pu := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * 18.0)
+	var cc := Color(1.0, 0.98, 0.9) if perf else Color(1.0, 0.84, 0.42)
+	draw_arc(c, ra + 2.0 * pu, 0.0, TAU, 56, Color(cc, 0.8 + 0.2 * pu), 6.0 + 2.0 * pu, true)
+	if perf:
+		draw_arc(c, ra + 10.0, 0.0, TAU, 56, Color(1, 1, 1, 0.5 * pu), 2.0, true)
+		_texto(c + Vector2(0, rr * 0.62), "SOLTE!", 22, Color(1.0, 0.97, 0.88), HORIZONTAL_ALIGNMENT_CENTER, -1.0, 7)
 
 func _l(o: Vector2, a: Vector2, b: Vector2, k: float, cor: Color, w := 6.0) -> void:
 	draw_line(o + a * k, o + b * k, cor, w * k, true)
