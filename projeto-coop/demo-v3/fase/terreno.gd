@@ -141,6 +141,8 @@ func gerar() -> void:
 			alt[j * nx + i] = altura_bruta(p, d, n)
 	gerar_malhas()
 	espalhar()
+	gerar_mapa()
+	espalhar_grama()
 
 func amostra(arr: PackedFloat32Array, p: Vector2) -> float:
 	var fx := clampf((p.x - X0) / RES, 0.0, nx - 1.001)
@@ -344,8 +346,11 @@ func espalhar() -> void:
 		elif e < 0.06 and livre.call(p, 0.3):
 			_add("musgo", p, rr.randf() * TAU, rr.randf_range(0.7, 1.3))
 		elif e < 0.06 + float(dens_grama[an]) * smoothstep(0.6, 1.8, dt) and livre.call(p, 0.2):
-			var g := 2 if d > -1.5 else rr.randi_range(0, 2)
-			_add("grama%d" % g, p, rr.randf() * TAU, rr.randf_range(0.8, 1.25))
+			# v4: a grama saiu daqui (gramados em espalhar_grama). Só gasta o RNG como antes: as peças seguintes
+			# (rochas da poça, lajes, colunas, postes) ficam exatamente onde estavam
+			if d <= -1.5:
+				rr.randi_range(0, 2)
+			rr.randf(); rr.randf_range(0.8, 1.25)
 	# 3b) beira da poça: pedras meio afundadas, cogumelos e samambaias na linha d'água
 	for k in 260:
 		var a := rr.randf() * TAU
@@ -402,6 +407,235 @@ func espalhar() -> void:
 		if d_andavel(q) < -0.3:
 			_add("poste", q, rr.randf() * TAU, 1.0, 0.0)
 
+# ================================================================== v4: mapa do chão e gramados
+# MAPA DO CHÃO: máscara RGBA8 na mesma grade de sdf/alt (0,5 m), assada aqui e lida pela grama 3D, pelo leito
+# pintado no chão e pelas transições (contrato em shaders/gramado.gdshaderinc). R = gramado (densidade e altura),
+# G = secura (0 viçosa, 1 palha), B = detritos (lascas, gravetos), A = seixos. A grama nasce de R e o chão embaixo
+# dela é pintado na mesma forma e na cor da raiz: o gramado tem causa e não flutua sobre a pedra.
+# Botões de direção de arte: GRAMA_BASE (quanto gramado por área), GRAMA_SECO (paleta) e os passos das grades.
+const GRAMA_BASE := {"mata": 0.62, "volta": 0.58, "poca": 0.55, "pouso": 0.5, "ruina": 0.34, "ninho": 0.15}
+const GRAMA_SECO := {"mata": 0.05, "poca": 0.0, "volta": 0.25, "pouso": 0.35, "ruina": 0.55, "ninho": 0.85}
+const GRAMA_PASSO := 7                 # [x, y, z, yaw, s (sinal = espelho), hk (escala da altura), área]
+var mapa := PackedByteArray()          # nx * nz * 4 (RGBA8); vazio = cache antigo (sem gramados)
+var grama := {}                        # "tapete" | "tapete2" | "touceira" | "alta" -> PackedFloat32Array
+var _mr := PackedFloat32Array(); var _mg := PackedFloat32Array()
+var _mb := PackedFloat32Array(); var _ma := PackedFloat32Array()
+
+# rasteriza um disco num canal (só a caixa dele): modo 0 tira (folga), 1 põe o máximo
+func _disco(canal: int, c: Vector2, r_in: float, r_out: float, v: float, modo: int) -> void:
+	var i0 := maxi(int(floor((c.x - r_out - X0) / RES)), 0); var i1 := mini(int(ceil((c.x + r_out - X0) / RES)), nx - 1)
+	var j0 := maxi(int(floor((c.y - r_out - Z0) / RES)), 0); var j1 := mini(int(ceil((c.y + r_out - Z0) / RES)), nz - 1)
+	var arr: PackedFloat32Array = [_mr, _mg, _mb, _ma][canal]
+	for j in range(j0, j1 + 1):
+		for i in range(i0, i1 + 1):
+			var f := v * smoothstep(r_out, r_in, (Vector2(X0 + i * RES, Z0 + j * RES) - c).length())
+			var k := j * nx + i
+			arr[k] = maxf(arr[k] - f, 0.0) if modo == 0 else maxf(arr[k], f)
+
+func gerar_mapa() -> void:
+	var rg := FastNoiseLite.new()
+	rg.seed = 31; rg.noise_type = FastNoiseLite.TYPE_SIMPLEX; rg.frequency = 0.16; rg.fractal_octaves = 2
+	var rw := FastNoiseLite.new()
+	rw.seed = 57; rw.noise_type = FastNoiseLite.TYPE_SIMPLEX; rw.frequency = 0.18; rw.fractal_octaves = 1
+	var n := nx * nz
+	_mr = PackedFloat32Array(); _mr.resize(n); _mg = PackedFloat32Array(); _mg.resize(n)
+	_mb = PackedFloat32Array(); _mb.resize(n); _ma = PackedFloat32Array(); _ma.resize(n)
+	var pa: Dictionary = D.POCA_AGUA
+	for j in nz:
+		for i in nx:
+			var k := j * nx + i
+			var p := Vector2(X0 + i * RES, Z0 + j * RES)
+			var an: String = D.ORDEM_AREAS[area[k]]
+			_mg[k] = float(GRAMA_SECO[an]) + 0.15 * rg.get_noise_2d(p.x * 0.6 + 90.0, p.y * 0.6)
+			var d := sdf[k]
+			if d > 0.05:
+				continue
+			# manchas de 5 a 8 m com a borda distorcida, mais um grão de ~2 m
+			var w := Vector2(rw.get_noise_2d(p.x, p.y), rw.get_noise_2d(p.x + 71.0, p.y - 13.0)) * 2.2
+			var m := 0.65 * (0.5 + 0.5 * rg.get_noise_2d(p.x + w.x, p.y + w.y)) + 0.35 * (0.5 + 0.5 * rg.get_noise_2d(p.x * 2.8 + 40.0, p.y * 2.8 - 7.0))
+			var dt := dist_trilha(p)
+			var kp: float = ((p - pa["c"]) / pa["r"]).length()
+			var r := m + float(GRAMA_BASE[an]) - 0.5
+			r -= 0.9 * smoothstep(1.8, 0.7, dt)            # trilha batida limpa
+			r -= 1.2 * smoothstep(1.25, 1.02, kp)          # água
+			r -= 0.8 * smoothstep(0.4, 1.5, alt[k])        # crista: pedra nua
+			if an == "pouso":
+				r -= 0.7 * smoothstep(4.5, 2.0, (p - D.CORDA).length())   # chão pisado do acampamento
+			_mr[k] = clampf(r, 0.0, 1.0) * smoothstep(0.05, -0.3, d)
+			# seixos: faixa na borda da trilha
+			_ma[k] = 0.75 * smoothstep(0.5, 1.0, dt) * (1.0 - smoothstep(1.1, 1.8, dt))
+			if an == "ninho":
+				_mb[k] = 0.6
+	# folga em volta das peças de jogo (baús, placas, sacos, berço, corda, guincho, escombros, parede)
+	for c in D.BAUS:
+		_disco(0, c["p"], 1.0, 2.0, 1.0, 0)
+	for c in D.PLACAS:
+		_disco(0, c["p"], 1.1, 2.1, 1.0, 0)
+	for c in D.SACOS:
+		_disco(0, c["p"], 0.5, 1.3, 0.8, 0)
+	_disco(0, D.PESADO["p"], 1.6, 2.8, 1.0, 0)
+	_disco(0, D.CORDA, 1.8, 3.0, 1.0, 0)
+	_disco(0, D.MANIVELA, 1.2, 2.2, 1.0, 0)
+	_disco(0, D.ESCOMBROS["p"], D.ESCOMBROS["r"], D.ESCOMBROS["r"] + 1.2, 1.0, 0)
+	_disco(0, D.PAREDE_SEGREDO["p"], 1.6, 2.6, 1.0, 0)
+	# lajes da ruína: a grama fica nas frestas; detritos em volta dos fungos; seixos em volta de colunas/escombros
+	for cat in ["ladrilho0", "ladrilho1"]:
+		for it in espalho.get(cat, []):
+			_disco(0, Vector2(it[0], it[2]), 0.45 * float(it[4]), 0.75 * float(it[4]), 0.9, 0)
+	for cat in espalho:
+		var fg: bool = cat.begins_with("fungo_")
+		var col: bool = cat.begins_with("coluna")
+		if not (fg or col):
+			continue
+		for it in espalho[cat]:
+			var c := Vector2(it[0], it[2])
+			if fg:
+				_disco(2, c, 0.6, 2.5 * (1.6 if cat.begins_with("fungo_gig") else 1.0), 0.85, 1)
+			else:
+				_disco(3, c, 0.5, 1.6, 0.5, 1)
+	_disco(3, D.ESCOMBROS["p"], D.ESCOMBROS["r"], D.ESCOMBROS["r"] + 1.5, 0.6, 1)
+	# a secura passa suave de uma área para a outra pelos caminhos (3 borrões 3x3)
+	for _passada in 3:
+		var g2 := _mg.duplicate()
+		for j in range(1, nz - 1):
+			for i in range(1, nx - 1):
+				var s := 0.0
+				for dj in [-1, 0, 1]:
+					for di in [-1, 0, 1]:
+						s += _mg[(j + dj) * nx + i + di]
+				g2[j * nx + i] = s / 9.0
+		_mg = g2
+	# seixos também na franja do gramado (a pedra solta onde a grama acaba)
+	mapa = PackedByteArray(); mapa.resize(n * 4)
+	for k in n:
+		var fr := smoothstep(0.2, 0.36, _mr[k]) * (1.0 - smoothstep(0.42, 0.55, _mr[k])) * 0.45
+		mapa[k * 4] = int(clampf(_mr[k], 0.0, 1.0) * 255.0)
+		mapa[k * 4 + 1] = int(clampf(_mg[k], 0.0, 1.0) * 255.0)
+		mapa[k * 4 + 2] = int(clampf(_mb[k], 0.0, 1.0) * 255.0)
+		mapa[k * 4 + 3] = int(clampf(maxf(_ma[k], fr), 0.0, 1.0) * 255.0)
+	_mr = PackedFloat32Array(); _mg = PackedFloat32Array(); _mb = PackedFloat32Array(); _ma = PackedFloat32Array()
+
+# lê o mapa (bilinear) num ponto: Color(R, G, B, A)
+func mapa_em(p: Vector2) -> Color:
+	if mapa.is_empty():
+		return Color(0, 0, 0, 0)
+	var fx := clampf((p.x - X0) / RES, 0.0, nx - 1.001)
+	var fz := clampf((p.y - Z0) / RES, 0.0, nz - 1.001)
+	var i := int(fx); var j := int(fz)
+	var u := fx - i; var v := fz - j
+	var r := Color()
+	for c in 4:
+		var a := mapa[(j * nx + i) * 4 + c]; var b := mapa[(j * nx + i + 1) * 4 + c]
+		var e := mapa[((j + 1) * nx + i) * 4 + c]; var f := mapa[((j + 1) * nx + i + 1) * 4 + c]
+		r[c] = lerpf(lerpf(a, b, u), lerpf(e, f, u), v) / 255.0
+	return r
+
+func textura_mapa() -> ImageTexture:
+	if mapa.is_empty():
+		return null
+	return ImageTexture.create_from_image(Image.create_from_data(nx, nz, false, Image.FORMAT_RGBA8, mapa))
+
+# onde a grama não nasce (as mesmas folgas do espalho; a lambda de espalhar() fica como está)
+func _livre(p: Vector2, r: float) -> bool:
+	for c in D.BAUS:
+		if (p - c["p"]).length() < r + 1.4: return false
+	for c in D.PLACAS:
+		if (p - c["p"]).length() < r + 1.3: return false
+	for c in D.SACOS:
+		if (p - c["p"]).length() < r + 0.8: return false
+	if (p - D.PESADO["p"]).length() < r + 1.8: return false
+	if (p - D.CORDA).length() < r + 2.4 or (p - D.MANIVELA).length() < r + 1.6: return false
+	if (p - D.ESCOMBROS["p"]).length() < r + D.ESCOMBROS["r"]: return false
+	if (p - D.PAREDE_SEGREDO["p"]).length() < r + 2.0: return false
+	return true
+
+func _grama_ok(p: Vector2, r: float) -> bool:
+	if ((p - D.POCA_AGUA["c"]) / D.POCA_AGUA["r"]).length() < 1.08:
+		return false
+	for c in D.CAMINHOS:
+		if c.get("ponte", false) and sd_poli(p, c["pts"]) < 2.0:
+			return false
+	return _livre(p, r)
+
+func _add_grama(tipo: String, p: Vector2, yaw: float, s: float, hk: float) -> void:
+	if not grama.has(tipo):
+		grama[tipo] = PackedFloat32Array()
+	grama[tipo].append_array(PackedFloat32Array([p.x, h(p) - 0.015, p.y, yaw, s, hk, float(area_de(p))]))
+
+# GRAMADOS: manchas de lâminas espalhadas pelo R do mapa (RNG próprio: não mexe no espalho das outras peças).
+#   tapete: mancha de ~0,55 m de raio em grade de 0,7 m (o gramado em si); tapete2: a mesma grade deslocada
+#   meia célula (camada extra da qualidade média); touceira: miolo dos gramados; alta: beira norte e lados
+#   (nunca no lábio sul, entre a câmera e o herói) e em anel em volta de fungos, colunas e rochas.
+func espalhar_grama() -> void:
+	grama = {}
+	if mapa.is_empty():
+		return
+	var rr := RandomNumberGenerator.new(); rr.seed = 4242
+	for camada in 2:
+		var sp := 0.7
+		var off := 0.5 * sp * camada
+		for jj in int((Z1 - Z0) / sp):
+			for ii in int((X1 - X0) / sp):
+				var p := Vector2(X0 + off + (ii + 0.5) * sp, Z0 + off + (jj + 0.5) * sp) + Vector2(rr.randf_range(-0.45, 0.45), rr.randf_range(-0.45, 0.45)) * sp
+				var u := rr.randf()
+				var yaw := rr.randf_range(-0.45, 0.45); var s := rr.randf_range(0.85, 1.15) * (1.0 if rr.randf() < 0.5 else -1.0)
+				var mr := mapa_em(p).r
+				if u >= smoothstep(0.3, 0.6, mr) or not _grama_ok(p, 0.25):
+					continue
+				_add_grama("tapete" if camada == 0 else "tapete2", p, yaw, s, lerpf(0.6, 1.0, smoothstep(0.35, 0.75, mr)))
+	# touceiras no miolo
+	for jj in int((Z1 - Z0) / 1.5):
+		for ii in int((X1 - X0) / 1.5):
+			var p := Vector2(X0 + (ii + 0.5) * 1.5, Z0 + (jj + 0.5) * 1.5) + Vector2(rr.randf_range(-0.6, 0.6), rr.randf_range(-0.6, 0.6))
+			var u := rr.randf()
+			var yaw := rr.randf_range(-0.4, 0.4); var s := rr.randf_range(0.8, 1.2) * (1.0 if rr.randf() < 0.5 else -1.0)
+			var mr := mapa_em(p).r
+			if mr < 0.62 or u > 0.55 or not _grama_ok(p, 0.3):
+				continue
+			_add_grama("touceira", p, yaw, s, lerpf(0.75, 1.0, smoothstep(0.62, 0.9, mr)))
+	# alta na beira (norte e lados)
+	for jj in int((Z1 - Z0) / 0.9):
+		for ii in int((X1 - X0) / 0.9):
+			var p := Vector2(X0 + (ii + 0.5) * 0.9, Z0 + (jj + 0.5) * 0.9) + Vector2(rr.randf_range(-0.4, 0.4), rr.randf_range(-0.4, 0.4))
+			var u := rr.randf()
+			var yaw := rr.randf_range(-0.4, 0.4); var s := rr.randf_range(0.8, 1.2) * (1.0 if rr.randf() < 0.5 else -1.0)
+			var hk := rr.randf_range(0.75, 1.1)
+			var d := d_andavel(p)
+			if d < -1.4 or d > -0.25 or u > 0.6:
+				continue
+			if grad(p).y > 0.3 or mapa_em(p).r < 0.2 or not _grama_ok(p, 0.3):
+				continue
+			_add_grama("alta", p, yaw, s, hk)
+	# alta em anel em volta de fungos, colunas e rochas (dentro do andável)
+	for cat in espalho:
+		var rb := 0.0
+		if cat.begins_with("fungo_med"):
+			rb = 0.55
+		elif cat == "coluna":
+			rb = 0.6
+		elif cat.begins_with("rocha"):
+			rb = 0.5
+		else:
+			continue
+		for it in espalho[cat]:
+			var c := Vector2(it[0], it[2])
+			var rc := rb * float(it[4])
+			if d_andavel(c) > 0.3 or grad(c).y > 0.5 and d_andavel(c) > -1.0:
+				continue
+			var nn := rr.randi_range(3, 6)
+			var a0 := rr.randf() * TAU
+			for q in nn:
+				var a := a0 + TAU * q / nn + rr.randf_range(-0.4, 0.4)
+				var p := c + Vector2(cos(a), sin(a)) * (rc + rr.randf_range(0.1, 0.45))
+				var yaw := rr.randf_range(-0.4, 0.4); var s := rr.randf_range(0.75, 1.1) * (1.0 if rr.randf() < 0.5 else -1.0)
+				if d_andavel(p) > -0.2 or mapa_em(p).r < 0.12 or not _grama_ok(p, 0.2):
+					continue
+				_add_grama("alta", p, yaw, s, rr.randf_range(0.6, 1.0))
+	var msg := "GRAMA espalho:"
+	for tipo in grama:
+		msg += " %s=%d" % [tipo, grama[tipo].size() / GRAMA_PASSO]
+	print(msg)
+
 # ================================================================== cache
 func salvar(path: String) -> void:
 	var r := Resource.new()
@@ -413,6 +647,7 @@ func salvar(path: String) -> void:
 		ms.append(b["mesh"]); cs.append(b["c"]); ars.append(b["area"])
 	r.set_meta("malhas", ms); r.set_meta("centros", cs); r.set_meta("areas_b", ars)
 	r.set_meta("espalho", espalho)
+	r.set_meta("mapa", mapa); r.set_meta("grama", grama)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
 	var err := ResourceSaver.save(r, path, ResourceSaver.FLAG_COMPRESS)
 	print("FASE cache salvo ", path, " err=", err)
@@ -430,4 +665,5 @@ func carregar(path: String) -> bool:
 	for i in ms.size():
 		blocos.append({"mesh": ms[i], "c": cs[i], "area": ars[i]})
 	espalho = r.get_meta("espalho")
+	mapa = r.get_meta("mapa", PackedByteArray()); grama = r.get_meta("grama", {})
 	return true

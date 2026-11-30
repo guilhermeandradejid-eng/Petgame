@@ -10,7 +10,7 @@ extends RefCounted
 #
 # Cada forma andável pertence a uma área (o "entrou na área" do jogo e o streaming usam isso).
 
-const VERSAO := 14          # sobe quando a planta muda: o cache do terreno é refeito
+const VERSAO := 15          # sobe quando a planta muda: o cache do terreno é refeito
 
 const AREAS := {
 	"pouso": {"nome": "Pouso da Corda", "c": Vector2(0, 0), "r": Vector2(7.5, 6.0), "viz": ["mata", "volta"], "cor": Color(0.85, 0.72, 0.5)},

@@ -435,7 +435,7 @@ func limpar_espalho(ter: Terreno) -> void:
 	# musgo e grama baixa nas juntas: sorteia pontos e fica com os que caem perto da pedra, mas fora dela
 	var rr := RandomNumberGenerator.new(); rr.seed = 77
 	var mus: Array = ter.espalho.get("musgo", [])
-	var gra: Array = ter.espalho.get("grama0", [])
+	var gra: Array = ter.espalho.get("grama_junta", [])
 	var n := 0
 	for k in 2400:
 		if n >= 150:
@@ -458,4 +458,4 @@ func limpar_espalho(ter: Terreno) -> void:
 			mus.append([p.x, ter.h(p) + 0.03, p.y, rr.randf() * TAU, rr.randf_range(0.5, 0.85), ter.area_de(p), 0.0])
 		n += 1
 	ter.espalho["musgo"] = mus
-	ter.espalho["grama0"] = gra
+	ter.espalho["grama_junta"] = gra

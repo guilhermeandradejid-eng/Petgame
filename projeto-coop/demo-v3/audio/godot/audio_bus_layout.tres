@@ -1,34 +1,32 @@
-[gd_resource type="AudioBusLayout" load_steps=8 format=3]
+[gd_resource type="AudioBusLayout" load_steps=8 format=3 uid="uid://d3fkdadhskphn"]
 
 [sub_resource type="AudioEffectCompressor" id="Comp_master"]
 resource_name = "Compressor"
 threshold = -10.0
 ratio = 2.5
-gain = 0.0
 attack_us = 800.0
 release_ms = 180.0
-mix = 1.0
 
 [sub_resource type="AudioEffectHardLimiter" id="Lim_master"]
 resource_name = "HardLimiter"
 ceiling_db = -1.0
-pre_gain_db = 0.0
 release = 0.08
 
 [sub_resource type="AudioEffectLowPassFilter" id="LP_abafado"]
 resource_name = "Abafado"
 cutoff_hz = 20000.0
-resonance = 0.5
+db = 1
+
+[sub_resource type="AudioEffectHighPassFilter" id="HP_golpes"]
+resource_name = "LimpaSub"
+cutoff_hz = 32.0
 db = 1
 
 [sub_resource type="AudioEffectCompressor" id="Duck_amb"]
 resource_name = "DuckGolpes"
 threshold = -34.0
-ratio = 4.0
-gain = 0.0
 attack_us = 400.0
 release_ms = 350.0
-mix = 1.0
 sidechain = &"Golpes"
 
 [sub_resource type="AudioEffectReverb" id="Rev_caverna"]
@@ -37,7 +35,6 @@ predelay_msec = 35.0
 predelay_feedback = 0.35
 room_size = 0.75
 damping = 0.55
-spread = 1.0
 hipass = 0.12
 dry = 0.0
 wet = 1.0
@@ -46,25 +43,11 @@ wet = 1.0
 resource_name = "DuckGolpes"
 threshold = -30.0
 ratio = 2.5
-gain = 0.0
 attack_us = 600.0
 release_ms = 500.0
-mix = 1.0
 sidechain = &"Golpes"
 
-[sub_resource type="AudioEffectHighPassFilter" id="HP_golpes"]
-resource_name = "LimpaSub"
-cutoff_hz = 32.0
-resonance = 0.5
-db = 1
-
 [resource]
-bus/0/name = &"Master"
-bus/0/solo = false
-bus/0/mute = false
-bus/0/bypass_fx = false
-bus/0/volume_db = 0.0
-bus/0/send = &""
 bus/0/effect/0/effect = SubResource("Comp_master")
 bus/0/effect/0/enabled = true
 bus/0/effect/1/effect = SubResource("Lim_master")
