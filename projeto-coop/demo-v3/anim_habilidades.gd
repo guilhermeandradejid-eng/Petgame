@@ -142,8 +142,11 @@ static func aplicar_cargas(b) -> void:
 	var segs := [[src[0], 0.0, src[1], src[3]], [src[0], src[1], src[2], SEGURA]]
 	var ex := {"chest": _respira(float(src[3]), float(src[3]) + SEGURA, 2.5)}
 	var quad := [[0.0, Vector3.ZERO], [float(src[3]), Vector3(0, -0.04, 0)]]
-	b.compor("carga", segs, {"extras": ex, "quadril": quad})
-	b.compor("carga_anda", segs, {"extras": ex, "pernas": "anda"})
+	# o enrolar sai a 30 Hz e a pose segurada (quase parada) a 10 Hz; as pernas do 'carga_anda' seguem a 30 Hz. Os 3,4 s
+	# a 30 Hz eram o maior custo da montagem dos clipes do elenco (boneco3.compor, op.salto)
+	var denso := float(src[3]) + 0.1
+	b.compor("carga", segs, {"extras": ex, "quadril": quad, "salto": 3, "denso_ate": denso})
+	b.compor("carga_anda", segs, {"extras": ex, "pernas": "anda", "salto": 3, "denso_ate": denso})
 	match n:
 		"cavaleiro":
 			# CORTE GIRATÓRIO: o revés solto e a espada estendida enquanto o corpo gira (o giro é o yaw da trilha)

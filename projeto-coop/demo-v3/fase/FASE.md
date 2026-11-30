@@ -106,12 +106,12 @@ a própria fase move os heróis e a câmera (cinemática). `fase.pular_descida()
 |---|---|
 | `registrar_abate(encontro_id, tipo)` | a cada inimigo morto (o id veio no `encontro_iniciado`); a fase conta e solta a próxima onda |
 | `onda_vencida(encontro_id)` | atalho: declara a onda inteira vencida |
-| `limitar(de, para, raio := 0.35) -> Vector3` | **colisão**: move deslizando pela beira do abismo, pelas cristas e pelos obstáculos (fungos, colunas, baús, berço, escombros, parede do segredo, selos). Devolve a posição com a altura do chão |
+| `limitar(de, para, raio := 0.35) -> Vector3` | **colisão**: move deslizando pela beira do abismo, pelas cristas e pelos obstáculos (fungos, colunas, baús, berço, escombros, parede do segredo e o entulho ao norte dela, selos). Devolve a posição com a altura do chão |
 | `altura(p) -> float`, `andavel(p, raio) -> bool`, `area_em(p) -> String` | chão, teste de passo e área |
 | `na_agua(p) -> bool`, `poca_congelada() -> bool` | reações: Raio na água (Corrente), Gelo + Água |
 | `congelar_poca(segundos)` | **Gelo + Água**: placa de gelo azul-gelo com rachaduras e cintilação, cresce da borda; degela sozinha |
 | `eletrificar_poca(forca, origem)` | **Raio na água**: acende as linhas elétricas do shader da poça (decai sozinha) |
-| `golpe_em(pos, raio, forca)` | golpes com área; `forca >= 2` (médio/pesado) quebra a parede rachada do segredo e as urnas (v4: soltam ouro pelo `ouro_pego`) |
+| `golpe_em(pos, raio, forca)` | golpes com área (`forca` 1 leve, 2 médio, 3 pesado); `forca >= 2` quebra a parede rachada do segredo; v4: qualquer golpe (`forca >= 1`) quebra as urnas (soltam ouro pelo `ouro_pego`) |
 | `mult_velocidade(heroi) -> float` | 0,55 para quem carrega o Badalo |
 | `soltar_pesado(pos)` | o carregador caiu: o Badalo fica no chão |
 
@@ -169,7 +169,7 @@ uma chamada por malha, com a matéria escolhida por `COLOR.a` (casca, madeira, m
 | `acampamento.gd` | o Pouso: fogueira (chama, brasas, poça de luz contida), sacos de dormir, caixotes, barris, rolo de corda, placa das rotas; `cesto(pc)` = cesto de vime da subida (argola em y = 2,25) | `montar_pouso` |
 | `composicao.gd` | `enriquecer` (pré-passo no espalho: pedregulhos, montes da guilda, entulho, colônias, pendentes) e `montar` (cristais com halo e luz fria, estalagmites) | `preparar_filtros` / `montar_composicao` |
 | `mata_proc.gd` | Mata e Trilha: troncos caídos, tocos, raízes, restos de um aventureiro, carga espalhada, postes tombados, rachas acesas | `Composicao.montar` |
-| `interativos.gd` | **urnas** (Ruína 4, Ninho 2; quebram com `golpe_em` força ≥ 2, soltam 6 a 14 de ouro) e **estalactites** na luta `poca_ondas` (a cada 4,5 a 7,5 s perto de um herói: aviso de 1,3 s com sombra e anel magenta, `perigo_ambiente` no impacto) | `montar_composicao`; passo em `_poca_passo`; golpe em `golpe_em` |
+| `interativos.gd` | **urnas** (Ruína 4, Ninho 2; quebram com qualquer golpe de `golpe_em`, força ≥ 1, soltam 6 a 14 de ouro) e **estalactites** na luta `poca_ondas` (a cada 4,5 a 7,5 s perto de um herói: aviso de 1,3 s com sombra e anel magenta numa grade que acompanha o relevo e deita a grama, `perigo_ambiente` no impacto) | `montar_composicao`; passo em `_poca_passo`; golpe em `golpe_em` |
 
 - Água da Poça (`montar_agua`): a profundidade real do terreno vai numa textura R8 (`_tex_profundidade`) para o
   `fx_agua` (margem, espuma, raso) e o `gelo_poca` (mesma margem); `queda` e `cortina` dão a correnteza e o reflexo

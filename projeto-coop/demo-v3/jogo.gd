@@ -867,10 +867,19 @@ func blindado(c, nv: int) -> bool:
 	# afixo Blindado: só golpe pesado (carga cheia, Execução, aparar) o interrompe
 	if String(d.get("afixo", "")) == "blindado" and st in ["persegue", "tele", "ataca"] and nv < 2:
 		return true
+	# o nível que a reação teria em atordoar(): o elite segura até o médio e, na firmeza, tudo vira leve
+	var ef: int = 0 if sf < int(d.get("firme", -1)) else (mini(nv, 1) if elite(c) and c.nome != "carrasco" else nv)
+	# elite: golpe leve não renova a reação leve em curso nem emenda outra logo depois (30 q de cérebro); com os
+	# aliados, os golpes leves em fila o prendiam em 'dano' e o Carrasco não atacava
+	if elite(c) and ef == 0 and st in ["persegue", "dano"] and sf < int(d.get("firme_leve", -1)):
+		return true
 	if st == "ataca":
 		return elite(c) or nv < 2
 	if st == "tele":
 		return nv == 0 or (elite(c) and nv < 2)
+	# reação leve ou média não encurta uma mais longa em curso ('cansado' 60 q, queda do Carrasco, atordoado)
+	if st == "dano" and ef < 2 and int(d["t0"]) + int(d["dur"]) - sf > [22, 44][ef]:
+		return true
 	return false
 
 func empurrar(c, d: Vector3, m: float, q: int, dano: int, stun: int, fonte = null) -> void:
@@ -933,6 +942,8 @@ func atordoar(c, q: int, fonte = null) -> void:
 	assentar(c)
 	tocar(c, sf, anim, 1.0, nv == 2)
 	d["st"] = "dano"; d["t0"] = sf; d["dur"] = dur
+	if elite(c) and nv == 0:
+		d["firme_leve"] = sf + dur + 30      # portão em blindado(): o elite volta a agir entre golpes leves
 	if nv >= 1:
 		d["firme"] = sf + dur + 50
 		if n != "treino":
@@ -1030,6 +1041,12 @@ func estouro(c) -> void:
 			atordoar(o, 40)
 
 func recolher(c) -> void:
+	# o evento 'morte' (150 q) dura mais que a reserva (f_fx + 52): sem tirá-lo, o rabo dele esconde (e desfaz) a
+	# instância reaproveitada. O fx.passo seguinte restaura materiais e escala; a visibilidade volta a ser da cena.
+	if fx != null:
+		fx.eventos = fx.eventos.filter(func(e): return not (String(e["tipo"]) == "morte" and e.get("alvo") == c))
+		if fx._toque.has(c):
+			fx._toque[c]["escondeu"] = false
 	em_jogo.erase(c)
 	morto.erase(c)
 	c.visible = false
@@ -1156,6 +1173,8 @@ func aplicar_afixo(c, af: String) -> void:
 	c.param(["contorno"], "cor", a["cor"])
 	c.param(["contorno"], "px", float(a["px"]))
 	c.scale = Vector3.ONE * float(a.get("escala", 1.0))
+	if fx != null and fx._toque.has(c):
+		fx._toque[c]["escala"] = c.scale      # o fx restaura a escala do 1º toque: a base passa a ser a do afixo
 	var nm: String = a["nome"]
 	hud.numero(c.global_position + Vector3(0, float(FI[c.nome]["alt"]) + 0.7, 0), nm, a["cor"], 26, "reacao")
 	if not afixos_vistos.has(af):
@@ -1167,6 +1186,8 @@ func limpar_afixo(c) -> void:
 	c.param(["contorno"], "cor", Boneco3.CONTORNO.get(c.nome, Color(0.06, 0.04, 0.08)))
 	c.param(["contorno"], "px", 1.6)
 	c.scale = Vector3.ONE
+	if fx != null and fx._toque.has(c):
+		fx._toque[c]["escala"] = c.scale      # idem: o Blindado reaproveitado não pode voltar 1,12
 	if ia.has(c):
 		for k in ["afixo", "vel_k", "tele_k", "cd_k", "estouro", "estouro_t0"]:
 			ia[c].erase(k)

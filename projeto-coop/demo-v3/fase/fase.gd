@@ -479,9 +479,27 @@ func montar_parede_segredo() -> void:
 	var hal2 := P.luz_cartao(parede_no, Vector3(0.1, 1.0, -0.45), Color(0.5, 0.8, 1.0), 1.4, 0.35)
 	hal2.name = "halo2"
 	obstaculos["parede_segredo"] = [D.PAREDE_SEGREDO["p"], float(D.PAREDE_SEGREDO["r"])]
+	var pil := {}
 	for lado in [-1.0, 1.0]:
 		var q: Vector3 = parede_no.transform * Vector3(lado * (float(parede_def["larg"]) * 0.5 + 0.3), 0, 0)
 		obstaculos["pilastra_%d" % int(lado)] = [Vector2(q.x, q.z), 0.4]
+		pil[lado] = Vector2(q.x, q.z)
+	# entulho ao norte da pilastra (+1): fecha a faixa estreita na beira do abismo por onde se contornava a parede
+	# e se abria o baú do nicho sem quebrá-la; fica depois que a parede cai (o caminho do segredo passa longe dele)
+	var en := Vector2(-38.9, -41.6)
+	obstaculos["parede_segredo_n"] = [en, 1.2]
+	var re := RandomNumberGenerator.new(); re.seed = 4242          # rng próprio: não muda o sorteio do resto da fase
+	var postas := 0
+	for k in 30:
+		if postas >= 6:
+			break
+		# 2 pedras na emenda com a pilastra, o resto espalhado no disco do colisor (só onde há chão)
+		var q2: Vector2 = (pil[1.0] as Vector2).lerp(en, 0.45 + 0.25 * k) if k < 2 else en + Vector2.from_angle(re.randf() * TAU) * re.randf_range(0.0, 0.85)
+		if ter.d_andavel(q2) > 0.15:
+			continue
+		P.inst(no_de("ruina"), P.malha("rocha%d" % (postas % 2), {"esc": 1.2, "curv_k": 3.0, "tom": 0.75, "tex_esc": 0.26}),
+			Vector3(q2.x, altura(Vector3(q2.x, 0, q2.y)) - 0.1, q2.y), re.randf() * TAU, re.randf_range(0.38, 0.58), pc)
+		postas += 1
 
 func montar_ponte_e_ninho() -> void:
 	# v4: dividida em ponte e ninho
@@ -931,6 +949,15 @@ func andavel(p: Vector3, raio := 0.0) -> bool:
 # move de 'de' para 'para' deslizando pela beira e pelos obstáculos (colisão do herói e dos inimigos)
 func limitar(de: Vector3, para: Vector3, raio := 0.35) -> Vector3:
 	var q := Vector2(para.x, para.z)
+	# v4: são ~100 obstáculos e isto roda 20-30 vezes por quadro; uma passada barata separa os que q pode alcançar
+	# (o passo de 'de' a 'para', o raio e 2 m de folga para o empurrão da beira) e as 3 iterações só olham esses
+	var folga := absf(para.x - de.x) + absf(para.z - de.z) + raio + 2.0
+	var perto: Array = []
+	for o in obstaculos.values():
+		var c: Vector2 = o[0]
+		var m := float(o[1]) + folga
+		if absf(c.x - q.x) < m and absf(c.y - q.y) < m:
+			perto.append(o)
 	for it in 3:
 		var d := ter.d_andavel(q) + raio
 		if d > 0.0:
@@ -938,8 +965,7 @@ func limitar(de: Vector3, para: Vector3, raio := 0.35) -> Vector3:
 			if g == Vector2.ZERO:
 				q = Vector2(de.x, de.z); break
 			q -= g * (d + 0.01)
-		for k in obstaculos:
-			var o: Array = obstaculos[k]
+		for o: Array in perto:
 			var v: Vector2 = q - o[0]
 			var L := v.length()
 			var r := float(o[1]) + raio
@@ -1329,6 +1355,9 @@ func ponto_interacao(heroi) -> Dictionary:
 	for bid in baus:
 		var b: Dictionary = baus[bid]
 		if b["aberto"] or not b["visivel"]:
+			continue
+		# o baú do nicho só depois de quebrar a parede (a mesma regra dos sacos em _sacos)
+		if b["def"].get("segredo", false) and not segredo_aberto_:
 			continue
 		if (hp - b["def"]["p"]).length() < 1.6:
 			if b["trancado"]:

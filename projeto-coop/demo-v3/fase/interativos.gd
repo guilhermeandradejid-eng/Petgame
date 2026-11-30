@@ -209,10 +209,9 @@ func _nova_queda() -> void:
 	fase.no_de("poca").add_child(no)
 	no.position = Vector3(p.x, y, p.y)
 	var sombra := MeshInstance3D.new()
-	var qm := QuadMesh.new(); qm.size = Vector2(RAIO_QUEDA * 2.4, RAIO_QUEDA * 2.4)
-	sombra.mesh = qm
-	sombra.rotation_degrees.x = -90.0
-	sombra.position = Vector3(0, 0.04, 0)
+	# o aviso acompanha o relevo (grade 10x10, como fx.marca): num quad plano o anel afundava nas margens
+	# inclinadas da Poça e o golpe de 2 de vida chegava sem a telegrafia inteira
+	sombra.mesh = _grade_aviso(p, y, RAIO_QUEDA * 1.2, 10)
 	var mat := ShaderMaterial.new(); mat.shader = _sh_perigo
 	mat.render_priority = 3
 	sombra.material_override = mat
@@ -226,3 +225,31 @@ func _nova_queda() -> void:
 	no.add_child(pedra)
 	quedas.append({"t": fase.t, "no": no, "sombra": sombra, "pedra": pedra, "mat": mat, "bateu": false})
 	fase._som("ui_cancelar", no.position)
+	# deita a grama sob o aviso (volta sozinha em ~5 s): o tapete da Poça tampava o anel
+	if fase.grama != null:
+		fase.grama.pisar(no.position, RAIO_QUEDA + 0.25)
+
+# grade do aviso no chão (relativa ao nó em (c, y0)), meia-largura S, UV 0..1 como o quad de antes; na água o
+# chão do aviso é a superfície (a mesma regra do centro em _nova_queda)
+func _grade_aviso(c: Vector2, y0: float, S: float, N: int) -> ArrayMesh:
+	var vs := PackedVector3Array(); var uvs := PackedVector2Array(); var ix := PackedInt32Array()
+	vs.resize((N + 1) * (N + 1)); uvs.resize((N + 1) * (N + 1))
+	for j in N + 1:
+		for i in N + 1:
+			var u := float(i) / N; var w := float(j) / N
+			var q := c + Vector2((u * 2.0 - 1.0) * S, (w * 2.0 - 1.0) * S)
+			var hq := float(ter.h(q))
+			if fase.na_agua(Vector3(q.x, 0, q.y)):
+				hq = maxf(hq, -0.1)
+			vs[j * (N + 1) + i] = Vector3(q.x - c.x, hq - y0 + 0.04, q.y - c.y)
+			uvs[j * (N + 1) + i] = Vector2(u, w)
+	for j in N:
+		for i in N:
+			var a := j * (N + 1) + i
+			ix.append_array([a, a + 1, a + N + 2, a, a + N + 2, a + N + 1])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_TEX_UV] = uvs; arr[Mesh.ARRAY_INDEX] = ix
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return am

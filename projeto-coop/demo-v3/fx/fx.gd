@@ -192,6 +192,7 @@ var pools := []
 var pools3 := []       # v4: Pool3D por malha (M_CRISTAL, M_PEDRA, M_FLECHA)
 var _aquecer := []     # v4: nós de pré-aquecimento (desenhados 2 quadros na frente da câmera e liberados)
 var _n_fant := 0       # v4: fantasmas vivos neste quadro (no iPhone, no máximo 2)
+var _n_grades := 0     # grades de chão NOVAS (ArrayMesh) montadas neste quadro (orçamento em _por_grade)
 var _fxest := "fxest=1" in OS.get_cmdline_user_args()
 var ims := []          # ImmediateMesh por modo (sólido, véu, aditivo)
 var _fitas := [[], [], []]
@@ -255,7 +256,8 @@ func iniciar(_pc: bool, _cam: Camera3D, altura: Callable = Callable()) -> void:
 # material de efeito é desenhado por 2 quadros num cartão minúsculo na frente da câmera (e liberado em seguida).
 func _preaquecer() -> void:
 	var mats := []
-	for nm in ["fx_chao", "fx_pilar", "fx_flash", "fx_gelo", "fx_fantasma", "fx_martelo", "fx_consagra"]:
+	# (fx_desfaz e a casca: a morte de todo inimigo; sem eles o 1º abate da corrida compilava no quadro da morte)
+	for nm in ["fx_chao", "fx_pilar", "fx_flash", "fx_gelo", "fx_fantasma", "fx_martelo", "fx_consagra", "fx_desfaz", "fx_desfaz_casca"]:
 		var m := ShaderMaterial.new(); m.shader = load("res://fx/%s.gdshader" % nm)
 		mats.append(m)
 	for est_ in ["arcano", "sagrado", "gelo"]:
@@ -337,6 +339,7 @@ func passo(f: int) -> void:
 	for p3 in pools3:
 		p3.n = 0
 	_n_fant = 0
+	_n_grades = 0
 	_fitas = [[], [], []]
 	_luzes.clear()
 	_nos_usados.clear()
@@ -582,12 +585,16 @@ func marca(e: Dictionary, nome: String, centro: Vector3, R: float, desenho: int,
 # v4 (P8): GRADES DE CHÃO em cache, com índice: (N+1)² amostras do relevo (169 numa marca, 441 num círculo) em vez de
 # 6·N² por evento. A chave é o lugar arredondado a 10 cm, o raio, a resolução e a altura; o nó fica no centro exato.
 var _grades := {}       # (instância: o relevo é desta fase)
+static func _chave_grade(c: Vector3, R: float, N: int, dy: float, plano: bool) -> String:
+	return "%d|%d|%d|%d|%d|%d|%d" % [N, roundi(R * 100.0), roundi(c.x * 10.0), roundi(c.z * 10.0), roundi(c.y * 100.0), int(plano), roundi(dy * 1000.0)]
+
 func _grade(c: Vector3, R: float, N: int, dy: float, plano: bool) -> ArrayMesh:
-	var chave := "%d|%d|%d|%d|%d|%d|%d" % [N, roundi(R * 100.0), roundi(c.x * 10.0), roundi(c.z * 10.0), roundi(c.y * 100.0), int(plano), roundi(dy * 1000.0)]
+	var chave := _chave_grade(c, R, N, dy, plano)
 	if _grades.has(chave):
 		return _grades[chave]
 	if _grades.size() > 400:
 		_grades.clear()
+	_n_grades += 1
 	var cx := roundf(c.x * 10.0) / 10.0; var cz := roundf(c.z * 10.0) / 10.0; var cy := roundf(c.y * 100.0) / 100.0
 	var vs := PackedVector3Array(); var uvs := PackedVector2Array(); var ix := PackedInt32Array()
 	vs.resize((N + 1) * (N + 1)); uvs.resize((N + 1) * (N + 1))
@@ -611,11 +618,20 @@ func _grade(c: Vector3, R: float, N: int, dy: float, plano: bool) -> ArrayMesh:
 	return am
 
 func _por_grade(mi: MeshInstance3D, c: Vector3, R: float, N: int, dy: float, plano: bool) -> void:
-	# troca a grade só quando o lugar (arredondado) ou o raio mudam
-	var ch := Vector4(roundf(c.x * 10.0), roundf(c.z * 10.0), roundf(c.y * 100.0), R)
-	if mi.mesh == null or mi.get_meta("g0", Vector4(1e9, 0, 0, 0)) != ch:
+	# v4 (revisão): HISTERESE. A forma vem da UV e o nó fica sempre no centro exato; só a amostragem do relevo é
+	# reaproveitada até o centro se afastar 30 cm (ou 5 cm na altura) de onde a grade foi montada. Antes, a marca que
+	# segue o herói (ou gira com o inimigo) montava uma ArrayMesh nova quase todo quadro. No máximo 2 grades NOVAS
+	# por quadro só para marcas que andaram pouco (a que ficou para trás usa a grade anterior mais um quadro); nó
+	# reaproveitado em outro lugar (> 1 m) ou raio novo monta na hora.
+	var g0: Vector3 = mi.get_meta("g0c", Vector3(1e9, 0, 0))
+	var dh := Vector2(c.x - g0.x, c.z - g0.z).length()
+	var dv := absf(c.y - g0.y)
+	var nova := mi.mesh == null or float(mi.get_meta("g0R", -1.0)) != R or dh > 1.0 or dv > 0.15
+	var longe := dh > 0.3 or dv > 0.05
+	if nova or (longe and (_n_grades < 2 or _grades.has(_chave_grade(c, R, N, dy, plano)))):
 		mi.mesh = _grade(c, R, N, dy, plano)
-		mi.set_meta("g0", ch)
+		mi.set_meta("g0c", c)
+		mi.set_meta("g0R", R)
 	mi.global_position = c
 
 # r2b: CÍRCULO MÁGICO (fx/fx_circulo.gdshader + atlas SDF de tools/circulos.py) numa grade que acompanha o relevo.
@@ -862,7 +878,13 @@ func fantasma(e: Dictionary, nome: String, b: Node3D, cor: Color, par := {}) -> 
 	if b == null or not is_instance_valid(b):
 		return null
 	var key := "%d:%s" % [e["id"], nome]
+	# negado uma vez, negado sempre: nascer num quadro depois copiaria a pose e o lugar errados (o 'eu' do Lampejo
+	# nasceria no destino)
+	var neg := "_neg_" + nome
+	if e.has(neg):
+		return null
 	if not _nos.has(key) and not pc and _n_fant >= 2:
+		e[neg] = true
 		return null
 	var g: Node3D = no(e, nome, func():
 		var raiz := Node3D.new()
@@ -4197,6 +4219,7 @@ func _fx_lampejo(e: Dictionary, k: int) -> void:
 		if tem_eu and k >= -1:
 			fantasma(e, "eu", b, LAMPEJO_COR, {"forca": 0.5})
 		return
+	tem_eu = tem_eu and not e.has("_neg_eu")      # clone negado (limite do iPhone): halo e mote no lugar de partida
 	if salta and k < 7:
 		# o RASGO no ar entre a origem e o destino, que se fecha das pontas para o meio
 		var pts := []; var L := []

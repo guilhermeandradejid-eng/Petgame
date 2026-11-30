@@ -503,6 +503,11 @@ func compor(nome_clipe: String, segs: Array, op := {}) -> void:
 	var quad: Array = op.get("quadril", [])
 	var passo := 1.0 / 30.0
 	var nq := int(ceil(total / passo)) + 1
+	# v4: op.salto = N amostra 1 a cada N quadros de 30 Hz depois de op.denso_ate s (o trecho SEGURADO da carga, 3,4 s
+	# de pose quase parada, custava a 30 Hz uns 4x todos os outros clipes juntos na montagem do elenco). As pernas em
+	# laço (op.pernas) ficam a 30 Hz: o 'anda' tem viradas rápidas do pé que um passo maior amacia
+	var salto := int(op.get("salto", 1))
+	var denso := float(op.get("denso_ate", total))
 	# trilhas por (osso, tipo): as do clipe-fonte + ossos dos extras/quadril que não tenham trilha.
 	# (a busca é pelo NOME DO OSSO, não pelo caminho: instâncias do mesmo GLB podem ter caminhos diferentes)
 	var caminhos := {}
@@ -533,6 +538,8 @@ func compor(nome_clipe: String, segs: Array, op := {}) -> void:
 		var usa_pernas: bool = pernas != null and base in PERNAS
 		for qi in nq:
 			var t := minf(qi * passo, total)
+			if salto > 1 and t > denso and t < total and qi % salto != 0 and not usa_pernas:
+				continue
 			var acc := 0.0
 			var clip := String(segs[0][0]); var ts := float(segs[0][1])
 			for sg in segs:

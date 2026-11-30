@@ -1221,6 +1221,10 @@ func pode_carregar(b) -> bool:
 	return String(st.get("tipo", "")) == "basico" and sf >= int(st["s0"]) + int(st.get("ativo_fim", 10))
 
 func iniciar_carga(b) -> void:
+	# o combo do básico que a carga interrompeu: soltar cedo (k < CARGA_MIN) o devolve (o polegar que descansa no
+	# botão entre toques não pode zerar o combo e tirar o finalizador)
+	var combo_ant := int(estado[b].get("combo", -1)) if tipo_acao(b) == "basico" else -1
+	var fim_ant := int(estado[b].get("fim", sf))
 	cancelar_acao(b)
 	var s0 := sf
 	agenda[b] = []
@@ -1229,7 +1233,7 @@ func iniciar_carga(b) -> void:
 	var oa: Array = OSSO_ARMA[b.nome]
 	var ev: Dictionary = fx.disparar("carga", s0, {"no": b, "cor": CORES[b.nome], "k": 0.0, "cheia": -1, "janela": JANELA_PERF, "pre": 0, "dur": 100000,
 		"ponta_fn": func() -> Vector3: return b.osso_global(String(oa[0])) * Vector3(0, float(oa[1]), 0)})
-	carga_h[b] = {"s0": s0, "cheia": -1, "vida": float(vida_h[b]), "ev": ev, "anda": false, "ia_solta": -1}
+	carga_h[b] = {"s0": s0, "cheia": -1, "vida": float(vida_h[b]), "ev": ev, "anda": false, "ia_solta": -1, "combo_bas": combo_ant, "fim_bas": fim_ant}
 	var pit: float = {"cavaleiro": 0.7, "arqueira": 1.2, "maga": 1.0, "clerigo": 0.6}[b.nome]
 	Som.tocar("cristaleira_carga", b.global_position, 0.6, {"volume_db": -9.0 if b == heroi() else -15.0, "pitch": pit})
 	b.rosto("esforco"); rosto_ate[b] = s0 + 100000
@@ -1329,6 +1333,9 @@ func soltar_carga(b) -> void:
 	encerrar_carga(b)
 	if float(nc["k"]) < CARGA_MIN:
 		_voltar_livre(b)
+		# soltou cedo: o combo segue de onde o básico parou, com a mesma janela que ele teria (veja iniciar_carga)
+		estado[b]["combo"] = int(cg.get("combo_bas", -1))
+		estado[b]["fim_combo"] = maxi(sf, int(cg.get("fim_bas", sf)))
 		if b == heroi():
 			print("JOGADOR carga solta cedo k=%.2f: sem golpe" % float(nc["k"]))
 		return
@@ -1847,6 +1854,8 @@ func _tiro_duplo(b) -> void:
 	# a 2ª flecha sai antes do próximo golpe ou do movimento poderem cancelar
 	st["combo_q"] = maxi(int(st["combo_q"]), int(fc["contato"]) + 9)
 	st["mov_q"] = maxi(int(st["mov_q"]), int(fc["contato"]) + 9)
+	# ... e antes da carga (segurar o Ataque) ou de uma habilidade: pode_carregar/pode_hab liberam no fim do ativo
+	st["ativo_fim"] = maxi(int(st["ativo_fim"]), int(fc["contato"]) + 8)
 	tiro_h(b, fc, alvo, "comum", 3, "")
 	tiro_h(b, fc, alvo, "agua", 3, "", {"atraso": 7})
 	contato_h(b, int(st["s0"]) + int(fc["contato"]) + 7, func(): b.impacto(0.4, 0.1))
@@ -3568,6 +3577,22 @@ func alvo_de(c):
 		ia[c]["alvo"] = pv[0]
 		return pv[0]
 	return super.alvo_de(c)
+
+# o pool reaproveita o nó do inimigo (surgir chama recolher): o estado por inimigo da vida anterior não pode passar
+# para o recém-chegado (provocação e veia de raiva do Grito, tonto da Execução, aparar já decidido pela IA, tontura
+# de pregado do arpão)
+func recolher(c) -> void:
+	provocado.erase(c)
+	indefeso_ate.erase(c)
+	ia_aparar_visto.erase(c)
+	for e in (fx.eventos if fx != null else []):
+		if e["tipo"] == "provocado" and e.get("alvo") == c:
+			e["dur"] = mini(int(e["dur"]), sf - int(e["f0"]))
+		elif e["tipo"] == "arpao":
+			for pr in e.get("pregados", []):
+				if pr[1] == c:
+					pr[1] = null
+	super.recolher(c)
 
 # ================================================================== IA DOS COMPANHEIROS (usa as mesmas ações do jogador)
 func ia_heroi(b) -> void:
