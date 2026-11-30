@@ -3,6 +3,8 @@
 // UV2.y = idade 0..1 (ou fase, na água); COLOR = tom (rgb) e brilho (a).
 // Desenhos: 0 RAIO (miolo, corpo, beirada), 1 RASTRO (miolo afinando, tracejado na cauda), 2 GOLPE (arco de golpe com
 // gume claro e estrias que se comem), 3 CORDA (fios torcidos), 4 FIO D'ÁGUA (estrias que descem e se partem em gotas).
+// v4: 12 SULCO (rasgo no chão: fundo escuro, lábios de terra clara, brasas que esfriam) e 13 RASGO (fenda no ar: duas
+// linhas finas com núcleo claro que se fecham das pontas para o meio, como um zíper).
 #include "res://shaders/comum.gdshaderinc"
 uniform float alfa_veu = 0.7;
 varying vec3 v_wp;
@@ -128,12 +130,40 @@ void fragment() {
 		// r2b: halo do raio (aditivo, ~40%): gradiente largo sem borda
 		a = exp(-vv * vv * 3.2) * (1.0 - smoothstep(0.8, 1.0, vv)) * 0.4;
 		c = hue;
+	} else if (des > 11.5 && des < 12.5) {
+		// SULCO (deitado no chão, v atravessa): fundo escuro, lábios de terra mais clara, brasas na cor da habilidade
+		// no fundo que esfriam na 1ª metade da idade; na 2ª metade o sulco se come das pontas e por ruído
+		float n = lnz(u * 31.0 + sem * 13.0) * 0.6 + lnz(u * 83.0 + v * 3.0 + sem * 5.0) * 0.4;
+		float borda = 0.86 + 0.14 * lnz(u * 47.0 + sem * 7.0);
+		float er = step(clamp(idade * 2.0 - 1.0, 0.0, 1.0) * 1.05, n * 0.9 + 0.05);
+		a = step(vv, borda) * er;
+		vec3 terra = vec3(0.24, 0.21, 0.18);
+		c = mix(terra * 0.12, terra * 0.45, step(0.5, vv));
+		c = mix(c, terra * 1.6 + 0.03, step(0.66, vv) * step(vv, borda * 0.92));
+		float quente = 1.0 - smoothstep(0.0, 0.5, idade);
+		float brasa = quente * step(vv, 0.3) * step(0.5, lnz(u * 46.0 + sem * 9.0));
+		c = mix(c, mix(hue, claro, 0.3 + 0.4 * step(vv, 0.12)) * 1.3, brasa);
+		c = clarao(c, v_wp, vec3(0.0, 1.0, 0.0));
+#if MODO == 2
+		// brilho da brasa por cima (o mesmo desenho, aditivo): o sulco lê mesmo no chão escuro
+		a = (brasa * 0.9 + quente * (1.0 - smoothstep(0.15, 0.45, vv)) * 0.12) * er;
+		c = hue;
+#endif
+	} else if (des > 12.5 && des < 13.5) {
+		// RASGO no ar (aditivo): duas linhas finas que abrem um olho no meio e um núcleo claro; com a idade o rasgo se
+		// FECHA das pontas para o meio
+		float aberto = pow(max(sin(3.14159265 * u), 0.0), 0.6);
+		float lin = 1.0 - smoothstep(0.06, 0.16, abs(vv - 0.62 * aberto));
+		float nuc = (1.0 - smoothstep(0.08, 0.2, vv)) * aberto;
+		float fecha = step(abs(u - 0.5), 0.5 * (1.0 - idade));
+		a = (lin * 0.9 + nuc * 0.8 + step(vv, 0.62 * aberto) * 0.12) * fecha;
+		c = mix(hue, vec3(1.0), nuc * 0.8);
 	} else {
 		// ONDA (frente de choque desenhada no chão ou no ar): faixa grossa na frente, fina atrás, quebrada
 		float quebra = step(0.25 + idade * 0.6, lnz(u * 9.0 + sem * 11.0));
 		float esp = mix(1.0, 0.25, idade);
 		a = step(1.0 - esp, v) * quebra;
-		c = mix(hue, claro, step(1.0 - esp * 0.35, v));
+		c = mix(hue, mix(hue, claro, 0.45), step(1.0 - esp * 0.3, v));
 		c = mix(c, escuro, step(v, 1.0 - esp * 0.75));
 	}
 	vec4 fg = atmos_k(v_wp, CAMERA_POSITION_WORLD);
