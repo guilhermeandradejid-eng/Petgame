@@ -1,0 +1,7 @@
+[["espera_sel","#tocar","visible",240000],["toque_btn","#tocar"],["espera_sel","#tela","hidden",300000],["espera",12000],["foto","01_titulo"],
+["toque",640,317,200],["espera",3000],["toque",502,363,200],["espera",40000],["foto","02_jogo_aliados"],
+["arrasta",120,250,200,250,5000],["toque",780,324,200],["espera",1500],["toque",780,324,200],["espera",1500],["foto","03_ataque"],
+["espera",25000],["foto","04_inimigos"],
+["toque",818,26,200],["espera",4000],["foto","05_pausa"],["toque",495,174,200],["espera",8000],["foto","06_treino"],
+["toque",780,324,200],["espera",1500],["toque",780,324,200],["espera",1500],["toque",780,324,200],["espera",2000],["foto","07_treino_dano"],
+["toque",818,26,200],["espera",3000],["toque",324,174,200],["espera",6000],["foto","08_sozinho"]]

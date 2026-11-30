@@ -187,3 +187,18 @@ Servidor local (`python3 -m http.server`) + Chromium do Playwright sem GPU (Swif
 - PC (1280x720, mouse e teclado): clique na Maga, D anda, J ataca, K Arco Voltaico (círculo rúnico), Espaço, Esc
   abre a pausa. Sem erros no console.
 - O console mostra linhas `HUD ...` e `JOGADOR ...` (entrada e golpes do jogador) usadas pelo teste.
+
+## Teste automático da v2 (capturas `demo_web_capturas/v2_*`)
+
+Servidor local + Chromium do Playwright sem GPU (SwiftShader, muito lento: o jogo anda a poucos quadros por
+segundo). Roteiros em `web/teste_web.js` (perfis `iphone`, `iphone_l` e `pc`). Nenhum erro de script nos três.
+
+- **iPhone em pé (390x844):** carrega, título, escolhe a Maga, **Jogar sozinho** (só a Maga em campo, contador
+  "sozinho"), joystick, ataque, pausa e **Aliados: ligados** (os 3 voltam ao lado dela).
+- **iPhone deitado (844x390):** escolhe o Clérigo, **Jogar com aliados**, anda, maçadas, pausa, **Inimigo de
+  treino** (o painel mostra último golpe, total e dano em 3 s) e **Aliados: desligados**.
+- **PC (1280x720):** Arqueira com aliados, D anda, J/K, Esc pausa, desliga os aliados no clique, Y liga o treino.
+- **Inimigos atacando:** no SwiftShader a onda mal começa no tempo do teste, então os ataques foram conferidos no
+  executável nativo: partida automática pelas 7 ondas (`-- auto=1`, log `INIMIGO golpe ...` e `MORTE ...`) e as
+  capturas `v2_nativo_onda6_inimigos.png` (Guarda, Lanterneiro pulsando fúria, Aranha, nuvem/poça) e
+  `v2_nativo_treino.png`.

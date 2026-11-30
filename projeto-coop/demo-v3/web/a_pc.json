@@ -1,0 +1,6 @@
+[["espera_sel","#tocar","visible",240000],["clique_btn","#tocar"],["espera_sel","#tela","hidden",300000],["espera",12000],["foto","01_titulo"],
+["clique",501,585],["espera",3000],["clique",787,670],["espera",40000],["foto","02_jogo_aliados"],
+["tecla","d",3000],["foto","03_andou"],["tecla","j",100],["espera",1200],["tecla","j",100],["espera",1200],["tecla","k",100],["espera",2000],["foto","04_ataque"],
+["espera",25000],["foto","05_inimigos"],
+["tecla","Escape",100],["espera",4000],["foto","06_pausa"],["clique",459,321],["espera",6000],["foto","07_sozinho"],
+["tecla","y",100],["espera",5000],["tecla","j",100],["espera",1200],["tecla","j",100],["espera",2000],["foto","08_treino"]]
