@@ -152,7 +152,7 @@ func construir(opts := {}) -> void:
 func preparar_filtros() -> void:
 	pass
 	# frente ninho/composição: o anel do ninho, o acampamento do Pouso e as peças da composição não levam grama;
-	# o pré-passo põe pedregulhos, montes da guilda e pedras da fogueira no espalho (as MultiMesh que já existem)
+	# o pré-passo põe pedregulhos e montes da guilda no espalho (as MultiMesh que já existem)
 	filtros_chao.append(_ocupado_frente_ninho)
 	_prepasso_composicao()
 
@@ -411,7 +411,7 @@ func montar_pouso() -> void:
 	obstaculos.merge(ac["obstaculos"])
 	luzes_lq.append(ac["luz"])
 	fogo_mat = ac["chama"]
-	P.luz_cartao(pp, ac["luz"], Color(1.0, 0.58, 0.22), 2.2, 0.85 if pc else 0.7)
+	P.luz_cartao(pp, ac["halo"], Color(1.0, 0.55, 0.2), 1.3, 0.55 if pc else 0.45)
 
 func montar_sino() -> void:
 	# ---- o Sino de Thessimor lá no fundo do abismo, aceso pela Forja (visto pelas fendas ao sul)
@@ -553,7 +553,6 @@ func _prepasso_composicao() -> void:
 	ter.espalho = E
 	for o in Acampamento.ocupado():
 		_ocupar(o[0], o[1])
-	Acampamento.pedras_fogueira(ter, ter.espalho)
 	for o in Composicao.enriquecer(ter, ter.espalho):
 		_ocupar(o[0], o[1])
 	print("FASE v4 pré-passo da composição em %d ms" % ((Time.get_ticks_usec() - t0) / 1000))

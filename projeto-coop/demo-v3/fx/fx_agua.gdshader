@@ -63,7 +63,7 @@ void fragment() {
 	float dq = length(rq);
 	float angq = atan(rq.x, -rq.y);
 	float fl = vnoise(vec2(angq * 13.0, dq * 0.8 - tempo * 0.75)) * 0.7 + vnoise(vec2(angq * 31.0 + 3.0, dq * 1.7 - tempo * 1.1)) * 0.3;
-	float corre = smoothstep(0.5, 1.4, dq) * smoothstep(8.5, 3.0, dq) * smoothstep(0.04, 0.2, pf);
+	float corre = smoothstep(0.5, 1.4, dq) * smoothstep(7.0, 2.5, dq) * smoothstep(0.04, 0.2, pf);
 	// anéis: chuva de respingo só perto da queda; no resto, um gotejo raro do teto
 	float perto = smoothstep(5.0, 1.5, dq);
 	float fora_margem = smoothstep(0.04, 0.14, pf);
@@ -104,9 +104,11 @@ void fragment() {
 	if (cortina.x > -900.0 && r.z < -0.05) {
 		float tz = (queda.z - 1.5 - wp.z) / r.z;
 		vec2 hc = vec2(wp.x + r.x * tz, wp.y + r.y * tz);
-		float dentro = smoothstep(cortina.y, cortina.y * 0.6, abs(hc.x - cortina.x)) * smoothstep(0.0, 2.0, hc.y) * step(0.0, tz);
+		// estreito (o miolo da cortina), só na metade da poça perto da queda, poucas estrias finas
+		float dentro = smoothstep(cortina.y * 0.6, cortina.y * 0.25, abs(hc.x - cortina.x)) * smoothstep(0.0, 2.0, hc.y) * step(0.0, tz);
+		dentro *= smoothstep(7.5, 3.0, dq);
 		float fio = vnoise(vec2(hc.x * 5.0, hc.y * 0.25 + tempo * 2.2)) * 0.6 + vnoise(vec2(hc.x * 13.0, hc.y * 0.5 + tempo * 3.0)) * 0.4;
-		col += vec3(0.022, 0.034, 0.042) * dentro * (0.15 + 0.85 * smoothstep(0.5, 0.85, fio));
+		col += vec3(0.016, 0.025, 0.032) * dentro * (0.1 + 0.9 * smoothstep(0.62, 0.88, fio));
 	}
 	// v4: beira rasa pela profundidade real (vê-se o fundo de pedra e musgo sob a água); fundo frio no meio
 	float raso = smoothstep(0.32, 0.04, pf);
@@ -122,7 +124,7 @@ void fragment() {
 	// v4: correnteza (estrias claras finas) e a espuma de beira: faixa recortada e quebrada onde a água toca o chão,
 	// com a linha molhada escura logo por dentro (sem a 'linha d'água' flutuante da elipse antiga)
 	float est = smoothstep(0.62, 0.72, fl) * (1.0 - smoothstep(0.78, 0.9, fl));
-	col += vec3(0.045, 0.06, 0.07) * est * corre * (0.6 + 0.4 * perto);
+	col += vec3(0.03, 0.04, 0.048) * est * corre * (0.6 + 0.4 * perto);
 	float br = vnoise(wp.xz * 5.0 + vec2(tempo * 0.25, -tempo * 0.18)) * 0.65 + vnoise(wp.xz * 13.0 - tempo * 0.3) * 0.35;
 	float em = (0.065 - pf) * 9.0 + (br - 0.5) * 1.5 - smoothstep(0.55, 0.75, vnoise(wp.xz * 1.3 + 4.0)) * 0.45;
 	float aw = fwidth(em) + 0.02;

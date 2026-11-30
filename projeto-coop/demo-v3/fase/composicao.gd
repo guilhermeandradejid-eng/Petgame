@@ -124,10 +124,23 @@ static func enriquecer(ter, E: Dictionary) -> Array:
 
 # ================================================================== cristais e estalagmites (+ Mata e Trilha)
 const GRUPOS_CRISTAL := {
-	"poca": {"cor": Color(0.35, 0.85, 0.9), "n": 4},
-	"ruina": {"cor": Color(0.62, 0.55, 0.95), "n": 3},
-	"ninho": {"cor": Color(0.35, 0.85, 0.9), "n": 2},
+	"poca": {"cor": Color(0.35, 0.85, 0.9), "n": 4, "global": true},
+	"ruina": {"cor": Color(0.62, 0.55, 0.95), "n": 3, "global": false},
+	"ninho": {"cor": Color(0.35, 0.85, 0.9), "n": 2, "global": true},
 }
+
+# poças de luz pintada no chão com cor própria: cartões aditivos deitados (o shader halo sem billboard), numa
+# MultiMesh só (1 chamada por área)
+static func _luz_no_chao(pai: Node, pts: Array, cor: Color, tam: float, forca: float) -> void:
+	var q := QuadMesh.new(); q.size = Vector2(1, 1)
+	var m := ShaderMaterial.new(); m.shader = P.sh("halo")
+	m.set_shader_parameter("cor", cor); m.set_shader_parameter("forca", forca)
+	m.set_shader_parameter("nucleo", 0.15); m.set_shader_parameter("billboard", 0.0); m.set_shader_parameter("tremer", 0.0)
+	q.material = m
+	var its := []
+	for p in pts:
+		its.append(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3.ONE * tam), p))
+	P.multi(pai, q, its)
 
 # pontos na beira norte (fora do andável, encostados no pé da crista) de uma área
 static func _beira_norte(ter, an: String, n: int, rr: RandomNumberGenerator, dmin := 0.25, dmax := 1.4, longe := 3.0, evitar := []) -> Array:
@@ -169,12 +182,18 @@ static func montar(fase, ter, pc: bool) -> Dictionary:
 			continue
 		var m := O.Malha.new()
 		var halos := []
+		var chao_luz := []
 		for p in pts:
 			var gr: Vector2 = ter.grad(p)
 			var y0: float = ter.h(p)
 			_grupo_cristal(m, Vector3(p.x, y0, p.y), Vector3(gr.x, 0, gr.y), rr, pc)
 			halos.append(Vector3(p.x, y0 + 0.55, p.y))
-			pf.append(Vector4(p.x, y0 + 0.1, p.y, 1.7))
+			# a luz fria pintada do chão: os ciano entram nas poças frias globais (lb0..lb3, mesma cor); os de cor
+			# própria (violeta) levam a poça deles num cartão deitado, sem mexer no global compartilhado
+			if bool(g["global"]):
+				pf.append(Vector4(p.x, y0 + 0.1, p.y, 1.7))
+			else:
+				chao_luz.append(Vector3(p.x, y0 + 0.04, p.y))
 			usados.append(p)
 		var mi := MeshInstance3D.new()
 		mi.name = "cristais"
@@ -182,6 +201,8 @@ static func montar(fase, ter, pc: bool) -> Dictionary:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		fase.no_de(an).add_child(mi)
 		P.halos(fase.no_de(an), halos, cor, 2.2, 0.55 if pc else 0.42)
+		if not chao_luz.is_empty():
+			_luz_no_chao(fase.no_de(an), chao_luz, cor, 3.4, 0.2 if pc else 0.17)
 	# ---- estalagmites facetadas (material rocha), em grupos de 2 a 4, só ao norte e fora do andável
 	var mat_r := P.mat_para("rocha", {"tom": 0.85, "caustica_k": 0.0, "tex_esc": 0.3})
 	for an in ["mata", "ruina", "poca", "ninho", "volta"]:

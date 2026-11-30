@@ -98,6 +98,7 @@ a própria fase move os heróis e a câmera (cinemática). `fase.pular_descida()
 | `guincho_progresso(k)` | 0..1 enquanto giram |
 | `descida_concluida()` / `extracao_concluida(resultado)` | fim das cinemáticas |
 | `aviso(texto)` | frases curtas para o HUD ("Onda 2 de 3", "A saída se fechou!", "Uma passagem escondida!"…) |
+| `perigo_ambiente(pos, raio, dano)` | v4: o cenário fere (estalactite da Poça caiu em `pos`). **Aplique** em quem estiver a menos de `raio` m, herói ou inimigo; a expedição usa herói `dano`, inimigo `dano x 3` (`expedicao.gd _ex_perigo`) |
 
 ### O que a frente de combate chama
 
@@ -110,7 +111,7 @@ a própria fase move os heróis e a câmera (cinemática). `fase.pular_descida()
 | `na_agua(p) -> bool`, `poca_congelada() -> bool` | reações: Raio na água (Corrente), Gelo + Água |
 | `congelar_poca(segundos)` | **Gelo + Água**: placa de gelo azul-gelo com rachaduras e cintilação, cresce da borda; degela sozinha |
 | `eletrificar_poca(forca, origem)` | **Raio na água**: acende as linhas elétricas do shader da poça (decai sozinha) |
-| `golpe_em(pos, raio, forca)` | golpes com área; `forca >= 2` (médio/pesado) quebra a parede rachada do segredo |
+| `golpe_em(pos, raio, forca)` | golpes com área; `forca >= 2` (médio/pesado) quebra a parede rachada do segredo e as urnas (v4: soltam ouro pelo `ouro_pego`) |
 | `mult_velocidade(heroi) -> float` | 0,55 para quem carrega o Badalo |
 | `soltar_pesado(pos)` | o carregador caiu: o Badalo fica no chão |
 
@@ -154,6 +155,28 @@ Brasa, Sal, Neutra), com Prata garantida no baú do chefe.
   Badalo, corda, heróis e o objetivo; áreas não visitadas ficam no escuro. (`planta = true` = mapa completo.)
 - `criar_tela_resultado(res) -> Control`: ouro, tempo, inimigos por tipo, baús, Badalo, segredo e relíquias;
   sinal `continuar`.
+
+## Cenário procedural (v4: ninho, água, Pouso, composição)
+
+Sem Blender: as peças orgânicas saem de código (`organico.gd`) e de uma textura pintada em Python
+(`ferramentas/texturas_organicas.py` → `assets/tex/cen_casca_m.png` e `_n_m`). Material `shaders/organico.gdshader`:
+uma chamada por malha, com a matéria escolhida por `COLOR.a` (casca, madeira, metal pintado, tinta).
+
+| Arquivo | O que monta | Chamado de |
+|---|---|---|
+| `organico.gd` | `Malha` (tubo, torno, esfera deformada, caixa), osso, costela, crânio, chifre, `mat_organico`, `mat_cristal` | — |
+| `ninho_proc.gd` | o ninho do Carrasco: leito, galhos, ossos, crânios em estacas, crânio de fera, cepo com machado. **O anel colide** (`colisao_anel`: círculos no trecho de parede) e tem vãos pisados nas entradas: ponte, Trilha, berço, baú do chefe, saco e os pontos de entrada dos inimigos do chefe (`entradas`); `no_anel(rel)` é o filtro de grama | `montar_ninho` |
+| `acampamento.gd` | o Pouso: fogueira (chama, brasas, poça de luz contida), sacos de dormir, caixotes, barris, rolo de corda, placa das rotas; `cesto(pc)` = cesto de vime da subida (argola em y = 2,25) | `montar_pouso` |
+| `composicao.gd` | `enriquecer` (pré-passo no espalho: pedregulhos, montes da guilda, entulho, colônias, pendentes) e `montar` (cristais com halo e luz fria, estalagmites) | `preparar_filtros` / `montar_composicao` |
+| `mata_proc.gd` | Mata e Trilha: troncos caídos, tocos, raízes, restos de um aventureiro, carga espalhada, postes tombados, rachas acesas | `Composicao.montar` |
+| `interativos.gd` | **urnas** (Ruína 4, Ninho 2; quebram com `golpe_em` força ≥ 2, soltam 6 a 14 de ouro) e **estalactites** na luta `poca_ondas` (a cada 4,5 a 7,5 s perto de um herói: aviso de 1,3 s com sombra e anel magenta, `perigo_ambiente` no impacto) | `montar_composicao`; passo em `_poca_passo`; golpe em `golpe_em` |
+
+- Água da Poça (`montar_agua`): a profundidade real do terreno vai numa textura R8 (`_tex_profundidade`) para o
+  `fx_agua` (margem, espuma, raso) e o `gelo_poca` (mesma margem); `queda` e `cortina` dão a correnteza e o reflexo
+  da cascata.
+- `preparar_filtros` registra `_ocupado_frente_ninho` (anel do ninho + grade de 2 m com o acampamento e a
+  composição) em `filtros_chao`: a grama não nasce sobre essas peças.
+- O pré-passo copia `ter.espalho` antes de acrescentar (o cache pode seguir vivo entre corridas).
 
 ## Desempenho (iPhone)
 
