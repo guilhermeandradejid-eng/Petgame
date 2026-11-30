@@ -121,17 +121,20 @@ static func montar(fase, ter, pc: bool) -> Dictionary:
 			var tipo: String = (["aventureiro", "tronco", "toco", "toco", "tronco"] if an == "mata" else ["carga", "tronco", "toco"])[i]
 			match tipo:
 				"tronco":
-					var a := rr.randf() * TAU
-					var tg := Vector2(cos(a), sin(a))
-					# deitado de lado à trilha (não atravessa o caminho)
-					var L := rr.randf_range(2.8, 3.6)
-					var rad := rr.randf_range(0.3, 0.37)
-					for tent in 8:
-						var e0: Vector2 = p - tg * L * 0.5
-						var e1: Vector2 = p + tg * L * 0.5
-						if ter.dist_trilha(e0) > 1.6 and ter.dist_trilha(e1) > 1.6 and ter.d_andavel(e0) < 0.6 and ter.d_andavel(e1) < 0.6:
-							break
-						tg = tg.rotated(0.4)
+					# deitado PARALELO à trilha (o eixo é perpendicular ao gradiente da distância até a trilha) e curto:
+					# dá para contornar e não fecha a passagem entre a trilha e o miolo da área (o piloto e a IA andam
+					# em linha reta). Se não couber, fica um toco no lugar.
+					var gx: float = ter.dist_trilha(p + Vector2(0.3, 0)) - ter.dist_trilha(p - Vector2(0.3, 0))
+					var gz: float = ter.dist_trilha(p + Vector2(0, 0.3)) - ter.dist_trilha(p - Vector2(0, 0.3))
+					var tg := Vector2(-gz, gx).normalized() if Vector2(gx, gz).length() > 0.01 else Vector2.RIGHT
+					var L := rr.randf_range(1.9, 2.4)
+					var rad := rr.randf_range(0.28, 0.34)
+					var e0: Vector2 = p - tg * L * 0.5
+					var e1: Vector2 = p + tg * L * 0.5
+					if not (ter.dist_trilha(e0) > 1.8 and ter.dist_trilha(e1) > 1.8 and ter.d_andavel(e0) < 0.6 and ter.d_andavel(e1) < 0.6):
+						_toco(m, ter, p, rr)
+						obs["toco_%s_%d" % [an, i]] = [p, 0.45]
+						continue
 					_tronco(m, ter, p, tg, L, rad, rr)
 					for j in 4:
 						var q: Vector2 = p + tg * L * (float(j) / 3.0 - 0.5)
