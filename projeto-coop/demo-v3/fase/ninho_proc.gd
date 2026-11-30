@@ -6,6 +6,7 @@ extends RefCounted
 # norte (os troféus do Carrasco), um crânio de fera com chifres e o cepo com o machado cravado e manchas escuras.
 # O miolo (2,3 m) fica livre para a luta. Tudo numa malha só, material 'organico' (1 chamada).
 const O = preload("res://fase/organico.gd")
+const D = preload("res://fase/dados.gd")
 
 const R_IN := 2.5          # borda de dentro do anel (m)
 const R_PICO := 3.2        # onde o anel é mais alto
@@ -22,14 +23,33 @@ static func _norte(th: float) -> float:
 static func pico(th: float) -> float:
 	return R_PICO + _wob(th)
 
-# as duas entradas pisadas do ninho: a da ponte (oeste) e a da Trilha do Desabamento (sul-sudoeste). 0 = no vão.
-const ENTRADAS := [Vector2(32.5, -45.5), Vector2(37.0, -35.0)]
+# as entradas pisadas do ninho (o anel colide; ali não): as duas de chegada — a da ponte (oeste) e a da Trilha do
+# Desabamento (sul-sudoeste) — e as do que o jogo precisa alcançar do lado de fora: o berço do Badalo (nordeste),
+# o baú do chefe (noroeste, junto da ponte), o saco de ouro (leste) e os pontos de entrada dos inimigos do chefe.
+# Pontos vizinhos se juntam num vão só. 0 = no vão, 1 = anel inteiro.
+const VAO_ABERTO := 0.14       # rad: chão pisado e livre
+const VAO_PAREDE := 0.34       # rad: daqui para fora o anel tem altura cheia e colide
 static var _ang_entradas := []
+static func entradas(c: Vector2) -> Array:
+	var pts := [D.CAMINHOS[3]["pts"][-1], D.CAMINHOS[4]["pts"][0], D.PESADO["p"]]
+	for b in D.BAUS:
+		if b["area"] == "ninho": pts.append(b["p"])
+	for s in D.SACOS:
+		if s["area"] == "ninho": pts.append(s["p"])
+	for e in D.ENCONTROS:
+		if e["id"] == "ninho_carrasco":
+			pts.append_array(e["spawns"])
+	var r := []
+	for p in pts:
+		if ((p as Vector2) - c).length() < 9.0:
+			r.append(atan2((p as Vector2).y - c.y, (p as Vector2).x - c.x))
+	return r
+
 static func vao(th: float) -> float:
 	var g := 1.0
 	for a in _ang_entradas:
 		var da := absf(wrapf(th - float(a), -PI, PI))
-		g *= smoothstep(0.16, 0.42, da)
+		g *= smoothstep(VAO_ABERTO, VAO_PAREDE, da)
 	return g
 
 # altura do anel em (rho, ângulo th): pico no meio do anel, mais alto e largo ao norte (z-), baixo nas entradas
@@ -60,9 +80,7 @@ static func no_anel(rel: Vector2) -> bool:
 static func construir(pai: Node3D, ter, c: Vector2, pc: bool, semente := 41) -> Dictionary:
 	var t0 := Time.get_ticks_usec()
 	var rr := RandomNumberGenerator.new(); rr.seed = semente
-	_ang_entradas = []
-	for e in ENTRADAS:
-		_ang_entradas.append(atan2((e as Vector2).y - c.y, (e as Vector2).x - c.x))
+	_ang_entradas = entradas(c)
 	var hc: float = ter.h(c)
 	var chao := func(x: float, z: float) -> float: return ter.h(Vector2(x, z))
 	var m := O.Malha.new()
@@ -182,9 +200,9 @@ static func construir(pai: Node3D, ter, c: Vector2, pc: bool, semente := 41) -> 
 			var base := Vector3(q.x, ter.h(q) - 0.02, q.y)
 			var dv := Vector3(-dirr.x, 0, -dirr.y).rotated(Vector3.UP, rr.randf_range(-0.15, 0.15))
 			O.costela(m, base, dv, rr.randf_range(0.35, 0.5) * (1.0 - absf(float(i) - nn * 0.5) / nn * 0.6), rr.randf_range(0.16, 0.24), 0.016, osso)
-	# ---- 5) crânios: 3 em estacas na borda norte, 3 caídos meio enterrados
+	# ---- 5) crânios: 3 em estacas na borda norte (no trecho de parede, longe dos vãos), 3 caídos meio enterrados
 	for k in 3:
-		var th := -PI * 0.5 + (float(k) - 1.0) * 0.62 + rr.randf_range(-0.12, 0.12)
+		var th := deg_to_rad(-110.0 + 15.0 * float(k)) + rr.randf_range(-0.05, 0.05)
 		var dirr := Vector2(cos(th), sin(th))
 		var q := c + dirr * (borda_dentro(th) + rr.randf_range(0.0, 0.2))
 		var y0: float = ter.h(q)
@@ -201,8 +219,8 @@ static func construir(pai: Node3D, ter, c: Vector2, pc: bool, semente := 41) -> 
 		var dirr := Vector2(cos(th), sin(th))
 		var q := c + dirr * (borda_dentro(th) + rr.randf_range(-0.3, 0.3))
 		O.cranio(m, Vector3(q.x, ter.h(q) + 0.07, q.y), rr.randf_range(0.11, 0.14), rr.randf() * TAU, osso_sujo if k == 0 else osso, rr.randf_range(0.2, 0.6), 8, 10)
-	# crânio de fera com chifres, tombado na borda noroeste (o troféu grande)
-	var thf := -PI * 0.5 - 0.95
+	# crânio de fera com chifres, tombado no anel a sudoeste: o troféu que recebe quem chega pela ponte
+	var thf := deg_to_rad(160.0)
 	var dirf := Vector2(cos(thf), sin(thf))
 	var qf := c + dirf * (pico(thf) - 0.15)
 	var cf := Vector3(qf.x, ter.h(qf) + 0.22, qf.y)
@@ -213,7 +231,7 @@ static func construir(pai: Node3D, ter, c: Vector2, pc: bool, semente := 41) -> 
 		var hb := cf + bf * Vector3(0.22 * s, 0.17, -0.12)
 		O.chifre(m, hb, (bf * Vector3(s, 0.1, -0.45)).normalized(), 1.05, 0.085, Color(0.26, 0.22, 0.17, O.TINTA), (bf * Vector3(0, 0.8, -0.3)).normalized())
 	# ---- 6) o cepo do Carrasco: tora com casca, topo cortado com anéis e manchas, o machado cravado
-	var qc := c + Vector2(-1.25, -1.35)
+	var qc := c + Vector2.from_angle(deg_to_rad(-95.0)) * 1.65
 	var yc: float = ter.h(qc)
 	var m_cepo := O.Malha.new()
 	m_cepo.chao = chao
@@ -250,7 +268,25 @@ static func construir(pai: Node3D, ter, c: Vector2, pc: bool, semente := 41) -> 
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if pc else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pai.add_child(mi)
 	print("FASE v4 ninho: %d vértices, %d triângulos, %d ms" % [m.V.size() + m_cepo.V.size(), (m.I.size() + m_cepo.I.size()) / 3, (Time.get_ticks_usec() - t0) / 1000])
-	return {"obstaculos": {"ninho_cepo": [qc, 0.6], "ninho_fera": [qf, 0.45]}, "cepo": qc}
+	var obs := {"ninho_cepo": [qc, 0.6]}
+	obs.merge(colisao_anel(c))
+	return {"obstaculos": obs, "cepo": qc}
+
+# colisão do anel: círculos que se sobrepõem ao longo do trecho de parede (o herói encosta nos primeiros galhos e
+# não afunda no anel); nos vãos, nada. O herói (raio 0,35) para 0,1 m antes da borda de dentro: a arena não encolhe.
+static func colisao_anel(c: Vector2) -> Dictionary:
+	var obs := {}
+	var th := -PI
+	var i := 0
+	while th < PI:
+		var larg := _largura(th)
+		var rc := 0.42 + 0.15 * larg
+		var rho := borda_dentro(th) + 0.25 + rc
+		if vao(th) > 0.999:
+			obs["ninho_anel_%d" % i] = [c + Vector2.from_angle(th) * rho, rc]
+			i += 1
+		th += 0.6 / rho
+	return obs
 
 # mancha escura chapada (piche seco/sangue velho): disco de borda irregular, plano
 static func _mancha(m, c: Vector3, r: float, rr: RandomNumberGenerator, no_chao := false) -> void:

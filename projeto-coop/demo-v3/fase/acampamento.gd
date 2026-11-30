@@ -2,9 +2,8 @@ extends RefCounted
 # v4: o POUSO ganha vida (a primeira tela do jogo): o acampamento da guilda ao pé da corda — fogueira com pedras,
 # lenha e brasas (luz quente pintada), sacos de dormir, caixotes e barris de mantimento, rolo de corda, a placa da
 # guilda com as setas para a Mata e a Trilha — e o CESTO DE VIME da subida (no lugar da gaiola de arame).
-# Tudo numa malha 'organico' (1 chamada), mais a chama (1) e as brasas (1). As pedras da fogueira entram no
-# espalho das rochas (sem chamada nova). Nada no caminho da descida (os heróis pousam em ponto_inicio) nem no raio
-# do guincho de mão.
+# Tudo numa malha 'organico' (1 chamada, pedras da fogueira incluídas), mais a chama (1) e as brasas (1). Nada no
+# caminho da descida (os heróis pousam em ponto_inicio) nem no raio do guincho de mão.
 const O = preload("res://fase/organico.gd")
 const D = preload("res://fase/dados.gd")
 
@@ -19,18 +18,7 @@ const SACOS_DORMIR := [[Vector2(-3.9, 3.4), 0.5], [Vector2(-1.2, 3.7), -0.35]]
 static func ocupado() -> Array:
 	return [[FOGO, 1.3], [CAIXOTES, 1.5], [PLACA, 0.5], [ROLO, 0.6], [SACOS_DORMIR[0][0], 1.0], [SACOS_DORMIR[1][0], 1.0]]
 
-# as pedras da fogueira entram no espalho (categoria rocha1, mesma MultiMesh das rochas)
-static func pedras_fogueira(ter, E: Dictionary) -> void:
-	var cat := "rocha1"
-	if not E.has(cat):
-		E[cat] = []
-	var ai := D.ORDEM_AREAS.find("pouso")
-	for k in 8:
-		var a := TAU * float(k) / 8.0 + 0.3
-		var q := FOGO + Vector2(cos(a), sin(a)) * 0.62
-		E[cat].append([q.x, float(ter.h(q)) - 0.06, q.y, a * 1.7, 0.2 + 0.05 * sin(float(k) * 2.3), ai, 0.0])
-
-# monta o acampamento; devolve {"obstaculos": {...}, "luz": Vector3 (fogueira), "chama": ShaderMaterial}
+# monta o acampamento; devolve {"obstaculos": {...}, "luz": Vector3 (poça pintada), "halo": Vector3, "chama": ShaderMaterial}
 static func construir(pai: Node3D, ter, pc: bool) -> Dictionary:
 	var rr := RandomNumberGenerator.new(); rr.seed = 1701
 	var m := O.Malha.new()
@@ -50,22 +38,55 @@ static func construir(pai: Node3D, ter, pc: bool) -> Dictionary:
 		var dentro := Vector3(FOGO.x, yf, FOGO.y) + d * 0.06 + Vector3(0, 0.22, 0)
 		var lenha := Color(0.16, 0.1, 0.055, O.CASCA)
 		m.tubo(PackedVector3Array([fora, fora.lerp(dentro, 0.5) + Vector3(0, 0.02, 0), dentro]), PackedFloat32Array([0.055, 0.05, 0.04]), 6, lenha, Color(0.02, 0.015, 0.012, O.TINTA), true, true, 0.1, float(k))
-	# ---- sacos de dormir: rolo achatado com a ponta enrolada
-	var panos := [Color(0.15, 0.1, 0.065, O.TINTA), Color(0.075, 0.085, 0.1, O.TINTA)]
+	# ---- pedras da fogueira: anel de pedras escuras, chatas e encaroçadas, com fuligem do lado do fogo
+	for k in 9:
+		var a := TAU * float(k) / 9.0 + rr.randf_range(-0.12, 0.12)
+		var q := FOGO + Vector2(cos(a), sin(a)) * rr.randf_range(0.58, 0.66)
+		var cp := Vector3(q.x, float(y_de.call(q)) + 0.03, q.y)
+		var fuligem := Vector3(-cos(a), 0, -sin(a))
+		var ton := rr.randf_range(0.8, 1.15)
+		var pedra := func(d: Vector3) -> Array:
+			var f := 1.0 + 0.12 * sin(d.x * 7.0 + float(k)) * sin(d.z * 6.0 + float(k) * 2.0) - 0.15 * maxf(-d.y, 0.0)
+			var c := Color(0.075 * ton, 0.072 * ton, 0.07 * ton, O.TINTA).lerp(Color(0.025, 0.02, 0.018, O.TINTA), smoothstep(0.2, 0.8, d.dot(fuligem)) * 0.8)
+			return [f, c]
+		m.esfera(cp, Vector3(0.16, 0.1, 0.12) * rr.randf_range(0.85, 1.15), 5, 8, Color(0.07, 0.07, 0.07, O.TINTA), pedra)
+	# ---- sacos de dormir: um aberto (colchonete, cobertor dobrado com o forro à mostra e o travesseiro) e um
+	# enrolado e amarrado, com a mochila de cabeceira
+	var cobertor := [Color(0.2, 0.085, 0.06, O.TINTA), Color(0.07, 0.085, 0.11, O.TINTA)]
+	var forro := Color(0.3, 0.26, 0.19, O.TINTA)
 	for i in SACOS_DORMIR.size():
 		var q: Vector2 = SACOS_DORMIR[i][0]
 		var yaw: float = SACOS_DORMIR[i][1]
 		var y0: float = y_de.call(q)
-		var cor: Color = panos[i % 2]
+		var cor: Color = cobertor[i % 2]
 		m.xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(q.x, y0, q.y))
-		# caixa de cantos redondos (superelipse), não um casco de barco
-		var quadrado := func(d: Vector3) -> Array:
-			return [1.0 / pow(pow(absf(d.x), 3.0) + pow(absf(d.y), 3.0) + pow(absf(d.z), 3.0), 1.0 / 3.0), cor]
-		m.esfera(Vector3(-0.08, 0.06, 0), Vector3(0.56, 0.08, 0.24), 6, 12, cor, quadrado)
-		var e0 := Vector3(0.5, 0.11, -0.27)
-		var e1 := Vector3(0.5, 0.11, 0.27)
-		m.tubo(PackedVector3Array([e0, e0.lerp(e1, 0.5), e1]), PackedFloat32Array([0.1, 0.11, 0.1]), 8, cor * Color(1.15, 1.15, 1.15, 1.0), null, false, true)
-		m.tubo(PackedVector3Array([e0 + Vector3(0.02, 0, -0.02), e1 + Vector3(0.02, 0, 0.02)]), PackedFloat32Array([0.115, 0.115]), 8, Color(0.2, 0.16, 0.1, O.TINTA), null, false, false)
+		if i == 0:
+			# colchonete (couro escuro) por baixo, rente ao chão
+			m.caixa(Vector3(0, 0.02, 0), Basis.from_scale(Vector3(0.52, 0.02, 0.23)), Color(0.09, 0.065, 0.045, O.TINTA), 0.8, 0.15)
+			# o cobertor cobre os pés e dois terços do corpo; a ponta de cima dobrada mostra o forro claro
+			m.caixa(Vector3(-0.12, 0.055, 0), Basis.from_scale(Vector3(0.38, 0.022, 0.24)), cor, 1.0, 0.25)
+			m.tubo(PackedVector3Array([Vector3(0.26, 0.06, -0.24), Vector3(0.27, 0.065, 0.0), Vector3(0.26, 0.06, 0.24)]), PackedFloat32Array([0.035, 0.04, 0.035]), 6, forro, null, false, true)
+			m.caixa(Vector3(0.31, 0.04, 0), Basis.from_scale(Vector3(0.05, 0.012, 0.23)), forro, 1.0, 0.2)
+			# travesseiro (saco de pano estufado) na cabeceira
+			var trav := func(d: Vector3) -> Array:
+				return [1.0 / pow(pow(absf(d.x), 3.0) + pow(absf(d.y), 3.0) + pow(absf(d.z), 3.0), 1.0 / 3.0), Color(0.24, 0.22, 0.18, O.TINTA)]
+			m.esfera(Vector3(0.44, 0.07, 0), Vector3(0.09, 0.055, 0.17), 5, 10, Color(0.24, 0.22, 0.18, O.TINTA), trav)
+		else:
+			# enrolado: rolo com a espiral nas pontas e duas tiras de couro; a mochila encostada
+			var e0 := Vector3(0, 0.12, -0.3)
+			var e1 := Vector3(0, 0.12, 0.3)
+			m.tubo(PackedVector3Array([e0, e0.lerp(e1, 0.5), e1]), PackedFloat32Array([0.12, 0.125, 0.12]), 10, cor, null, false, true)
+			m.tubo(PackedVector3Array([e1, e1 - Vector3(0, 0, 0.001)]), PackedFloat32Array([0.12, 0.12]), 10, cor, null, false, true)
+			for z in [-0.16, 0.16]:
+				var pts := PackedVector3Array()
+				var rs := PackedFloat32Array()
+				for k in 11:
+					var a := TAU * float(k) / 10.0
+					pts.append(Vector3(cos(a) * 0.13, 0.12 + sin(a) * 0.13, z))
+					rs.append(0.014)
+				m.tubo(pts, rs, 4, Color(0.18, 0.11, 0.06, O.TINTA), null, false, false)
+			m.esfera(Vector3(0.3, 0.17, 0.05), Vector3(0.15, 0.17, 0.12), 6, 10, Color(0.17, 0.12, 0.075, O.TINTA))
+			m.esfera(Vector3(0.3, 0.34, 0.05), Vector3(0.12, 0.05, 0.1), 4, 8, Color(0.2, 0.14, 0.085, O.TINTA))
 		m.xf = Transform3D.IDENTITY
 	# ---- caixotes e barris de mantimento
 	var yc: float = y_de.call(CAIXOTES)
@@ -123,10 +144,12 @@ static func construir(pai: Node3D, ter, pc: bool) -> Dictionary:
 	ch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ch.name = "chama"
 	pai.add_child(ch)
-	var luz := Vector3(FOGO.x, yf + 0.5, FOGO.y)
+	# a poça de luz pintada fica contida: o ponto da luz sobe 1,45 m (a poça do chão encolhe para ~1,3 m de raio e
+	# só o degrau fraco); o halo fica sobre as chamas
+	var luz := Vector3(FOGO.x, yf + 1.45, FOGO.y)
 	var obs := {"fogueira": [FOGO, 0.65], "caixotes": [CAIXOTES, 0.65], "barril_a": [CAIXOTES + Vector2(0.62, 0.5), 0.28],
 		"barril_b": [CAIXOTES + Vector2(-0.85, -0.35), 0.28], "placa_guilda": [PLACA, 0.22]}
-	return {"obstaculos": obs, "luz": luz, "chama": cm}
+	return {"obstaculos": obs, "luz": luz, "halo": Vector3(FOGO.x, yf + 0.42, FOGO.y), "chama": cm}
 
 # ------------------------------------------------------------------ peças
 static func _disco(m, c: Vector3, r: float, cor: Color, rr: RandomNumberGenerator) -> void:
