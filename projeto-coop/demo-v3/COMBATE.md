@@ -205,9 +205,9 @@ um golpe novo reaproveita animação sem quebrar as chaves antigas (`ataque`/`at
 | Guarda | **Varrida -> Pancada** | a varrida (arco) encadeia na pancada com carga curta de 18 q (50%, Ruína em diante); a varrida também sai contra um herói só | depois da varrida, sair da frente |
 | Cultista | **Rajada** (`rajada`) | 3 piches em cerco: no alvo e a 1,3 m de cada lado (corta a fuga lateral) | correr para a frente ou para trás, não para o lado |
 | Brotado | **Chuva de esporos** (`chuva`) | de 2 a 5 m: 4 bolas em arco caem a até 2,2 m do alvo; cada uma vira uma nuvem pequena (R 0,85, 150 q, 0,5/s; o 1º dano sai 20 q depois) | as marcas verdes ficam no chão durante o voo |
-| Carrasco | **Decapitação dupla** (`decap2`, fase 2) | depois da decapitação vem outra, com nova mira e mais alcance (2,8 m) | a segunda faixa aparece com carga de 28 q |
+| Carrasco | **Decapitação dupla** (`decap2`, fase 2) | depois da decapitação vem outra (2 de dano), com nova mira e mais alcance (2,8 m) | a segunda faixa aparece com carga de 28 q |
 | Carrasco | **Onda de choque** (salto, fase 2) | o pouso solta um anel que cresce de 1,2 a 4,5 m (0,09 m/q, 1 de dano) | atravessar o anel com a esquiva (i-frames); quem tomou o salto não toma a onda |
-| Carrasco | **Giro -> Salto** (fase 2) | se o alvo fugir para 2,6-6 m depois do giro, o salto sai com carga de 26 q (80%) | não fugir em linha reta logo depois do giro |
+| Carrasco | **Giro -> Salto** (fase 2) | se o alvo fugir para 2,6-6 m depois do giro, o salto sai com carga de 26 q (40%) | não fugir em linha reta logo depois do giro |
 
 - **Investida e salto andam a cada quadro com `limitar()`** (`investida_inimigo`, `pulo_inimigo`): deslizam na beira e
   param na parede ou na coluna; nunca jogam o inimigo no abismo. O arco vertical do salto fica em `surge_y`. A marca do

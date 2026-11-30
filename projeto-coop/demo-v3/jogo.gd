@@ -91,12 +91,12 @@ const GOLPES := {
 			"seq": "decap2", "seq_p": 1.0, "seq_tele": 28, "seq_fase": 2, "seq_dist": [0.0, 3.6]},
 		# o giro encadeia no salto se o alvo fugir para mais de 2,6 m (fase 2)
 		"ataque2": {"tele": "telegrafa2", "dano": 2.0, "forma": "giro", "raio": 1.6, "cd": [200, 280], "kb": 0.9,
-			"seq": "ataque3", "seq_p": 0.8, "seq_tele": 26, "seq_fase": 2, "seq_dist": [2.6, 6.0]},
+			"seq": "ataque3", "seq_p": 0.4, "seq_tele": 26, "seq_fase": 2, "seq_dist": [2.6, 6.0]},
 		# o salto solta a ONDA DE CHOQUE da ficha: anel que cresce até 4,5 m (atravessa-se com a esquiva)
 		"ataque3": {"tele": "telegrafa3", "dano": 3.0, "forma": "salto", "raio": 2.2, "alc": 1.6, "cd": [260, 360], "kb": 1.3,
 			"salto_min": 1.0, "salto_max": 3.2, "onda": {"r0": 1.2, "v": 0.09, "rmax": 4.5, "dano": 1.0}},
 		# fase 2: a decapitação vem em dupla, com nova mira e mais alcance (o 1º golpe empurra o alvo)
-		"decap2": {"clip": "ataque", "tele": "telegrafa", "dano": 3.0, "forma": "linha", "alc": 2.8, "larg": 0.6, "cd": [1, 1], "kb": 1.1}},
+		"decap2": {"clip": "ataque", "tele": "telegrafa", "dano": 2.0, "forma": "linha", "alc": 2.8, "larg": 0.6, "cd": [1, 1], "kb": 1.1}},
 }
 # formas "à distância" para o diretor de ataques (as outras contam como corpo a corpo)
 const VEZ_DIST := ["piche", "teia", "chuva", "nuvem", "puxa"]
@@ -1398,7 +1398,7 @@ func cerebro(c, d: Dictionary) -> void:
 						iniciar_golpe(c, "ataque", alvo)
 				return
 			# bote: de 2 a 3,6 m, corre em linha até o alvo
-			if L >= 2.0 and L <= 3.6 and sorte(d) < 0.5 and pode(c, "bote"):
+			if L >= 2.0 and L <= 3.6 and sorte(d) < 0.4 and pode(c, "bote"):
 				ficar(c, alvo); iniciar_golpe(c, "bote", alvo); return
 			# bando: no máximo 2 atacando o mesmo herói (e o diretor); os outros rondam num anel de 1,9 m
 			var atacando := 0
