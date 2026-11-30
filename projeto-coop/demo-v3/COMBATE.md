@@ -42,6 +42,95 @@ Arquivos: `combate.gd` (estende `jogo.gd`; é a cena `cena=jogo`, a padrão), `a
 - Os golpes corpo a corpo acertam **todos no arco da frente** (o primeiro leva o golpe inteiro, os outros o nível leve).
 - A habilidade também **carrega batendo**: cada acerto de básico tira 0,1 s das 3 recargas.
 
+## v4: variações de ataque
+
+Resposta ao teste ("gameplay repetitiva sem variações de ataques"): o Ataque deixa de ser só o combo fixo de 3.
+Segurar carrega um golpe próprio de cada classe, atacar saindo da esquiva vira investida (e contra-ataque depois
+de uma esquiva perfeita), uma pausa antes do 3º golpe troca o finalizador e o finalizador num alvo indefeso vira
+Execução. Tudo continua sendo golpe BÁSICO (sem técnica): carrega as habilidades batendo (0,1 s por acerto), e os
+de golpe 3 (finalizadores e carga) valem para as relíquias de finalizador (Agulha de Sincelo, Pavio de Lanterna,
+Juramento de Ferro). Código: `combate.gd`, seção "v4: VARIAÇÕES DE ATAQUE" (+ ganchos em `entrada_jogador`,
+`executar_buffer`, `atacar`, `acertar_h`, `motor`, `tiro_h`, `hud_dados`, `ia_heroi`), clipes em
+`anim_habilidades.gd` (`aplicar_cargas`), efeitos em `fx/fx.gd` (antes de `_fx_prumo`), anel do botão em `hud.gd`.
+
+| Ação | Toque | Teclado | Controle |
+|---|---|---|---|
+| Combo (igual a antes) | tocar **Ataque** | J | X / Quadrado |
+| **Carga** | **segurar** Ataque (o anel dourado em volta do botão enche) | segurar J | segurar X |
+| **Golpe de esquiva** | Ataque durante a esquiva ou logo depois | Espaço e J | A e X |
+| **Finalizador ritmado** | uma pausa curta antes do 3º toque | idem | idem |
+
+### Carga (segurar o Ataque) — quadros de 60 Hz
+
+- O toque sai na hora como o golpe do combo. Segurando **12 q** (0,2 s; **16 q no toque**, onde o polegar descansa
+  no botão entre toques) entra na CARGA, mas só depois do ativo do golpe em curso (o golpe nunca é cortado).
+- Carregando: anda a **35%** da corrida e mira pelo direcional (ou pela mira assistida). O botão Ataque ganha um anel
+  dourado e o chão em volta dos pés um relógio de 16 traços que enchem no sentido do relógio da tela; motes convergem
+  para a arma. Cheia em **40 q** (0,67 s): anel e motes na cor do herói, tique, tranco no corpo, vibração.
+- Soltar antes de 30%: nada (volta ao normal). De 30% a cheia o golpe escala (k = 0 em 30%, 1 na cheia).
+  **Soltura perfeita**: soltar até **10 q** depois de encher (os traços e o anel ficam brancos e o botão diz
+  "SOLTE!") = crítico **x1,5**, "PERFEITA!", câmera lenta curta.
+- Segurando 3 s solta sozinho. Esquiva e habilidades cancelam sem golpe; levar 1+ de dano de uma vez (sem
+  armadura) quebra a carga ("carga perdida"); a pausa desfaz a carga (não dispara sozinha na volta).
+
+| Classe | Golpe carregado | O que faz | Impacto (parcial / cheia) |
+|---|---|---|---|
+| Cavaleiro | **Corte Giratório** | gira 360° em 14 q (o yaw do corpo; a lâmina real decide quem é atingido e quando); alcance 1,9 a 2,4 m, dano 2 a 4, empurra para fora; o 1º acerto trava 4-6 q e os seguintes 2 q (o giro não para) | médio 4 q / pesado 6 q |
+| Arqueira | **Leque d'Água** | 3 flechas d'água a ±16° (5 na perfeita, só no PC), uma por alvo, 1 a 2 de dano cada; molham | médio 3 / médio 4 |
+| Maga | **Globo de Faíscas** | projétil lento (4,5 m/s) até o alvo da mira (sem alvo: 5 m); no caminho dá choque (0,35-0,5) no inimigo mais perto (2,2 m) a cada 10 q; estoura no alvo, numa parede ou num elite: 2 a 3,5 em 1,6 m (2 m na perfeita) com Estalo (Corrente nos molhados) | médio 5 / pesado 8 + câm. lenta |
+| Clérigo | **Onda Sísmica** | a maça crava e 3 fissuras correm em linha (1,2 / 2,1 / 3,0 m, uma a cada 6 q; 4 na perfeita); 2+k de dano na 1ª e 1,5+k nas outras, cada inimigo leva só uma; cheia deixa Sal (0,8 m, 4 s) em cada fissura | médio 5 / pesado 7 |
+
+Clipes compostos: `carga` e `carga_anda` (enrola e SEGURA; andando, a cena troca para as pernas em laço sem perder o
+tempo do clipe), `solta_giro`, `solta_leque`, `solta_globo`, `solta_onda` e `estocada`. A carga emite
+`habilidade_usada(heroi, "carga")`: na expedição ela também quebra a parede rachada do segredo.
+
+### Golpe de esquiva, contra-ataque e execução
+
+- **Golpe de esquiva**: atacar durante a esquiva (o buffer agora segura o ataque e as habilidades até a esquiva
+  acabar) ou até **12 q** depois. Cavaleiro e Clérigo avançam até 2 m colando no alvo com o 1º golpe a 1,25x;
+  Arqueira: tiro rápido (1,5x); Maga: faísca que salta para um 2º alvo. Dano 2, médio; o combo segue no golpe 2.
+- **Contra-ataque**: depois de uma esquiva perfeita (até 45 q), o golpe de esquiva dá **x2**, crítico, pesado,
+  "CONTRA!", 12 q de câmera lenta e um anel frio na arrancada.
+- **Execução**: o finalizador (3º golpe, 4º com Fio 3, finalizador ritmado, golpe carregado) num alvo **indefeso**
+  (atordoado, congelado, preso ou derrubado) dá **x1,75** (x1,3 em elite), vira pesado (quebra a hiper-armadura e
+  estilhaça congelado), "EXECUÇÃO!" e 10 q de câmera lenta. Quem apanhou indefeso fica "tonto" mais **20 q** depois
+  que o status passa: habilidade que atordoa (Pancada, Tiro Carregado, Arco Voltaico, Esmagamento) + combo de 3
+  chega a tempo.
+- Os críticos não somam: com o **Olho de Carrasco** (x2) vale o maior dos dois (para a execução, o contra-ataque e
+  a soltura perfeita).
+
+### Finalizador ritmado
+
+Uma pausa de **14+ q** (além do mais cedo em que o 3º golpe poderia sair) troca o finalizador; tocando no ritmo
+normal o combo é o de sempre.
+
+| Classe | Finalizador | O que faz | Impacto |
+|---|---|---|---|
+| Cavaleiro | **Estocada** | recolhe a espada e enfia reto com o corpo junto: atravessa todos numa linha de 2,8 m, 3 de dano | pesado, 6 q |
+| Arqueira | **Tiro Duplo** | duas flechas seguidas no alvo (a 2ª d'água, 7 q depois), 1,5 cada | médio, 4 q |
+| Maga | **Leque Voltaico** | 3 raios juntos para 3 alvos no cone de 8 m, 1,5 cada, com Estalo | médio, 5 q |
+| Clérigo | **Badalada** | a maça bate como um sino: anel de 1,8 m em volta, 2,5 de dano, empurra para fora | pesado, 7 q |
+
+### Dicas, IA e testes
+
+- Dicas de primeira vez (faixa do HUD): "Segure o Ataque" depois de 2 combos sem carregar, "Ataque logo depois da
+  esquiva" depois de 3 esquivas, "Pause antes do 3º golpe" depois de 6 combos (essas esperam 8 s entre si) e o nome
+  de cada golpe novo na 1ª vez (Corte Giratório, Contra-ataque, Execução, Estocada...).
+- Aliados de IA carregam de vez em quando (35% das vezes em que atacariam, 5 a 8 s entre cargas): Cavaleiro com 2+
+  inimigos a 2,3 m ou o alvo a 1,6 m, Clérigo com o alvo a 3,2 m, Arqueira a 3-10 m, Maga a 2,5-7 m; soltam depois
+  de 28-50 q (log `IA carga <classe>`; na Arena com `auto=1` foram ~10 cargas em 40 s).
+- Roteiro de teste: `atk_segura` / `atk_solta` (aperta e segura / solta o Ataque), `carga=N` (segura N quadros),
+  `esq_perfeita` (simula um golpe dentro da janela da esquiva perfeita) e `fx_est` (uso e pico dos pools). Log:
+  `JOGADOR carga inicia|cheia|solta nivel=parcial|cheia|perfeita`, `golpe giro|leque|globo|onda`, `giro acerta`,
+  `fissura N`, `golpe de esquiva [CONTRA]`, `CONTRA!|EXECUÇÃO! em X`, `finalizador ritmado`, `DICA id`.
+- Efeitos (`fx/fx.gd`): `_fx_carga` (relógio no chão, anel, motes na arma), `_fx_giro` (meia-lua de aço que segue a
+  lâmina e um fio no alcance), `_fx_leque` (borrifo d'água em leque na soltura), `_fx_globo` (esfera crepitante e
+  explosão), `_fx_fissura` (racha em brasa, espinhos de rocha, pedras), `_fx_arranque` (riscos de velocidade do golpe
+  de esquiva), `_fx_estocada` (lança de luz na linha) e `_fx_badalada` (ondas douradas no chão e no ar). Custo: só
+  partículas e fitas dos pools e luzes pintadas (pico medido nos testes: ~75 partículas sólidas e ~80 aditivas, de
+  2048/1024); marcas de chão transitórias (1 chamada cada, ~1 s): até 3-4 rachas da Onda Sísmica, 1 choque no estouro
+  do Globo e na Badalada; o Leque soma 2-4 flechas (malhas) por ~1 s. Nenhum material ou malha criado por quadro.
+
 ## Habilidades (dano em "golpes": golpe leve = 1; vida de Afogado = 8)
 
 | Classe | Tecla | Habilidade | Recarga | O que faz | Impacto (nível, hit-stop, tremor, câm. lenta) |

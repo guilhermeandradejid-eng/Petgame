@@ -59,9 +59,36 @@ const IMPACTO := {
 	"arco_voltaico": [2, 10, 0.7, 0.06, 16, 0.6, 50], "cadeia": [1, 4, 0.28, 0.015, 0, 0.2, 30], "lampejo": [1, 5, 0.3, 0.02, 0, 0.5, 36],
 	"esmagamento": [2, 9, 0.62, 0.05, 10, 0.9, 60], "bencao": [2, 8, 0.55, 0.045, 12, 0.8, 30], "martelo": [2, 12, 0.8, 0.06, 16, 1.2, 70],
 	"estilhaco": [2, 8, 0.6, 0.05, 8, 0.6, 50], "corrente": [1, 5, 0.32, 0.02, 0, 0.2, 50],
+	# v4 variações de ataque: carga (parcial / cheia), golpe de esquiva, contra-ataque e finalizadores ritmados
+	"giro": [1, 4, 0.34, 0.015, 0, 0.8, 26], "giro_cheio": [2, 6, 0.5, 0.035, 0, 1.15, 40],
+	"leque": [1, 3, 0.16, 0.0, 0, 0.35, 18], "leque_cheio": [1, 4, 0.24, 0.012, 0, 0.5, 26],
+	"globo_choque": [0, 1, 0.04, 0.0, 0, 0.08, 8], "globo": [1, 5, 0.4, 0.025, 0, 0.6, 30], "globo_cheio": [2, 8, 0.6, 0.045, 10, 0.9, 44],
+	"onda": [1, 5, 0.38, 0.02, 0, 0.7, 28], "onda_cheia": [2, 7, 0.55, 0.04, 8, 1.0, 44],
+	"golpe_esquiva": [1, 4, 0.3, 0.015, 0, 0.6, 24], "contra": [2, 8, 0.6, 0.05, 12, 1.1, 40],
+	"estocada": [2, 6, 0.48, 0.03, 0, 1.0, 34], "badalada": [2, 7, 0.52, 0.035, 0, 0.9, 36],
+	"tiro_duplo": [1, 4, 0.22, 0.012, 0, 0.45, 22], "leque_voltaico": [1, 5, 0.3, 0.015, 0, 0.3, 30],
 }
 const COR_MATERIA := {"gelo": Color(0.6, 0.9, 1.0), "estalo": Color(0.55, 0.92, 1.0), "agua": Color(0.45, 0.65, 1.0), "brasa": Color(1.0, 0.55, 0.25),
 	"sal": Color(1.0, 0.96, 0.85), "esporo": Color(0.55, 1.0, 0.65), "fundo": Color(0.65, 0.4, 0.8), "neutra": Color(1.0, 0.95, 0.85)}
+# ---- v4 VARIAÇÕES DE ATAQUE (quadros de 60 Hz; COMBATE.md, "v4: variações de ataque")
+const CARGA_INI := 12           # segurando o Ataque 12 q (0,2 s) entra na carga (teclado / controle)
+const CARGA_INI_TOQUE := 16     # no toque o polegar descansa no botão entre toques: limiar maior
+const CARGA_Q := 40             # carga cheia (0,67 s)
+const CARGA_MIN := 0.3          # soltar antes de 30% não solta golpe (volta ao normal)
+const JANELA_PERF := 10         # soltar até 10 q depois de encher = soltura PERFEITA (crítico)
+const CARGA_MAX := 180          # segurando 3 s, solta sozinho
+const VEL_CARGA := 0.35         # carregando, anda a 35% da corrida
+const ESQ_GOLPE_Q := 12         # atacar durante a esquiva (o buffer segura) ou até 12 q depois = GOLPE DE ESQUIVA
+const CONTRA_Q := 45            # depois de uma esquiva perfeita, o golpe de esquiva vira CONTRA-ATAQUE (x2)
+const RITMO_Q := 14             # pausa de 14+ q antes do 3º golpe troca o finalizador (FINALIZADOR RITMADO)
+const TONTO_Q := 20             # quem apanhou indefeso continua "tonto" (vale a EXECUÇÃO) 20 q depois que passa
+const OSSO_ARMA := {"cavaleiro": ["espada", 0.62], "arqueira": ["arco", 0.0], "maga": ["cristal", 0.0], "clerigo": ["maca_cabeca", 0.06]}
+const NOME_CARGA := {"cavaleiro": "Corte Giratório", "arqueira": "Leque d'Água", "maga": "Globo de Faíscas", "clerigo": "Onda Sísmica"}
+const DICA_CARGA := {"cavaleiro": "gira 360° · cheia: mais longe e mais forte", "arqueira": "3 flechas d'água em leque (molham)",
+	"maga": "globo lento que dá choques e explode em Estalo", "clerigo": "3 fissuras em linha · cheia: Sal no chão"}
+const NOME_RITMO := {"cavaleiro": "Estocada", "arqueira": "Tiro Duplo", "maga": "Leque Voltaico", "clerigo": "Badalada"}
+const DICA_RITMO := {"cavaleiro": "atravessa a fila em 2,8 m", "arqueira": "duas flechas seguidas no alvo",
+	"maga": "3 raios em 3 alvos", "clerigo": "um anel de 1,8 m em volta"}
 
 var vel := {}               # herói -> Vector3 (m/s)
 var intencao := {}          # herói -> Vector3 (direção * 0..1)
@@ -90,6 +117,22 @@ var roteiro: Array = []     # testes: [[quadro real, ação]]
 var roteiro_i := 0
 var roteiro_dir := Vector2.ZERO
 var abates_hab := 0
+# v4 variações de ataque
+var carga_h := {}           # herói -> {s0, cheia, vida, ev, anda, ia_solta} (segurando o Ataque)
+var atk_desde := {}         # herói -> quadro (história) em que o Ataque desceu; sai quando solta
+var toque_atk := false      # o último Ataque veio do toque (limiar de carga maior)
+var roteiro_segura := false # testes: atk_segura / atk_solta
+var roteiro_carga_ate := -1 # testes: carga=N (segura N quadros reais)
+var esq_fim := {}           # herói -> quadro em que a última esquiva acabou (golpe de esquiva)
+var contra_ate := {}        # herói -> até quando o golpe de esquiva vira contra-ataque
+var ultimo_basico := {}     # herói -> {s0, combo_q, i} (finalizador ritmado)
+var orbes: Array = []       # Globos de Faíscas em voo
+var rotulo_tk := {}         # [herói, rótulo] -> token da ação que já mostrou CONTRA!/EXECUÇÃO! (1x por golpe)
+var dicas := {}             # dicas de primeira vez já mostradas
+var conta_dica := {}        # contadores das dicas (combos, esquivas)
+var dica_ate := -1          # dicas de descoberta não aparecem coladas umas nas outras
+var ia_carga_cd := {}       # aliado de IA -> quadro em que pode carregar de novo
+var indefeso_ate := {}      # inimigo -> até quando ainda está tonto (folga da Execução depois do atordoamento)
 
 # ------------------------------------------------------------------ montagem
 func montar(main) -> void:
@@ -194,6 +237,7 @@ func herois_passo() -> void:
 			if b != heroi() or auto:
 				ia_heroi(b)
 	for b in herois:
+		carga_passo(b)
 		if fora(b):
 			continue
 		if esquiva.has(b):
@@ -202,6 +246,7 @@ func herois_passo() -> void:
 			motor(b)
 		recargas_passo(b)
 	status_passo(dt)
+	orbes_passo()
 	if sf % 15 == 0:
 		metades_passo()
 	vapores = vapores.filter(func(v): return float(v["ate"]) > Quimica.tempo)
@@ -322,6 +367,8 @@ func motor(b) -> void:
 				fator = VEL_GOLPE if sf >= int(st["s0"]) + int(st.get("contato_q", 0)) - 2 else VEL_GOLPE * 1.25
 			"especial":
 				fator = 0.0 if sf < int(st.get("trava_ate", 0)) else 0.3
+			"carga":
+				fator = VEL_CARGA
 			"dano", "caido":
 				fator = 0.0
 	var vmax := VEL_CORRE if correndo.get(b, true) else VEL_ANDA
@@ -346,7 +393,10 @@ func motor(b) -> void:
 			yaw = lerp_angle(yaw, atan2(v.x, v.z), clampf(0.34 * ds, 0.0, 1.0))
 	else:
 		var ya = st.get("yaw_alvo")
-		if ya != null and sf < int(st["s0"]) + int(st.get("contato_q", 0)) + 1:
+		if tp == "carga":
+			# carregando: mira pelo direcional ou pela mira assistida
+			yaw = lerp_angle(yaw, carga_yaw(b), clampf(0.2 * ds, 0.0, 1.0))
+		elif ya != null and sf < int(st["s0"]) + int(st.get("contato_q", 0)) + 1:
 			yaw = lerp_angle(yaw, float(ya), clampf(0.42 * ds, 0.0, 1.0))
 		elif it.length() > 0.25 and tp == "basico":
 			yaw = lerp_angle(yaw, atan2(it.x, it.z), clampf(0.07 * ds, 0.0, 1.0))
@@ -471,6 +521,8 @@ func entrada_jogador() -> void:
 		pedir(b, "esq")
 	if tecla(KEY_J) or joybtn(JOY_BUTTON_X) or ap.has("atk"):
 		pedir(b, "atk")
+		atk_desde[b] = s
+		toque_atk = ap.has("atk")
 	if tecla(KEY_K) or joybtn(JOY_BUTTON_Y) or ap.has("h0"):
 		pedir(b, "h0")
 	if tecla(KEY_L) or joybtn(JOY_BUTTON_B) or ap.has("h1"):
@@ -478,6 +530,8 @@ func entrada_jogador() -> void:
 	if tecla(KEY_U) or tecla(KEY_I) or joybtn(JOY_BUTTON_RIGHT_SHOULDER) or ap.has("h2"):
 		pedir(b, "h2")
 	hud.apertou.clear()
+	# v4: segurar o Ataque (J, X/Quadrado ou o dedo no botão) carrega o golpe da classe
+	carga_entrada(b, Input.is_physical_key_pressed(KEY_J) or Input.is_joy_button_pressed(0, JOY_BUTTON_X) or hud.segura.has("atk"))
 
 func pedir(b, acao: String) -> void:
 	# toda entrada vai para o buffer (150 ms): se a ação não pode agora, ela sai assim que puder dentro da janela
@@ -489,8 +543,12 @@ func executar_buffer(b) -> void:
 	if bf.is_empty():
 		return
 	if s - float(bf["t"]) > BUFFER_Q:
-		buffer.erase(b)
-		return
+		if esquiva.has(b) and String(bf["acao"]) != "esq":
+			# v4: a esquiva segura o ataque e as habilidades até acabar (o golpe de esquiva sai na saída)
+			bf["t"] = s
+		else:
+			buffer.erase(b)
+			return
 	var ok := false
 	match String(bf["acao"]):
 		"esq":
@@ -507,7 +565,8 @@ func executar_buffer(b) -> void:
 		buffer.erase(b)
 
 # roteiro de teste: entrada simulada por quadro real ("q:acao" com acao = atk, esq, h0..h2, mov=x,y, solta, bau, carta=N,
-# rel=id, heroi=N, treino, aliados, onda=N, foto=nome)
+# rel=id, heroi=N, treino, aliados, onda=N, foto=nome; v4: atk_segura / atk_solta = aperta e segura / solta o Ataque,
+# carga=N = aperta e segura N quadros)
 func carregar_roteiro(txt: String) -> void:
 	if FileAccess.file_exists(txt):
 		txt = FileAccess.get_file_as_string(txt)
@@ -532,6 +591,21 @@ func roteiro_passo() -> void:
 			roteiro_dir = Vector2.ZERO
 		elif a in ["atk", "esq", "h0", "h1", "h2"]:
 			pedir(b, a)
+			if a == "atk":
+				atk_desde[b] = s; toque_atk = false
+		elif a == "atk_segura":
+			pedir(b, "atk"); atk_desde[b] = s; toque_atk = false
+			roteiro_segura = true
+		elif a == "atk_solta":
+			roteiro_segura = false; roteiro_carga_ate = -1
+		elif a.begins_with("carga="):
+			pedir(b, "atk"); atk_desde[b] = s; toque_atk = false
+			roteiro_carga_ate = fr + int(a.substr(6))
+		elif a == "esq_perfeita" and esquiva.has(b):
+			esquiva_perfeita(b, "roteiro")      # testes: um golpe "passou" dentro da janela da esquiva
+		elif a == "fx_est":
+			# testes de custo: uso atual e pico dos pools de partículas (sólido, véu, aditivo) e fitas
+			print("FX est %s pico %d/%d/%d" % [str(fx.est), fx.pools[0].pico, fx.pools[1].pico, fx.pools[2].pico])
 		elif a == "bau":
 			abrir_bau(b, "bau")
 		elif a.begins_with("rel="):
@@ -580,6 +654,7 @@ func roteiro_passo() -> void:
 	var md := mundo_dir(roteiro_dir)
 	intencao[b] = md.normalized() * clampf(roteiro_dir.length(), 0.0, 1.0) if roteiro_dir.length() > 0.1 else Vector3.ZERO
 	correndo[b] = true
+	carga_entrada(b, roteiro_segura or fr < roteiro_carga_ate)
 
 # ================================================================== ESQUIVA (i-frames, rastro, perfeita, cargas)
 func esquivar(b, dir: Vector3) -> bool:
@@ -616,6 +691,7 @@ func esquivar(b, dir: Vector3) -> bool:
 		Som.tocar("lampejo", para, 0.8)
 		invul[b] = sf + 10
 		estado[b] = {"acao": "", "s0": sf, "fc": {}, "combo": -1, "fim": sf, "tipo": ""}
+		esq_fim[b] = sf
 		_ganchar_esquiva(b, p0, false)
 		return true
 	esquiva[b] = {"s0": s, "dir": dir, "ult": s, "dist": dist}
@@ -664,6 +740,12 @@ func passo_esquiva(b) -> void:
 		tocar(b, sf, "corre", 1.3, true)
 		estado[b]["acao"] = "corre"
 		poeira_em(b.global_position, 3, 0.35)
+		# v4: atacar agora (ou nos próximos 12 q) sai como golpe de esquiva
+		esq_fim[b] = sf
+		if b == heroi() and not auto:
+			conta_dica["esquiva"] = int(conta_dica.get("esquiva", 0)) + 1
+			if int(conta_dica["esquiva"]) >= 3 and not dicas.has("usou_golpe_esquiva"):
+				dica("golpe_esquiva", "Ataque logo depois da esquiva", "golpe de investida · depois de uma PERFEITA vira CONTRA-ATAQUE", 2.6, true)
 
 func esquiva_perfeita(b, fonte_nome: String) -> void:
 	# o golpe passou dentro da janela: câmera lenta curta, anel, som, carga de esquiva devolvida
@@ -674,6 +756,7 @@ func esquiva_perfeita(b, fonte_nome: String) -> void:
 	J.soco(0.025)
 	Som.tocar("esquiva_perfeita", b.global_position, 1.0)
 	esq_cargas[b] = mini(int(esq_cargas[b]) + 1, ESQ_CARGAS)
+	contra_ate[b] = sf + CONTRA_Q       # v4: o golpe de esquiva agora vira CONTRA-ATAQUE
 	if b == heroi():
 		vibrar(0.35, 60)
 	_ganchar_esquiva(b, b.global_position, true)
@@ -683,11 +766,18 @@ func atacar(b) -> bool:
 	if not pode_atacar(b):
 		return false
 	var st: Dictionary = estado[b]
+	# v4: atacar saindo da esquiva = GOLPE DE ESQUIVA (investida média; depois de uma perfeita, CONTRA-ATAQUE)
+	if sf - int(esq_fim.get(b, -999)) <= ESQ_GOLPE_Q and String(st.get("tipo", "")) != "basico":
+		return golpe_esquiva(b)
 	var n_combo := 4 if stat(b, "combo_extra") > 0.0 else 3
 	var i := 0
 	var fim_ref := int(st["fim"]) if String(st.get("tipo", "")) == "basico" else int(st.get("fim_combo", -999))
 	if int(st.get("combo", -1)) >= 0 and sf < fim_ref + 14:
 		i = (int(st["combo"]) + 1) % n_combo
+	# v4: uma pausa de 14+ q antes do 3º golpe troca o finalizador (FINALIZADOR RITMADO)
+	var ub: Dictionary = ultimo_basico.get(b, {})
+	if i == 2 and int(ub.get("i", -1)) == 1 and sf >= int(ub["s0"]) + int(ub["combo_q"]) + RITMO_Q:
+		return finalizador_ritmo(b)
 	var anim: String = COMBO_H[b.nome][i]
 	var nv_i := mini(i, 2)
 	var fc := nivel(ficha(b, anim), "%s:%d" % [b.nome, nv_i])
@@ -700,8 +790,15 @@ func atacar(b) -> bool:
 	var alvo = mira(b, dirm, mr[0], -0.1 if b.nome in ["cavaleiro", "clerigo"] else 0.55)
 	var yaw_alvo = yaw_para(b.global_position, alvo.global_position) if alvo != null else atan2(dirm.x, dirm.z)
 	var s0 := iniciar_h(b, anim, fc, i, "basico", yaw_alvo, vel_anim)
+	ultimo_basico[b] = {"s0": s0, "combo_q": int(estado[b]["combo_q"]), "i": i}
 	if b == heroi():
 		print("JOGADOR ataque %s golpe %d (%s) nivel %d" % [b.nome, i + 1, anim, nv])
+		if i == 2 and not auto:
+			conta_dica["combo"] = int(conta_dica.get("combo", 0)) + 1
+			if int(conta_dica["combo"]) >= 2 and not dicas.has("usou_carga"):
+				dica("segure", "Segure o Ataque", "carrega um golpe forte · solte quando brilhar = PERFEITA", 2.6, true)
+			elif int(conta_dica["combo"]) >= 6 and not dicas.has("usou_ritmo"):
+				dica("ritmo", "Pause antes do 3º golpe", "troca o finalizador: " + NOME_RITMO[b.nome], 2.6, true)
 	var fcon: int = s0 + int(float(fc["contato"]) / vel_anim)
 	var golpe_idx := i + 1
 	# AVANÇO curto do golpe na direção da mira (os corpo a corpo encostam no alvo, sem atravessar)
@@ -843,9 +940,32 @@ func acertar_h(b, alvo, fc: Dictionary, e: Dictionary, arma: String, golpe_idx :
 	if tecnica != "":
 		pct += stat(b, "dano_tecnica_pct")
 	ctx["dano"] = float(ctx["dano"]) * (1.0 + pct / 100.0)
+	# v4: CONTRA-ATAQUE e soltura PERFEITA trazem fc.crit_mult; EXECUÇÃO = finalizador (3º golpe, carga) em alvo indefeso
+	var bonus := float(fc.get("crit_mult", 1.0))
+	var indef := indefeso(alvo)        # (todo acerto anota a folga de "tonto" do alvo)
+	var execucao := golpe_idx >= 3 and tecnica == "" and indef
+	if execucao:
+		bonus = maxf(bonus, 1.3 if elite(alvo) else 1.75)
+	ctx["bonus_critico"] = bonus
 	BarramentoCombate.emitir("pre_hit", ctx)
 	var dano := float(ctx["dano"])
 	var crit: bool = ctx.get("e_critico", false)
+	if bonus > 1.0:
+		# não soma com o crítico do Olho de Carrasco (x2): vale o maior dos dois
+		dano *= maxf(bonus / 2.0, 1.0) if crit else bonus
+		crit = true
+		ctx["e_critico"] = true
+	if execucao:
+		nv = 2          # vira pesado: atravessa a hiper-armadura e estilhaça congelado
+		_rotulo(b, alvo, "EXECUÇÃO!", Color(1.0, 0.5, 0.32))
+		J.lento = maxf(J.lento, 10.0)
+		if b == heroi():
+			dica("nome_execucao", "EXECUÇÃO!", "finalizador em inimigo atordoado, congelado ou preso: x1,75", 2.0)
+	elif fc.get("contra", false):
+		_rotulo(b, alvo, "CONTRA!", Color(0.7, 0.95, 1.0))
+		J.lento = maxf(J.lento, 12.0)
+		if b == heroi():
+			dica("nome_contra", "CONTRA-ATAQUE!", "esquiva perfeita + Ataque: x2", 1.8)
 	var blind := blindado(alvo, nv)
 	if not blind:
 		assentar(alvo)
@@ -992,9 +1112,10 @@ func tiro_h(b, fc: Dictionary, alvo, tipo_f: String, golpe_idx: int, tecnica: St
 	var nv: int = fc.get("nivel", 0)
 	var s0: int = estado[b]["s0"]
 	var va: float = float(extra.get("vel_anim", 1.0))
-	var fs: int = s0 + int(float(fc["contato"]) / va)
+	var fs: int = s0 + int(float(fc["contato"]) / va) + int(extra.get("atraso", 0))
 	var de: Vector3 = b.osso_global("arco").origin
-	var fw := Vector3(sin(float(estado[b]["yaw_alvo"])), 0, cos(float(estado[b]["yaw_alvo"])))
+	# v4: o Leque e o Tiro Duplo passam a direção de cada flecha (extra.dir) e o atraso da segunda (extra.atraso)
+	var fw: Vector3 = extra.get("dir", Vector3(sin(float(estado[b]["yaw_alvo"])), 0, cos(float(estado[b]["yaw_alvo"]))))
 	var para: Vector3 = alvo.global_position + Vector3(0, 0.45, 0) if alvo != null else de + fw * 8.0
 	var carga: float = float(extra.get("carga", 0.0))
 	var vq: int = maxi(3, int(round((para - de).length() / 0.36 * (0.6 if carga > 0.5 else 1.0))))
@@ -1007,10 +1128,11 @@ func tiro_h(b, fc: Dictionary, alvo, tipo_f: String, golpe_idx: int, tecnica: St
 	var e2: Dictionary = reg_ev(b, fx.disparar("flecha", fh, par))
 	e2["solta"] = fs
 	contato_h(b, fs - 4, func(): b.rosto("esforco"); rosto_ate[b] = fs + 2)
-	contato_h(b, fs, func():
-		if carga > 0.5:
-			J.tremer(0.25, -fw); J.soco(0.04)
-		Som.tocar("gancho_lancar", b.global_position, 0.7 + 0.6 * carga, {"pitch": 1.15 - 0.2 * carga, "volume_db": -3.0 if carga < 0.5 else 0.0}))
+	if not extra.get("mudo", false):
+		contato_h(b, fs, func():
+			if carga > 0.5:
+				J.tremer(0.25, -fw); J.soco(0.04)
+			Som.tocar("gancho_lancar", b.global_position, 0.7 + 0.6 * carga, {"pitch": 1.15 - 0.2 * carga, "volume_db": -3.0 if carga < 0.5 else 0.0}))
 	# o impacto acontece mesmo se a Arqueira esquivar depois de soltar: a flecha já voou
 	var tk: int = token[b]
 	contato(fh, func():
@@ -1051,6 +1173,769 @@ func ricochete(b, de_alvo, n: int) -> void:
 		fx.disparar("flecha", sf + voo, {"de": de, "alvo": alvo2, "alt": 0.45, "carga": 0.0, "tipo": "comum", "sem_arco": true, "dur": 60, "pre": voo, "nivel": 0})
 		contato(sf + voo, func(): acertar_h(b, alvo2, nivel({"contato": 0}, "arqueira:0"), {}, "flecha", 0, "", "", ponto_no_corpo(alvo2, de)))
 		orig = prox
+
+# ================================================================== v4: VARIAÇÕES DE ATAQUE
+# Resposta ao teste ("gameplay repetitiva sem variações de ataques"): o Ataque deixa de ser só o combo fixo de 3.
+#   SEGURAR o Ataque: o toque sai como o golpe do combo; segurando 0,2 s entra na CARGA (anda a 35%, mira, o botão e o
+#   chão enchem em 40 q) e, ao soltar, sai o golpe carregado da classe (Cavaleiro CORTE GIRATÓRIO, Arqueira LEQUE
+#   D'ÁGUA, Maga GLOBO DE FAÍSCAS, Clérigo ONDA SÍSMICA). Soltar até 10 q depois de encher = PERFEITA (crítico x1,5).
+#   GOLPE DE ESQUIVA: atacar durante a esquiva ou até 12 q depois = investida média; depois de uma esquiva perfeita
+#   vira CONTRA-ATAQUE (x2). EXECUÇÃO (em acertar_h): finalizador em alvo indefeso. FINALIZADOR RITMADO: uma pausa
+#   antes do 3º golpe troca o finalizador. Todos são golpes básicos (tecnica ""): carregam as habilidades batendo e
+#   os de golpe_idx 3 valem para as relíquias de finalizador.
+
+# ------------------------------------------------------------------ carga (segurar o Ataque)
+func carga_entrada(b, seg: bool) -> void:
+	# o jogador (ou o roteiro) segura o Ataque neste quadro? soltou: solta a carga
+	if not seg:
+		atk_desde.erase(b)
+		if carga_h.has(b):
+			soltar_carga(b)
+		return
+	if carga_h.has(b) or not atk_desde.has(b):
+		return
+	var limiar := CARGA_INI_TOQUE if toque_atk else CARGA_INI
+	if s - float(atk_desde[b]) >= limiar and pode_carregar(b):
+		iniciar_carga(b)
+
+func pode_carregar(b) -> bool:
+	if caido.has(b) or esquiva.has(b) or fora(b):
+		return false
+	if livre(b):
+		return true
+	# o golpe do toque sai na hora e a carga emenda DEPOIS do ativo dele (o polegar parado entre toques não corta o golpe)
+	var st: Dictionary = estado[b]
+	return String(st.get("tipo", "")) == "basico" and sf >= int(st["s0"]) + int(st.get("ativo_fim", 10))
+
+func iniciar_carga(b) -> void:
+	cancelar_acao(b)
+	var s0 := sf
+	agenda[b] = []
+	tocar(b, s0, "carga", 1.0, false)
+	estado[b] = {"acao": "carga", "s0": s0, "fc": {}, "combo": -1, "fim": s0 + 100000, "tipo": "carga", "yaw_alvo": null}
+	var oa: Array = OSSO_ARMA[b.nome]
+	var ev: Dictionary = fx.disparar("carga", s0, {"no": b, "cor": CORES[b.nome], "k": 0.0, "cheia": -1, "janela": JANELA_PERF, "pre": 0, "dur": 100000,
+		"ponta_fn": func() -> Vector3: return b.osso_global(String(oa[0])) * Vector3(0, float(oa[1]), 0)})
+	carga_h[b] = {"s0": s0, "cheia": -1, "vida": float(vida_h[b]), "ev": ev, "anda": false, "ia_solta": -1}
+	var pit: float = {"cavaleiro": 0.7, "arqueira": 1.2, "maga": 1.0, "clerigo": 0.6}[b.nome]
+	Som.tocar("cristaleira_carga", b.global_position, 0.6, {"volume_db": -9.0 if b == heroi() else -15.0, "pitch": pit})
+	b.rosto("esforco"); rosto_ate[b] = s0 + 100000
+	if b == heroi():
+		dicas["usou_carga"] = true
+		print("JOGADOR carga inicia %s q%d" % [b.nome, sf])
+
+func carga_k(b) -> float:
+	var cg: Dictionary = carga_h.get(b, {})
+	return 0.0 if cg.is_empty() else clampf((s - float(cg["s0"])) / float(CARGA_Q), 0.0, 1.0)
+
+func nivel_carga(b) -> Dictionary:
+	# k (0..1); kq (0 em 30% .. 1 cheia: escala o golpe); cheia; perfeita (soltou até JANELA_PERF q depois de encher)
+	var k := carga_k(b)
+	var cg: Dictionary = carga_h.get(b, {})
+	var ch := int(cg.get("cheia", -1))
+	return {"k": k, "kq": clampf((k - CARGA_MIN) / (1.0 - CARGA_MIN), 0.0, 1.0), "cheia": k >= 1.0, "perfeita": ch >= 0 and sf - ch <= JANELA_PERF}
+
+func carga_yaw(b) -> float:
+	var dirm := dir_mira(b)
+	var alc: float = {"cavaleiro": 3.0, "clerigo": 4.0, "arqueira": 11.0, "maga": 8.0}[b.nome]
+	var alvo = mira(b, dirm, alc, 0.3)
+	return yaw_para(b.global_position, alvo.global_position) if alvo != null else atan2(dirm.x, dirm.z)
+
+func carga_passo(b) -> void:
+	var cg: Dictionary = carga_h.get(b, {})
+	if cg.is_empty():
+		return
+	if fora(b) or caido.has(b) or String(estado[b].get("tipo", "")) != "carga":
+		# esquiva, habilidade, queda ou troca de herói: a carga se desfaz sem golpe
+		encerrar_carga(b)
+		return
+	# levar um golpe forte (1+ de dano de uma vez, sem armadura) quebra a carga
+	var v := float(vida_h[b])
+	if float(cg["vida"]) - v >= 0.99 and sf >= int(armadura_ate.get(b, -1)):
+		encerrar_carga(b)
+		cancelar_acao(b)
+		agenda[b] = []
+		tocar(b, sf, "dano", 1.0)
+		tocar(b, sf + 26, "idle", 1.0, true)
+		estado[b] = {"acao": "dano", "s0": sf, "fc": {"cancelamento": 20}, "combo": -1, "fim": sf + 22, "tipo": "dano"}
+		vel[b] = Vector3.ZERO
+		hud.numero(b.global_position + Vector3(0, 1.7, 0), "carga perdida", Color(1.0, 0.6, 0.5), 20)
+		if b == heroi():
+			print("JOGADOR carga perdida (dano) q%d" % sf)
+		return
+	cg["vida"] = v
+	var k := carga_k(b)
+	var ev: Dictionary = cg["ev"]
+	ev["k"] = k
+	if k >= 1.0 and int(cg["cheia"]) < 0:
+		# CHEIA: anel e motes na cor do herói, tique, o corpo treme e (no controle/celular) vibra
+		cg["cheia"] = sf
+		ev["cheia"] = sf
+		fx.disparar("reliquia", sf, {"no": b, "cor": CORES[b.nome].lerp(Color(1.0, 0.92, 0.7), 0.4), "pre": 0, "dur": 60})
+		Som.tocar("recarga_pronta", b.global_position, 1.0, {"pitch": 1.3, "volume_db": 0.0 if b == heroi() else -8.0})
+		tremelica[b] = [sf, sf + 6]
+		b.impacto(0.5, 0.12)
+		if b == heroi():
+			vibrar(0.25, 40)
+			print("JOGADOR carga cheia %s q%d" % [b.nome, sf])
+	# andando: as pernas andam (mesmo tempo de clipe); parado: a pose firme
+	var anda: bool = (vel.get(b, Vector3.ZERO) as Vector3).length() > 0.35
+	if anda != bool(cg["anda"]):
+		cg["anda"] = anda
+		agenda[b] = [[int(cg["s0"]), "carga_anda" if anda else "carga", 1.0, false, 0.0]]
+	# aliado de IA (ou o herói que virou IA) solta na hora marcada; segurando demais, solta sozinho
+	var ia_ctrl: bool = b != heroi() or auto
+	if ia_ctrl and int(cg["ia_solta"]) < 0:
+		cg["ia_solta"] = sf
+	if (ia_ctrl and sf >= int(cg["ia_solta"])) or sf - int(cg["s0"]) >= CARGA_MAX:
+		soltar_carga(b)
+
+func encerrar_carga(b) -> void:
+	var cg: Dictionary = carga_h.get(b, {})
+	if cg.is_empty():
+		return
+	carga_h.erase(b)
+	var ev: Dictionary = cg["ev"]
+	ev["fim"] = sf
+	ev["dur"] = sf - int(ev["f0"]) + 14       # o relógio do chão some em 14 q
+	rosto_ate[b] = sf + 6
+
+func cancelar_carga(b) -> void:
+	# pausa: desfaz sem golpe e volta ao normal
+	if not carga_h.has(b):
+		return
+	encerrar_carga(b)
+	if tipo_acao(b) == "carga":
+		_voltar_livre(b)
+
+func soltar_carga(b) -> void:
+	var cg: Dictionary = carga_h.get(b, {})
+	if cg.is_empty():
+		return
+	var nc := nivel_carga(b)
+	encerrar_carga(b)
+	if float(nc["k"]) < CARGA_MIN:
+		_voltar_livre(b)
+		if b == heroi():
+			print("JOGADOR carga solta cedo k=%.2f: sem golpe" % float(nc["k"]))
+		return
+	if b == heroi():
+		print("JOGADOR carga solta %s nivel=%s k=%.2f q%d" % [b.nome, "perfeita" if nc["perfeita"] else ("cheia" if nc["cheia"] else "parcial"), float(nc["k"]), sf])
+	if nc["perfeita"]:
+		hud.numero(b.global_position + Vector3(0, 1.8, 0), "PERFEITA!", Color(1.0, 0.9, 0.55), 28, "perfeita")
+		J.lento = maxf(J.lento, 8.0)
+		Som.tocar("esquiva_perfeita", b.global_position, 0.7, {"pitch": 1.25, "volume_db": -4.0})
+		if b == heroi():
+			vibrar(0.4, 60)
+	match b.nome:
+		"cavaleiro":
+			golpe_giro(b, nc)
+		"arqueira":
+			golpe_leque(b, nc)
+		"maga":
+			golpe_globo(b, nc)
+		"clerigo":
+			golpe_onda(b, nc)
+	habilidade_usada.emit(b, "carga")      # a expedição quebra a parede rachada do segredo com ela também
+	if b == heroi():
+		dica("nome_carga_" + b.nome, NOME_CARGA[b.nome].to_upper(), DICA_CARGA[b.nome], 1.8)
+
+func pausar(sim: bool) -> void:
+	super.pausar(sim)
+	if sim:
+		# a pausa solta os dedos do HUD: a carga se desfaz sem golpe (não dispara sozinha na volta)
+		for b in herois:
+			cancelar_carga(b)
+		atk_desde.clear()
+
+# ------------------------------------------------------------------ Cavaleiro: CORTE GIRATÓRIO
+func golpe_giro(b, nc: Dictionary) -> void:
+	# o revés solto e o corpo gira 360° em 14 q (yaw da trilha, não eixo de osso); cada inimigo leva o golpe quando a
+	# lâmina passa por ele. R 1,9 a 2,4 m, dano 2 a 4, empurra para fora; os seguintes travam menos (o giro não para)
+	var kq: float = nc["kq"]
+	var cheia: bool = nc["cheia"]
+	var fc := nivel_hab(AH.ficha("cavaleiro", "solta_giro"), "giro_cheio" if cheia else "giro")
+	fc["dano"] = lerpf(2.0, 4.0, kq)
+	if nc["perfeita"]:
+		fc["crit_mult"] = 1.5
+	var yaw0: float = trilha[b][0][2]
+	var s0 := iniciar_h(b, "solta_giro", fc, -1, "hab_mov", null)
+	var st: Dictionary = estado[b]
+	st["q0"] = s0 + int(fc["contato"]); st["q1"] = int(st["q0"]) + 14
+	st["yaw0"] = yaw0; st["R"] = lerpf(1.9, 2.4, kq); st["atingidos"] = []; st["lam"] = null
+	st["passo_fn"] = Callable(self, "giro_passo")
+	st["trava_ate"] = st["q1"]
+	st["ev"] = reg_ev(b, fx.disparar("giro", int(st["q0"]), {"no": b, "R": float(st["R"]), "q": 14, "cheia": cheia, "cor": CORES[b.nome],
+		"trilha": [], "hits": [], "pre": 0, "dur": 46}))
+	Som.tocar_antes_do_contato("escorador_swing_pesado", b.global_position, float(int(st["q0"]) + 5 - sf) / 60.0, 1.0 + 0.3 * kq, {"pitch": 1.2})
+	contato_h(b, int(st["q0"]), func():
+		b.rosto("grito"); rosto_ate[b] = int(st["q1"]) + 6
+		J.tremer(0.15 + 0.15 * kq, Vector3.DOWN))
+	if b == heroi():
+		print("JOGADOR golpe giro R=%.2f dano=%.1f" % [float(st["R"]), float(fc["dano"])])
+
+func giro_passo(b, st: Dictionary) -> void:
+	var q0: int = st["q0"]; var q1: int = st["q1"]
+	var u := clampf((s - float(q0)) / float(q1 - q0), 0.0, 1.0)
+	var yaw: float = float(st["yaw0"]) + TAU * eo(u)
+	var base: Vector3 = trilha[b][0][1]
+	var it: Vector3 = intencao.get(b, Vector3.ZERO)
+	var p := limitar(base + it * VEL_CORRE * 0.3 * ds / 60.0, base)
+	trilha[b] = [[0, Vector3(p.x, 0, p.z), yaw]]
+	vel[b] = Vector3.ZERO
+	if sf < q0:
+		return
+	if u >= 1.0 and sf >= q1 + 4 and it.length() > 0.25:
+		_voltar_livre(b)      # depois do giro, mover cancela a recuperação
+		return
+	# a lâmina: ângulo real da espada em volta do corpo (pose do quadro anterior) somado ao giro deste quadro
+	var tip: Vector3 = b.osso_global("espada") * Vector3(0, 0.62, 0)
+	var dv: Vector3 = tip - b.global_position
+	var off := wrapf(atan2(dv.x, dv.z) - b.rotation.y, -PI, PI) if Vector2(dv.x, dv.z).length() > 0.15 else PI * 0.5
+	var lam := yaw + off
+	var ant = st["lam"]
+	st["lam"] = lam
+	var e: Dictionary = st["ev"]
+	if int(e.get("ult", -1)) != sf:
+		e["ult"] = sf
+		(e["trilha"] as Array).append([sf, lam])
+	if ant == null or (u >= 1.0 and st.get("fim_feito", false)):
+		return
+	var R: float = st["R"]
+	var varre := lam - float(ant)
+	for c in vivos():
+		if c in st["atingidos"]:
+			continue
+		var dc: Vector3 = c.global_position - p; dc.y = 0
+		if dc.length() > R + (0.25 if elite(c) else 0.0):
+			continue
+		var rel := fposmod(atan2(dc.x, dc.z) - float(ant), TAU)
+		if rel <= varre + 0.12 or u >= 1.0:
+			_giro_acerta(b, c, st)
+	if u >= 1.0:
+		st["fim_feito"] = true
+		J.choque_cenario(chao(p), 0.7, 3.0)
+		poeira_em(chao(p), 8, 0.8)
+
+func _giro_acerta(b, c, st: Dictionary) -> void:
+	var at: Array = st["atingidos"]
+	at.append(c)
+	var fci: Dictionary = (st["fc"] as Dictionary).duplicate()
+	if at.size() > 1:
+		fci["hitstop"] = mini(int(fci["hitstop"]), 2); fci["camera_lenta"] = 0; fci["zoom"] = 0.0
+	var pc: Vector3 = ponto_na_lamina(b, "espada", 0.2, 0.64, c, 0.28)
+	if Vector2(pc.x - c.global_position.x, pc.z - c.global_position.z).length() > 0.6:
+		pc = ponto_no_corpo(c, b.global_position)
+	acertar_h(b, c, fci, {}, "espada", 3, "", "", pc)
+	Som.tocar("gancheiro_impacto_final", pc, 0.9, {"alvo": "carne", "pitch": 0.88 + 0.08 * at.size(), "volume_db": -2.0})
+	((st["ev"] as Dictionary)["hits"] as Array).append([sf, pc])
+	if b == heroi():
+		print("JOGADOR giro acerta %s (%d)" % [c.nome, at.size()])
+
+# ------------------------------------------------------------------ Arqueira: LEQUE D'ÁGUA
+func golpe_leque(b, nc: Dictionary) -> void:
+	# 3 flechas d'água a ±16° (5 na perfeita, só no PC), cada uma no seu alvo; 1 a 2 de dano cada; molham
+	var kq: float = nc["kq"]
+	var cheia: bool = nc["cheia"]
+	var fc := nivel_hab(AH.ficha("arqueira", "solta_leque"), "leque_cheio" if cheia else "leque")
+	fc["dano"] = lerpf(1.0, 2.0, kq)
+	if nc["perfeita"]:
+		fc["crit_mult"] = 1.5
+	var yaw: float = trilha[b][0][2]
+	var s0 := iniciar_h(b, "solta_leque", fc, -1, "especial", yaw)
+	var n := 5 if (nc["perfeita"] and pc) else 3
+	var meio := (n - 1) >> 1
+	var usados: Array = []
+	var dirs: Array = []
+	for i in n:
+		var a := yaw + deg_to_rad(16.0) * float(i - meio)
+		dirs.append(Vector3(sin(a), 0, cos(a)))
+	# a flecha do meio escolhe primeiro (o alvo da mira), depois as dos lados, de dentro para fora
+	var ordem: Array = range(n)
+	ordem.sort_custom(func(x, y): return absi(x - meio) < absi(y - meio))
+	for i in ordem:
+		var d: Vector3 = dirs[i]
+		var alvo = _mira_unica(b, d, 10.0, 0.93, usados)
+		if alvo != null:
+			usados.append(alvo)
+		tiro_h(b, fc, alvo, "agua", 3, "", {"dir": d, "mudo": i != meio})
+	reg_ev(b, fx.disparar("leque", s0 + int(fc["contato"]), {"no": b, "dirs": dirs, "pre": 0, "dur": 20}))
+	var fw := Vector3(sin(yaw), 0, cos(yaw))
+	contato_h(b, s0 + int(fc["contato"]), func():
+		Som.tocar("chuva_lancar", b.global_position, 0.8, {"pitch": 1.35, "volume_db": -4.0})
+		J.tremer(0.14 + 0.1 * kq, -fw))
+	if b == heroi():
+		print("JOGADOR golpe leque flechas=%d alvos=%d dano=%.1f" % [n, usados.size(), float(fc["dano"])])
+
+func _mira_unica(b, d: Vector3, alcance: float, cone: float, usados: Array):
+	# o melhor alvo no cone em volta de d que ainda não foi escolhido (uma flecha / um raio por alvo)
+	var melhor = null; var md := 1e9
+	for c in vivos():
+		if c in usados or (ia[c]["st"] == "surge" and s - float(ia[c]["t0"]) < 20.0):
+			continue
+		var dv: Vector3 = c.global_position - b.global_position; dv.y = 0
+		var L := dv.length()
+		if L > alcance or L < 0.05:
+			continue
+		var cs := dv.normalized().dot(d)
+		if cs < cone:
+			continue
+		var custo := L * (1.8 - cs)
+		if custo < md:
+			md = custo; melhor = c
+	return melhor
+
+# ------------------------------------------------------------------ Maga: GLOBO DE FAÍSCAS
+func golpe_globo(b, nc: Dictionary) -> void:
+	# projétil lento (4,5 m/s, até 5 m) que dá choque no inimigo mais perto a cada 10 q e explode no fim, numa parede
+	# ou ao tocar um elite: 2 a 3,5 de dano em 1,6 m (2 m na perfeita) com Estalo (Corrente nos molhados)
+	var kq: float = nc["kq"]
+	var cheia: bool = nc["cheia"]
+	var fc := nivel_hab(AH.ficha("maga", "solta_globo"), "globo_cheio" if cheia else "globo")
+	fc["dano"] = lerpf(2.0, 3.5, kq)
+	if nc["perfeita"]:
+		fc["crit_mult"] = 1.5
+	var perf: bool = nc["perfeita"]
+	var yaw: float = trilha[b][0][2]
+	var s0 := iniciar_h(b, "solta_globo", fc, -1, "especial", yaw)
+	var fl: int = s0 + int(fc["contato"])
+	contato_h(b, maxi(fl - 3, s0), func(): b.rosto("grito"); rosto_ate[b] = fl + 16)
+	contato_h(b, fl, func():
+		var d := Vector3(sin(b.rotation.y), 0, cos(b.rotation.y))
+		# o globo vai até o alvo da mira e estoura nele (no caminho dá choque em quem passar perto); sem alvo, voa 5 m
+		var alvo = mira(b, d, 6.0, 0.6)
+		var mx := clampf(dist2(alvo, b) - 0.2, 1.2, 5.0) if alvo != null else 5.0
+		_lancar_globo(b, b.osso_global("cristal").origin + d * 0.2, d, fc, kq, perf, mx))
+
+func _lancar_globo(b, p0: Vector3, d: Vector3, fc: Dictionary, kq: float, perf: bool, mx := 5.0) -> void:
+	var R := 2.0 if perf else 1.6
+	var alt := clampf(p0.y - h(p0.x, p0.z), 0.5, 1.6)
+	var ev: Dictionary = fx.disparar("globo", sf, {"p": p0, "R": R, "exp": -1, "cheio": kq >= 1.0, "pre": 0, "dur": 100000})
+	orbes.append({"b": b, "p": p0, "d": d, "alt": alt, "perc": 0.0, "max": mx, "prox": sf + 8, "fc": fc, "kq": kq, "R": R, "ev": ev})
+	Som.tocar("lampejo", p0, 0.8, {"pitch": 0.7, "volume_db": -3.0})
+	J.tremer(0.12, d)
+	if b == heroi():
+		print("JOGADOR globo lançado R=%.1f dano=%.1f" % [R, float(fc["dano"])])
+
+func orbes_passo() -> void:
+	if orbes.is_empty():
+		return
+	var passo := 4.5 * ds / 60.0
+	for o in orbes.duplicate():
+		var p: Vector3 = o["p"]
+		var g0 := Vector3(p.x, 0, p.z)
+		var q := g0 + (o["d"] as Vector3) * passo
+		var g := limitar(q, g0)
+		var parede := Vector2(g.x - q.x, g.z - q.z).length() > 0.02
+		o["perc"] = float(o["perc"]) + passo
+		var alt := lerpf(float(o["alt"]), 0.8, clampf(float(o["perc"]) / 1.2, 0.0, 1.0))
+		p = Vector3(g.x, h(g.x, g.z) + alt, g.z)
+		o["p"] = p
+		(o["ev"] as Dictionary)["p"] = p
+		if sf >= int(o["prox"]):
+			var c = mais_perto(p, vivos().filter(func(x): return ia[x]["st"] != "surge"), 2.2)
+			if c != null:
+				o["prox"] = sf + 10
+				_globo_choque(o, c)
+			else:
+				o["prox"] = sf + 2
+		var bate := false
+		for c in vivos():
+			if elite(c) and Vector2(c.global_position.x - p.x, c.global_position.z - p.z).length() < 0.75:
+				bate = true
+		if parede or bate or float(o["perc"]) >= float(o["max"]):
+			orbes.erase(o)
+			_globo_explode(o)
+
+func _globo_choque(o: Dictionary, c) -> void:
+	var fcz := nivel_hab({"contato": 0}, "globo_choque")
+	fcz["dano"] = 0.35 + 0.15 * float(o["kq"])
+	fx.disparar("estalo", sf, {"ponta_fn": func(_f) -> Vector3: return o["p"], "alvo": c, "nivel": 0, "cadeia": [], "pre": 0, "dur": 18})
+	acertar_h(o["b"], c, fcz, {}, "estalo", 0, "", "", ponto_no_corpo(c, o["p"]))
+	Som.tocar("cristaleira_impacto_leve", c.global_position, 0.5, {"pitch": 1.35, "volume_db": -7.0})
+	tremelica[c] = [sf, sf + 10]
+
+func _globo_explode(o: Dictionary) -> void:
+	var b = o["b"]
+	var g := chao(o["p"])
+	var ev: Dictionary = o["ev"]
+	ev["exp"] = sf
+	ev["dur"] = sf - int(ev["f0"]) + 50
+	var fc: Dictionary = o["fc"]
+	var R: float = o["R"]
+	J.golpe(fc, g + Vector3(0, 0.4, 0), Vector3.DOWN, null, b, "globo")
+	Som.tocar("faisca_estouro", g, 1.1, {"pitch": 0.85})
+	Som.tocar("cristaleira_impacto_final", g + Vector3(0, 0.5, 0), 0.9, {"pitch": 1.15, "volume_db": -3.0})
+	var n := 0
+	for c in vivos():
+		if Vector2(c.global_position.x - g.x, c.global_position.z - g.z).length() < R + (0.2 if elite(c) else 0.0):
+			acertar_h(b, c, fc, {}, "estalo", 3, "", "estalo", ponto_no_corpo(c, g + Vector3(0, 0.6, 0)))
+			n += 1
+	if b == heroi():
+		vibrar(0.4, 70)
+		print("JOGADOR globo explode alvos=%d" % n)
+
+# ------------------------------------------------------------------ Clérigo: ONDA SÍSMICA
+func golpe_onda(b, nc: Dictionary) -> void:
+	# a maça crava e 3 fissuras correm em linha (1,2 / 2,1 / 3,0 m, uma a cada 6 q; 4 na perfeita): 2+k de dano na
+	# primeira e 1,5+k nas outras (k = força da carga, 0..1); cada inimigo leva só uma; cheia deixa Sal no chão
+	var kq: float = nc["kq"]
+	var cheia: bool = nc["cheia"]
+	var fc := nivel_hab(AH.ficha("clerigo", "solta_onda"), "onda_cheia" if cheia else "onda")
+	if nc["perfeita"]:
+		fc["crit_mult"] = 1.5
+	var yaw: float = trilha[b][0][2]
+	var s0 := iniciar_h(b, "solta_onda", fc, -1, "especial", yaw)
+	var fcon: int = s0 + int(fc["contato"])
+	var dir := Vector3(sin(yaw), 0, cos(yaw))
+	var n := 4 if nc["perfeita"] else 3
+	var em: Dictionary = reg_ev(b, fx.disparar("maca", fcon, {"heroi": chao(b.position), "dir": dir, "alvo": null, "pre": 6, "nivel": 2 if cheia else 1,
+		"dur": 130, "r0": 0.36, "r1": 0.6, "segue": b}))
+	em["arma_fn"] = func(kf: float) -> Transform3D: return osso_hist("cle:maca", float(fcon) + kf)
+	Som.tocar_antes_do_contato("coveira_swing", b.global_position, float(fcon - sf) / 60.0, 1.3)
+	contato_h(b, fcon, func():
+		var g0 := chao(b.osso_global("maca_cabeca") * Vector3(0, 0.06, 0))
+		em["ponta_c"] = g0
+		var d2 := fw_de(b)
+		var o := chao(b.global_position)
+		Som.tocar("coveira_impacto_final", g0, 1.2, {"alvo": "pedra", "pitch": 0.85})
+		J.golpe(fc, g0, Vector3.DOWN, null, b, "maca")
+		b.rosto("grito"); rosto_ate[b] = sf + 20
+		if b == heroi():
+			vibrar(0.5, 110)
+		var atingidos: Array = []
+		for i in n:
+			var pi_: Vector3 = chao(limitar(o + d2 * (1.2 + 0.9 * i), o))
+			fx.disparar("fissura", sf + 6 * i, {"p": pi_, "dir": d2, "R": 0.95, "i": i, "cheia": cheia, "pre": 0, "dur": 60})
+			if i == 0:
+				_fissura(b, pi_, 0, fc, kq, cheia, atingidos)
+			else:
+				var ii := i
+				contato(sf + 6 * i, func(): _fissura(b, pi_, ii, fc, kq, cheia, atingidos)))
+	if b == heroi():
+		print("JOGADOR golpe onda fissuras=%d k=%.2f" % [n, kq])
+
+func _fissura(b, p: Vector3, i: int, fc: Dictionary, kq: float, cheia: bool, atingidos: Array) -> void:
+	var fci := fc.duplicate()
+	fci["dano"] = (2.0 if i == 0 else 1.5) + kq
+	if i > 0:
+		fci["hitstop"] = mini(int(fci["hitstop"]), 3); fci["camera_lenta"] = 0
+	Som.tocar("aterrissagem_pesada", p, 0.7 + 0.3 * kq, {"pitch": 1.1 + 0.12 * i, "volume_db": -3.0})
+	J.choque_cenario(p, 0.55, 2.2)
+	J.tremer(0.1 + 0.05 * kq, Vector3.DOWN)
+	var n := 0
+	for c in vivos():
+		if c in atingidos:
+			continue
+		if Vector2(c.global_position.x - p.x, c.global_position.z - p.z).length() < 0.95 + (0.2 if elite(c) else 0.0):
+			atingidos.append(c)
+			acertar_h(b, c, fci, {}, "maca", 3, "", "", ponto_no_corpo(c, p))
+			n += 1
+	if cheia:
+		pintar_celula("sal", p, 0.8, 4.0, b)
+	if b == heroi():
+		print("JOGADOR fissura %d alvos=%d" % [i + 1, n])
+
+# ------------------------------------------------------------------ GOLPE DE ESQUIVA e CONTRA-ATAQUE
+func golpe_esquiva(b) -> bool:
+	# investida média saindo da esquiva: os corpo a corpo avançam até 2 m colando no alvo (1º golpe a 1,25x, dano 2);
+	# Arqueira: tiro médio rápido; Maga: faísca média que salta para um 2º alvo. O combo segue para o golpe 2.
+	# Depois de uma esquiva perfeita vira CONTRA-ATAQUE: x2, crítico, câmera lenta (acertar_h)
+	var contra: bool = sf <= int(contra_ate.get(b, -1))
+	contra_ate.erase(b)
+	esq_fim.erase(b)
+	var anim: String = COMBO_H[b.nome][0]
+	var corpo: bool = b.nome in ["cavaleiro", "clerigo"]
+	var va := 1.25 if corpo else 1.5
+	var fc := nivel_hab(ficha(b, anim), "contra" if contra else "golpe_esquiva")
+	fc["dano"] = 2.0
+	if contra:
+		fc["crit_mult"] = 2.0
+		fc["contra"] = true
+	var dirm := dir_mira(b)
+	var alvo = mira(b, dirm, 3.4 if corpo else float(MIRA[b.nome][0]), -0.1 if corpo else 0.55)
+	var yaw_alvo: float = yaw_para(b.global_position, alvo.global_position) if alvo != null else atan2(dirm.x, dirm.z)
+	var s0 := iniciar_h(b, anim, fc, 0, "basico", yaw_alvo, va)
+	ultimo_basico[b] = {"s0": s0, "combo_q": int(estado[b]["combo_q"]), "i": 0}
+	var fcon: int = s0 + int(float(fc["contato"]) / va)
+	var dir_av := Vector3(sin(yaw_alvo), 0, cos(yaw_alvo))
+	var nv := int(fc["nivel"])
+	var pre := maxi(fcon - sf, 2)
+	reg_ev(b, fx.disparar("arranque", sf, {"no": b, "dir": dir_av, "cor": CORES[b.nome], "q": pre, "contra": contra, "pre": 0, "dur": pre + 16}))
+	Som.tocar("esquiva", b.global_position, 0.9, {"pitch": 1.35, "volume_db": -3.0})
+	if b == heroi():
+		dicas["usou_golpe_esquiva"] = true
+		print("JOGADOR golpe de esquiva %s%s alvo=%s" % [b.nome, " CONTRA" if contra else "", alvo.nome if alvo != null else "-"])
+	match b.nome:
+		"cavaleiro", "clerigo":
+			var L := 1.0
+			if alvo != null:
+				L = clampf(dist2(alvo, b) - (0.8 if elite(alvo) else 0.7), 0.4, 2.0)
+			kb[b].append([sf, dir_av * L, maxi(fcon - sf, 5)])
+			if b.nome == "cavaleiro":
+				var e: Dictionary = reg_ev(b, fx.disparar("espada", fcon, {"heroi": chao(b.position), "dir": dir_av, "golpe": 1, "alvo": alvo, "nivel": nv,
+					"r0": 0.14, "r1": 0.64, "dur": 100, "segue": b}))
+				e["arma_fn"] = func(kf: float) -> Transform3D: return osso_hist("cav:espada", float(fcon) + kf)
+				Som.tocar_antes_do_contato(SOM_GOLPE["cavaleiro"]["swing"][1], b.global_position, float(fcon - sf) / 60.0, 1.15)
+				contato_h(b, fcon, func():
+					# corte horizontal: o que é do chão (anel, rachas do contra) nasce embaixo do alvo, não na ponta da espada
+					if not golpe_melee(b, fc, e, "espada", 1, SOM_GOLPE["cavaleiro"]["hit"][2], 2.0, "").is_empty():
+						e["ponta_c"] = chao(e["p"]))
+			else:
+				var em: Dictionary = reg_ev(b, fx.disparar("maca", fcon, {"heroi": chao(b.position), "dir": dir_av, "alvo": alvo, "pre": pre, "nivel": nv,
+					"dur": 110, "r0": 0.36, "r1": 0.6, "segue": b}))
+				em["arma_fn"] = func(kf: float) -> Transform3D: return osso_hist("cle:maca", float(fcon) + kf)
+				Som.tocar_antes_do_contato("coveira_swing", b.global_position, float(fcon - sf) / 60.0, 1.2)
+				contato_h(b, fcon, func(): golpe_melee(b, fc, em, "maca", 1, SOM_GOLPE["clerigo"]["hit"][2], 1.9, ""))
+			contato_h(b, maxi(fcon - 4, s0), func(): b.rosto("grito"); rosto_ate[b] = fcon + 10)
+		"arqueira":
+			# no contra-ataque a flecha sai carregada (espiral, anel e tranco na soltura)
+			tiro_h(b, fc, alvo, "comum", 1, "", {"vel_anim": va, "carga": 0.7 if contra else 0.0})
+		"maga":
+			var outro = null
+			if alvo != null:
+				for c in vivos():
+					if c != alvo and c.global_position.distance_to(alvo.global_position) < 3.0:
+						outro = c; break
+			Som.tocar("cristaleira_carga", b.global_position, 0.6, {"volume_db": -6.0, "pitch": 1.2})
+			_raio_maga(b, fc, alvo, fcon, 1, [outro] if outro != null else [], "estalo")
+	return true
+
+func _raio_maga(b, fc: Dictionary, alvo, fcon: int, golpe_idx: int, cadeia: Array, mat := "") -> void:
+	# raio do cristal até o alvo no quadro de contato (e para quem estiver na cadeia); sem alvo, estala no ar
+	if alvo == null:
+		contato_h(b, fcon, func():
+			var tip: Vector3 = b.osso_global("cristal").origin
+			fx.disparar("estalo", sf - 1, {"ponta": tip, "alvo": b, "nivel": 0, "cadeia": [], "pre": 0, "dur": 1}))
+		return
+	var nv := int(fc.get("nivel", 0))
+	var e3: Dictionary = reg_ev(b, fx.disparar("estalo", fcon, {"ponta_fn": func(_f) -> Vector3: return b.osso_global("cristal").origin, "alvo": alvo, "nivel": nv,
+		"cadeia": cadeia, "pre": clampi(fcon - sf, 2, int(fc["antecipacao"][1])), "dur": 70}))
+	contato_h(b, fcon, func():
+		if not em_jogo.has(alvo) or morto.has(alvo):
+			return
+		acertar_h(b, alvo, fc, e3, "estalo", golpe_idx, "", mat, ponto_no_corpo(alvo, b.osso_global("cristal").origin))
+		Som.tocar("cristaleira_impacto_leve", alvo.global_position, 0.7 + 0.3 * nv, {"alvo": "carne"})
+		for o in cadeia:
+			if em_jogo.has(o) and not morto.has(o):
+				acertar_h(b, o, nivel(fc, "maga:0"), {}, "estalo", golpe_idx, "", "", ponto_no_corpo(o, alvo.global_position)))
+
+# ------------------------------------------------------------------ FINALIZADOR RITMADO (pausa antes do 3º golpe)
+func finalizador_ritmo(b) -> bool:
+	if b == heroi():
+		dicas["usou_ritmo"] = true
+		print("JOGADOR finalizador ritmado %s (%s)" % [NOME_RITMO[b.nome], b.nome])
+		dica("nome_ritmo_" + b.nome, NOME_RITMO[b.nome].to_upper(), "finalizador ritmado · " + DICA_RITMO[b.nome], 1.8)
+	match b.nome:
+		"cavaleiro":
+			_estocada(b)
+		"clerigo":
+			_badalada(b)
+		"arqueira":
+			_tiro_duplo(b)
+		"maga":
+			_leque_voltaico(b)
+	ultimo_basico[b] = {"s0": int(estado[b]["s0"]), "combo_q": int(estado[b].get("combo_q", 20)), "i": 2}
+	return true
+
+func _estocada(b) -> void:
+	# ESTOCADA: recolhe a espada e enfia reto com o corpo junto: atravessa todos numa linha de 2,8 m (3 de dano, pesado)
+	var fc := nivel_hab(AH.ficha("cavaleiro", "estocada"), "estocada")
+	fc["dano"] = 3.0
+	var dirm := dir_mira(b)
+	var alvo = mira(b, dirm, 3.4, 0.3)
+	var yaw: float = yaw_para(b.global_position, alvo.global_position) if alvo != null else atan2(dirm.x, dirm.z)
+	var s0 := iniciar_h(b, "estocada", fc, 2, "basico", yaw)
+	var fcon: int = s0 + int(fc["contato"])
+	var dir := Vector3(sin(yaw), 0, cos(yaw))
+	var L := 0.6
+	if alvo != null:
+		L = clampf(dist2(alvo, b) - 0.9, 0.15, 1.0)
+	var e: Dictionary = reg_ev(b, fx.disparar("estocada", fcon, {"no": b, "dir": dir, "L": 2.8, "hits": [], "pre": 8, "dur": 40}))
+	Som.tocar_antes_do_contato("gancheiro_swing", b.global_position, float(fcon - sf) / 60.0, 1.2, {"pitch": 0.8})
+	contato_h(b, fcon - 10, func(): b.rosto("esforco"); rosto_ate[b] = fcon)
+	contato_h(b, fcon - 4, func(): kb[b].append([sf, dir * L, 5]))     # o corpo vai junto na estocada
+	contato_h(b, fcon, func():
+		var o: Vector3 = b.global_position
+		var d := fw_de(b)
+		var lado := Vector3(d.z, 0, -d.x)
+		var fila: Array = []
+		for c in vivos():
+			var dv: Vector3 = c.global_position - o; dv.y = 0
+			var proj := dv.dot(d)
+			var ex := 0.25 if elite(c) else 0.0
+			if proj > -0.2 and proj < 2.8 + ex and absf(dv.dot(lado)) < 0.6 + ex:
+				fila.append([proj, c])
+		fila.sort_custom(func(x, y): return x[0] < y[0])
+		var n := 0
+		for it in fila:
+			var c = it[1]
+			var fci: Dictionary = fc if n == 0 else fc.duplicate()
+			if n > 0:
+				fci["hitstop"] = 2; fci["camera_lenta"] = 0
+			var pc := ponto_no_corpo(c, o)
+			acertar_h(b, c, fci, {}, "espada", 3, "", "", pc)
+			(e["hits"] as Array).append([sf, pc])
+			n += 1
+		if n > 0:
+			Som.tocar("gancheiro_impacto_final", o + d, 1.1, {"alvo": "carne", "pitch": 0.85})
+		else:
+			J.tremer(0.15, d)
+		if b == heroi():
+			print("JOGADOR estocada alvos=%d" % n))
+
+func _badalada(b) -> void:
+	# BADALADA: a maça bate como um sino: anel de 1,8 m em volta do Clérigo (2,5 de dano, pesado, empurra para fora)
+	var va := 0.9
+	var fc := nivel_hab(ficha(b, "ataque1"), "badalada")
+	fc["dano"] = 2.5
+	var dirm := dir_mira(b)
+	var alvo = mira(b, dirm, 2.6, -0.1)
+	var yaw: float = yaw_para(b.global_position, alvo.global_position) if alvo != null else atan2(dirm.x, dirm.z)
+	var s0 := iniciar_h(b, "ataque1", fc, 2, "basico", yaw, va)
+	var fcon: int = s0 + int(float(fc["contato"]) / va)
+	var dir := Vector3(sin(yaw), 0, cos(yaw))
+	var pre := int(float(fc["antecipacao"][1]) / va)
+	var em: Dictionary = reg_ev(b, fx.disparar("maca", fcon, {"heroi": chao(b.position), "dir": dir, "alvo": alvo, "pre": pre, "nivel": 1,
+		"dur": 110, "r0": 0.36, "r1": 0.6, "segue": b}))
+	em["arma_fn"] = func(kf: float) -> Transform3D: return osso_hist("cle:maca", float(fcon) + kf)
+	reg_ev(b, fx.disparar("badalada", fcon, {"no": b, "R": 1.8, "pre": 10, "dur": 50}))
+	Som.tocar_antes_do_contato("coveira_swing", b.global_position, float(fcon - sf) / 60.0, 1.2)
+	contato_h(b, fcon - pre, func(): b.rosto("esforco"); rosto_ate[b] = fcon)
+	contato_h(b, fcon, func():
+		var o := chao(b.global_position)
+		em["ponta_c"] = chao(b.osso_global("maca_cabeca") * Vector3(0, 0.06, 0))
+		Som.tocar("coveira_impacto_final", o + Vector3(0, 0.8, 0), 1.1, {"alvo": "pedra", "pitch": 0.72})
+		Som.tocar("martelo_impacto", o, 0.5, {"pitch": 1.7, "volume_db": -10.0})
+		var n := 0
+		for c in vivos():
+			var dv: Vector3 = c.global_position - o; dv.y = 0
+			if dv.length() < 1.8 + (0.2 if elite(c) else 0.0):
+				var fci: Dictionary = fc if n == 0 else fc.duplicate()
+				if n > 0:
+					fci["hitstop"] = 3; fci["camera_lenta"] = 0
+				acertar_h(b, c, fci, {}, "maca", 3, "", "", ponto_no_corpo(c, o + Vector3(0, 0.8, 0)))
+				n += 1
+		if n == 0:
+			J.golpe(fc, o, Vector3.DOWN, null, b, "maca")
+		J.choque_cenario(o, 0.6, 2.6)
+		if b == heroi():
+			print("JOGADOR badalada alvos=%d" % n))
+
+func _tiro_duplo(b) -> void:
+	# TIRO DUPLO: duas flechas seguidas no mesmo alvo (1,5 cada; a 2ª, d'água, sai 7 q depois)
+	var fc := nivel_hab(ficha(b, "ataque2"), "tiro_duplo")
+	fc["dano"] = 1.5
+	var dirm := dir_mira(b)
+	var alvo = mira(b, dirm, float(MIRA["arqueira"][0]), 0.55)
+	var yaw: float = yaw_para(b.global_position, alvo.global_position) if alvo != null else atan2(dirm.x, dirm.z)
+	iniciar_h(b, "ataque2", fc, 2, "basico", yaw)
+	var st: Dictionary = estado[b]
+	# a 2ª flecha sai antes do próximo golpe ou do movimento poderem cancelar
+	st["combo_q"] = maxi(int(st["combo_q"]), int(fc["contato"]) + 9)
+	st["mov_q"] = maxi(int(st["mov_q"]), int(fc["contato"]) + 9)
+	tiro_h(b, fc, alvo, "comum", 3, "")
+	tiro_h(b, fc, alvo, "agua", 3, "", {"atraso": 7})
+	contato_h(b, int(st["s0"]) + int(fc["contato"]) + 7, func(): b.impacto(0.4, 0.1))
+
+func _leque_voltaico(b) -> void:
+	# LEQUE VOLTAICO: três raios saem do cristal juntos para 3 alvos no cone de 8 m (1,5 cada, Estalo)
+	var va := 0.9
+	var fc := nivel_hab(ficha(b, "ataque2"), "leque_voltaico")
+	fc["dano"] = 1.5
+	var dirm := dir_mira(b)
+	var usados: Array = []
+	for i in 3:
+		var c = _mira_unica(b, dirm, 8.0, 0.35, usados)
+		if c == null:
+			break
+		usados.append(c)
+	var yaw: float = yaw_para(b.global_position, usados[0].global_position) if not usados.is_empty() else atan2(dirm.x, dirm.z)
+	var s0 := iniciar_h(b, "ataque2", fc, 2, "basico", yaw, va)
+	var fcon: int = s0 + int(float(fc["contato"]) / va)
+	Som.tocar("cristaleira_carga", b.global_position, 0.7, {"volume_db": -5.0, "pitch": 1.2})
+	contato_h(b, fcon, func():
+		Som.tocar("cadeia", b.global_position, 0.9, {"pitch": 1.2})
+		if b == heroi():
+			vibrar(0.3, 60)
+			print("JOGADOR leque voltaico alvos=%d" % usados.size()))
+	if usados.is_empty():
+		_raio_maga(b, fc, null, fcon, 3, [])
+	for c in usados:
+		_raio_maga(b, fc, c, fcon, 3, [], "estalo")
+
+# ------------------------------------------------------------------ EXECUÇÃO, rótulos e dicas de primeira vez
+func indefeso(c) -> bool:
+	# atordoado, congelado ou preso (status), ou derrubado por um golpe pesado ('atordoado' em laço, 50+ q). Quem
+	# apanha indefeso fica TONTO mais 20 q depois que passa: habilidade que atordoa + combo de 3 chega a tempo
+	var resta := 0.0
+	var st = status_de(c)
+	if st != null:
+		for id in [&"atordoado", &"congelado", &"preso"]:
+			resta = maxf(resta, float(st.restante(id)))
+	var d: Dictionary = ia.get(c, {})
+	var est := String(d.get("st", ""))
+	if est == "congelado":
+		resta = maxf(resta, 0.2)
+	elif est == "dano" and int(d.get("dur", 0)) >= 50:
+		resta = maxf(resta, (float(d.get("t0", 0)) + float(d["dur"]) - s) / 60.0)
+	if resta > 0.0:
+		indefeso_ate[c] = maxi(int(indefeso_ate.get(c, -1)), sf + int(resta * 60.0) + TONTO_Q)
+		return true
+	return sf <= int(indefeso_ate.get(c, -1))
+
+func _rotulo(b, alvo, txt: String, cor: Color) -> void:
+	# CONTRA! / EXECUÇÃO! aparecem uma vez por golpe (o giro e a fissura acertam vários)
+	var k := [b, txt]
+	var tk := int(token.get(b, 0))
+	if int(rotulo_tk.get(k, -1)) == tk:
+		return
+	rotulo_tk[k] = tk
+	hud.numero(alvo.global_position + Vector3(0, float(FI.get(alvo.nome, {}).get("alt", 1.0)) + 0.55, 0), txt, cor, 30, "reacao")
+	if b == heroi():
+		print("JOGADOR %s em %s q%d (real %d)" % [txt, alvo.nome, sf, fr])
+
+func dica(id: String, txt: String, sub: String, dur := 2.0, descoberta := false) -> void:
+	# dica de primeira vez (uma por mecânica por partida); as de descoberta esperam 8 s entre uma e outra
+	if dicas.has(id) or auto or hud == null:
+		return
+	if descoberta and fr < dica_ate:
+		return
+	dicas[id] = true
+	if descoberta:
+		dica_ate = fr + 480
+	hud.aviso(txt, sub, dur)
+	print("DICA %s" % id)
+
+func _ia_carga(b, alvo, inim: Array) -> bool:
+	# os aliados de IA também carregam de vez em quando (mostra a mecânica): 35% das vezes em que atacariam, 5 a 8 s
+	# entre uma carga e outra
+	if alvo == null or not pode_carregar(b) or sf < int(ia_carga_cd.get(b, 0)) or randf() > 0.35:
+		return false
+	var da := dist2(alvo, b)
+	var quer := false
+	match b.nome:
+		"cavaleiro":
+			var n := 0
+			for c in inim:
+				if dist2(c, b) < 2.3:
+					n += 1
+			quer = n >= 2 or da < 1.6
+		"clerigo":
+			quer = da < 3.2
+		"arqueira":
+			quer = da > 3.0 and da < 10.0
+		"maga":
+			quer = da > 2.5 and da < 7.0
+	if not quer:
+		return false
+	ia_carga_cd[b] = sf + randi_range(300, 480)
+	b.rotation.y = yaw_para(b.global_position, alvo.global_position)
+	trilha[b][0][2] = b.rotation.y
+	iniciar_carga(b)
+	carga_h[b]["ia_solta"] = sf + randi_range(28, 50)
+	print("IA carga %s q%d" % [b.nome, sf])
+	return true
 
 # ================================================================== HABILIDADES (3 por classe, recarga com cargas)
 func hab_def(b, slot: int) -> Dictionary:
@@ -2124,6 +3009,8 @@ func alvo_de(c):
 func ia_heroi(b) -> void:
 	if caido.has(b) or esquiva.has(b) or fora(b):
 		return
+	if tipo_acao(b) == "carga":
+		return          # v4: carregando o Ataque (carga_passo solta na hora marcada)
 	var st: Dictionary = estado[b]
 	var busy := not livre(b)
 	var p: Vector3 = b.global_position
@@ -2186,6 +3073,8 @@ func ia_heroi(b) -> void:
 		intencao[b] = dv.normalized() * 0.15
 		if ia[alvo]["st"] == "tele" and s - float(ia[alvo]["t0"]) < 18.0:
 			ia_prox[b] = sf + 6
+			return
+		if _ia_carga(b, alvo, inim):
 			return
 		if atacar(b):
 			if b == heroi():
@@ -2391,7 +3280,13 @@ func hud_dados() -> void:
 	var be: Dictionary = hud.botao("esq")
 	be["carga"] = 1.0 if int(esq_cargas.get(b, 0)) > 0 else clampf(1.0 - float(int(esq_rec.get(b, sf)) - sf) / float(ESQ_RECARGA), 0.0, 1.0)
 	be["cargas"] = int(esq_cargas.get(b, 0)); be["cargas_max"] = ESQ_CARGAS
-	hud.botao("atk")["icone"] = "atk_" + String(b.nome)
+	var ba: Dictionary = hud.botao("atk")
+	ba["icone"] = "atk_" + String(b.nome)
+	# v4: anel de carga no Ataque (enche; cheio pulsa; na janela da soltura perfeita fica branco)
+	var nc := nivel_carga(b)
+	ba["carga_atk"] = float(nc["k"]) if carga_h.has(b) else 0.0
+	ba["carga_cheia"] = bool(nc["cheia"])
+	ba["carga_perf"] = bool(nc["perfeita"])
 
 # ================================================================== PENDURICALHOS: API (a fase chama) e escolha 1 de 3
 # conceder_penduricalho(heroi, id, origem) -> bool    dá um Penduricalho (o host decide; empilha até pilha_max)
