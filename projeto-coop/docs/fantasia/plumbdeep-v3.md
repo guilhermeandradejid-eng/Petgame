@@ -49,7 +49,7 @@ Conceito de jogo, versão 3, 27/11/2026. Reescreve `profundezas.md` (v1 e v2) de
 | Custo de produção de três andares abertos de 1,4 a 2 km | Cada andar vira um **kit** de cerca de 16 trechos feitos à mão, mais uma espinha fixa e um horizonte. O código monta 7 a 10 trechos por Descida (seção 2.3) |
 | O roguelite foi a parte de que o usuário mais gostou | Vira a estrutura central (seção 2) |
 
-**O que ficou da v1 e da v2 porque funcionava:** o Visgo isolante; o Prumo com recepção por classe; o caído que gira guinchos com força total; a Subida com a Carga (agora Içamento); as masmorras de mesa de RPG; os mapas que mentem; a Respiração do abismo; Carga visível e audível; reações de química que o jogador consegue adivinhar.
+**O que ficou da v1 e da v2 porque funcionava:** a proteção isolante do aliado (hoje a Casca de Gelo, que substituiu o Visgo); o Prumo com recepção por classe; o caído que gira guinchos com força total; a Subida com a Carga (agora Içamento); as masmorras de mesa de RPG; os mapas que mentem; a Respiração do abismo; Carga visível e audível; reações de química que o jogador consegue adivinhar.
 
 ---
 
@@ -257,7 +257,7 @@ São quatro fontes, que mudam a cada Descida e se combinam.
 | Penduricalho | Efeito |
 |---|---|
 | Dente de Ouvidor | A Corrente atordoa +0,6 s |
-| Fivela de Cobre | Quem está envisgado e absorve eletricidade guarda a carga: o próximo golpe aplica Estalo |
+| Fivela de Cobre | Quem está com Casca de Gelo e absorve eletricidade guarda a carga: o próximo golpe aplica Estalo |
 | Prumo de Bolso | Janela de recepção do Lance +0,08 s; golpe de recepção +25% de dano |
 | Saquinho de Salitre | O Clarão explode: +20 de dano e empurrão de 2 m |
 | Lanterna Rachada | Acender uma âncora cura 30 de vida de todos |
@@ -276,7 +276,7 @@ São quatro fontes, que mudam a cada Descida e se combinam.
 
 **Pactos do Fundo** (Altares da Boca, opcionais). Dão poder grande com um custo que dura a corrida inteira:
 - **Fome:** +35% de dano; cada 10 kg de Carga custa 3 de vida máxima.
-- **Eco Errado:** o Fogo Fundo passa a puxar só inimigos, mas a Corrente passa a ferir quem está envisgado.
+- **Eco Errado:** o Fogo Fundo passa a puxar só inimigos, mas a Casca de Gelo passa a conduzir a Corrente em vez de bloquear.
 - **Lábio Costurado:** a perseguição do Içamento ignora 50 kg de Carga, mas o grupo não ouve as telegrafias (só as vê).
 
 **O Veio da Descida** (um por corrida, sorteado entre 8). É a Sonda do Escriba lida antes de descer, e ela reescreve uma regra de química. É ele que faz as sinergias entre matérias mudarem de corrida para corrida:
@@ -285,15 +285,15 @@ São quatro fontes, que mudam a cada Descida e se combinam.
 |---|---|
 | Cobre | A Corrente salta até 3 células de água conectada (normal: só a poça), e Pingentes molhados conduzem |
 | Salitre | Sal + Brasa vira explosão: o Clarão causa 40 de dano além de cegar |
-| Resina Doce | O Visgo em aliado cura 4 por segundo enquanto dura |
+| Degelo | A Casca de Gelo em aliado cura 4 por segundo enquanto derrete |
 | Esporada | A Expira dura o dobro, e o Fulgor causa ×1,5 |
 | Água Pesada | Poças não secam, e a Água Benta dura o dobro e deixa a célula molhada e consagrada |
 | Ferrugem | Estalo em metal (correntes, grades, a jaula, a armadura do Guarda Engolido) vira Corrente sem precisar de água |
-| Cinza Fria | A Brasa apaga em 2 s, mas o Piche Ardente dura o dobro |
+| Cinza Fria | A Brasa apaga em 2 s, mas o Vapor dura o dobro |
 | Fundo Raso | O Fundo aparece em todo andar. A Purga também cura aliados em 3 m |
 
 **Como as quatro fontes se cruzam (exemplos de corrida):**
-- **Corrida de Cobre:** Veio de Cobre + Dente de Ouvidor + Fivela de Cobre. A poça vira uma rede elétrica do trecho inteiro, e o Visgo isolante da Arqueira deixa de ser truque e vira a estratégia central.
+- **Corrida de Cobre:** Veio de Cobre + Dente de Ouvidor + Fivela de Cobre. A poça vira uma rede elétrica do trecho inteiro, e a Casca de Gelo da Arqueira deixa de ser truque e vira a estratégia central.
 - **Corrida da ganância:** Moeda do Barqueiro + Graça do Velho Peso + Pacto da Fome. O herói mais pesado vira o que bate mais forte, mas fica lento e frágil, e o grupo precisa protegê-lo como uma relíquia.
 
 ---
@@ -334,7 +334,7 @@ A **rede de lanternas da guilda** é um marco que o próprio grupo constrói (se
 |---|---|---|
 | Linha comida | Roicordas roendo uma linha de lanternas da guilda | Defender por 30 s, ou deixar a linha cair e a rede perder 1 âncora |
 | Sino fora de hora | Uma Prende extra de 40 s: elites andam e os Ouvidores ouvem ×1,5 | Esconder-se ou caçar |
-| Explorador no Âmbar | Um rival preso em resina | Libertar (vira ajudante por 1 andar) ou saquear a mochila (+15 kg, e ele vira Afundado depois) |
+| Explorador no Gelo | Um rival preso num bloco de gelo | Libertar (vira ajudante por 1 andar) ou saquear a mochila (+15 kg, e ele vira Afundado depois) |
 | O Penhorista em balanço | Uma loja extra, mas a corda dele está sendo roída | Comprar rápido |
 | Altar da Boca | Um Pacto do Fundo, guardado por 2 Cultistas | Aceitar ou não |
 | Desabamento | O chão cede no meio do trecho | Cair no Cofre de baixo (ganha um nó) ou segurar a borda: o Cavaleiro crava o escudo, a Arqueira prende uma flecha de corda |
@@ -375,7 +375,7 @@ O ciclo foi comprimido para caber num andar: **6 min no total**, com Inspira de 
 
 ### 4.1 Chão que guarda estados e reações montadas por duas pessoas
 
-O chão é uma grade de **células de 1,5 m**, e cada célula guarda até 2 pinceladas. Estados: molhado, envisgado, em brasa, eletrificado, consagrado, esporado e afundado.
+O chão é uma grade de **células de 1,5 m**, e cada célula guarda até 2 pinceladas. Estados: molhado, congelado, em brasa, eletrificado, consagrado, esporado e afundado.
 
 **Força da reação:**
 - montada por duas pessoas diferentes: **1,0**;
@@ -387,7 +387,7 @@ O chão é uma grade de **células de 1,5 m**, e cada célula guarda até 2 pinc
 
 **Matérias das classes iniciais:**
 - **Brasa:** Cavaleiro (a Lâmina Acesa, a espada passada na chama da lanterna de cinto);
-- **Visgo e Água:** Arqueira (flecha de resina e flecha d'água);
+- **Gelo e Água:** Arqueira (flecha de gelo e flecha d'água). *A resina/Visgo saiu do jogo (decisão do usuário, 30/11): o Gelo ficou no lugar.*
 - **Estalo:** Maga (o raio do cristal do cajado);
 - **Sal:** Clérigo (sal bento da Coluna; a célula salgada fica **consagrada**).
 
@@ -396,27 +396,28 @@ Esporo vem do ambiente e do Druida. Fundo vem da Goela, dos Cultistas e do Bárb
 | Matérias | Reação | Efeito com força 1,0 |
 |---|---|---|
 | Sal + Água | **Água Benta** | 30 de dano em mortos-vivos e Afundados, depois 8/s neles por 4 s em 3 m; aliados na área curam 6/s; cega mortos-vivos por 2 s |
-| Estalo + Água | **Corrente** | 30 de dano e atordoa por 1,2 s tudo o que estiver molhado na poça. **Quem está envisgado não toma nada** |
+| Estalo + Água | **Corrente** | 30 de dano e atordoa por 1,2 s tudo o que estiver molhado na poça. **Quem está com Casca de Gelo não toma nada** |
 | Brasa + Esporo | **Fulgor** | Explosão de poeira: 60 de dano em 4 m, empurrão de 3 m, ilumina 10 m por 5 s |
-| Brasa + Visgo | **Piche Ardente** | Chão em chamas e grudento por 6 s: 10/s e lentidão de 50% |
-| Visgo + Estalo | **Âmbar** | Em inimigo: casulo de 2,5 s. Em aliado: casca que absorve 40 de dano |
+| Gelo + Brasa | **Vapor** | Nuvem de 4 m por 5 s: esconde o grupo e escalda 6/s quem estiver dentro sem Casca |
+| Gelo + Estalo | **Estilhaço** | Em congelado: quebra, 45 de dano e lascas em 2 m. Gelo em aliado = **Casca de Gelo** (absorve 40, anula a Corrente e a Estática Morta, derrete em 3 s) |
+| Gelo + Água | **Congelar** | Inimigo molhado congela 2 s (chefe 40%); a poça vira gelo escorregadio por 6 s |
 | Sal + Brasa | **Clarão** | Luz branca de 8 m por 0,6 s: cega por 2 s e **interrompe qualquer telegrafia** |
-| Sal + Visgo | **Crosta de Sal** | Parede de 3 × 1,5 m por 8 s; bloqueia projéteis e tapa fendas |
+| Gelo + Sal | **Salmoura** | Parede de sal e gelo de 3 × 1,5 m por 8 s; bloqueia projéteis e tapa fendas |
 | Esporo + Água | **Floração** | Cogumelo de 2 m de altura em 0,4 s; dura 12 s e cura 3/s quem está em cima |
 | Estalo + Esporo | **Enxame de Lume** | 6 faíscas de 8 de dano que caçam inimigos em 8 m |
 | Sal + Fundo | **Purga** | 60 de dano em Afundados e Cultistas, limpa o chão afundado e devolve a cor ao lugar |
 | Brasa + Fundo | **Fogo Fundo** (ruim) | Suga todos em 5 m para o centro por 2 s e queima 8/s, aliados incluídos |
 | Estalo + Fundo | **Estática Morta** (ruim) | A descarga salta para o aliado mais próximo: 25 de dano |
 
-**Fogo amigo construtivo.** O núcleo é o **Visgo isolante**: a Arqueira acerta a Maga com uma **flecha de resina** (15% mais lenta por 6 s, **imune a eletricidade**), ela entra na poça cercada e eletrifica a água. Outros usos no aliado:
+**Fogo amigo construtivo.** O núcleo é a **Casca de Gelo**: a Arqueira acerta a Maga com uma **flecha de gelo** (casca de 3 s que absorve 40 de dano e deixa **imune a eletricidade**), ela entra na poça cercada e eletrifica a água. Outros usos no aliado:
 - **Floração** debaixo do amigo o levanta 2 m até uma beirada;
 - **Sal** no amigo em chamas apaga o fogo e o esconde dos mortos-vivos por 4 s;
 - **Esporo** no amigo o transforma numa lanterna andante (5 m de luz por 10 s). Se alguém o acender, ele explode num Fulgor e leva metade do dano;
-- **Lâmina Acesa** no escudo envisgado do Cavaleiro: o escudo vira uma tocha de Piche que ele empurra contra o bando.
+- **Lâmina Acesa** no escudo com Casca de Gelo do Cavaleiro: o gelo vira Vapor e esconde o grupo.
 
 O dano de reação em aliados é de 100% com até 2 jogadores, 70% com 3 e 50% com 4.
 
-**Pares naturais das classes iniciais:** Arqueira + Maga (Corrente e Âmbar, o Visgo isolante); Cavaleiro + Arqueira (Piche Ardente: ela envisga o bando, ele acende); Cavaleiro + Clérigo (Clarão: interrompe a telegrafia de elite e chefe); Clérigo + Arqueira (Água Benta: a flecha d'água no sal consagrado cura o grupo e queima mortos-vivos); Maga + ambiente (Enxame de Lume na Expira).
+**Pares naturais das classes iniciais:** Arqueira + Maga (Corrente, Casca de Gelo e Estilhaço); Cavaleiro + Arqueira (Vapor: ela congela o bando, ele acende); Cavaleiro + Clérigo (Clarão: interrompe a telegrafia de elite e chefe); Clérigo + Arqueira (Água Benta: a flecha d'água no sal consagrado cura o grupo e queima mortos-vivos); Maga + ambiente (Enxame de Lume na Expira).
 
 ### 4.2 Lance: passar a arma ou o item no meio do golpe
 
@@ -459,7 +460,7 @@ No Içamento, os Desbotados giram as manivelas: um grupo com dois mortos ainda s
 
 ### 4.4 Manchas de matéria nos inimigos
 
-Nos inimigos, a matéria aparece como **pincelada de tinta** na cor do jogador que aplicou, com um ícone de forma própria: gota (Água), losango (Estalo), chama (Brasa), cristal de três pontas (Sal), fio (Visgo), ponto (Esporo). Dura 5 s, com até 2 por alvo. A mira automática **prefere o alvo pincelado por outra pessoa**, e a pincelada pisca na cor de quem preparou. **Reação feita em alvo preparado por outra pessoa** dá +10% de Lastro na corrida: o roguelite premia a autoria cruzada.
+Nos inimigos, a matéria aparece como **pincelada de tinta** na cor do jogador que aplicou, com um ícone de forma própria: gota (Água), losango (Estalo), chama (Brasa), cristal de três pontas (Sal), floco (Gelo), ponto (Esporo). Dura 5 s, com até 2 por alvo. A mira automática **prefere o alvo pincelado por outra pessoa**, e a pincelada pisca na cor de quem preparou. **Reação feita em alvo preparado por outra pessoa** dá +10% de Lastro na corrida: o roguelite premia a autoria cruzada.
 
 ### 4.5 Solo com ajudante
 
@@ -467,15 +468,15 @@ Quem joga sozinho leva um de dois ajudantes:
 - **Mercenário de chapéu:** uma classe à escolha, que prepara alvos e nunca detona reação ruim perto do jogador;
 - **Besouro-de-carga:** não luta, carrega 40 kg, opera qualquer metade de máquina por comando e serve de segunda alça nas relíquias.
 
-**Ordens:** siga, segure aqui, prepare o meu alvo, pegue o Lance. **Regra de ouro:** o ajudante nunca eletrifica poça com o jogador molhado e sem Visgo, nunca bloqueia passagem, e o fogo amigo dele no jogador é de 25%. O ajudante sai quando chega outro jogador e volta quando ele sai.
+**Ordens:** siga, segure aqui, prepare o meu alvo, pegue o Lance. **Regra de ouro:** o ajudante nunca eletrifica poça com o jogador molhado e sem Casca de Gelo, nunca bloqueia passagem, e o fogo amigo dele no jogador é de 25%. O ajudante sai quando chega outro jogador e volta quando ele sai.
 
 **Como o mercenário joga cada classe inicial:**
 
 | Mercenário | Comportamento |
 |---|---|
-| **Cavaleiro** | Fica entre o jogador e o maior grupo de inimigos, bloqueia projéteis que vêm na direção do jogador e usa a Pancada de Escudo para empurrar o bando para dentro das poças. Acende a lâmina quando vê Visgo ou Esporo no chão |
-| **Arqueira** | Fica a 8 a 10 m. Prepara poças com flecha d'água perto dos inimigos, envisga o jogador antes que ele (ou um inimigo) eletrifique a poça e pega no ar os sacos roubados |
-| **Maga** | Só eletrifica poça com o jogador seco ou envisgado. Guarda o Estalo carregado para alvos pincelados pelo jogador e usa o Lampejo para sair de perto quando é cercada |
+| **Cavaleiro** | Fica entre o jogador e o maior grupo de inimigos, bloqueia projéteis que vêm na direção do jogador e usa a Pancada de Escudo para empurrar o bando para dentro das poças. Acende a lâmina quando vê Esporo no chão |
+| **Arqueira** | Fica a 8 a 10 m. Prepara poças com flecha d'água perto dos inimigos, põe Casca de Gelo no jogador antes que ele (ou um inimigo) eletrifique a poça e pega no ar os sacos roubados |
+| **Maga** | Só eletrifica poça com o jogador seco ou com Casca de Gelo. Guarda o Estalo carregado para alvos pincelados pelo jogador e usa o Lampejo para sair de perto quando é cercada |
 | **Clérigo** | Fica a 4 m do jogador. Abençoa quando ele perde 40% da vida, pincela Sal sob elites para o jogador fazer o Clarão e levanta o jogador caído em 1 s |
 
 ---
@@ -539,16 +540,16 @@ Todo herói segue o mesmo contrato de modelo, para que os nove pareçam do mesmo
 - **Personalidade:** honrado, teimoso e meio fora de época: o último sentinela da Ordem da Borda, que penhorou o cavalo para pagar a guilda. Antes do especial, bate a espada duas vezes no aro do escudo ("tém, tém", 14 q).
 - **Habilidades:** **Escudo** (segurar: bloqueio de 80% num cone de 120°, com aparar nos 8 primeiros quadros; tocar: **Pancada de Escudo**, investida de 3 m com empurrão de 3 m e atordoamento de 0,6 s; recarga de 6 s); **Lâmina Acesa** (passa a lâmina na chama da lanterna do cinto: por 8 s, cada golpe pincela Brasa e deixa um rastro de fagulhas; recarga de 12 s); **Último Posto** (especial: crava o escudo no chão por 5 s; provoca todos os inimigos em 8 m, e os aliados atrás dele tomam 50% menos dano).
 
-### 6.4 A Arqueira (dano à distância, Visgo e Água)
+### 6.4 A Arqueira (dano à distância, Gelo e Água)
 
 - **Silhueta de cima:** **um arco atravessado com leque.** Em guarda, o arco longo fica atravessado na diagonal do ombro ao quadril oposto e passa do corpo dos dois lados; a aljava às costas abre um **leque de penas** atrás da cabeça; o capuz curto termina numa ponta que cai para trás. Mirando, o arco fica de pé e a silhueta vira uma linha com uma seta à frente.
-- **Adereço-símbolo:** o **arco longo** de teixo vermelho-escuro, de 1,25 m (mais alto que ela), com empunhadura de couro trançado e pontas de chifre; a **aljava** de couro com três maços de flechas que se leem pela ponta: ferro, **bexiga d'água** azul-cinza e **resina âmbar** que brilha fraco. Braçadeira de couro gravado no antebraço do arco.
+- **Adereço-símbolo:** o **arco longo** de teixo vermelho-escuro, de 1,25 m (mais alto que ela), com empunhadura de couro trançado e pontas de chifre; a **aljava** de couro com três maços de flechas que se leem pela ponta: ferro, **bexiga d'água** azul-cinza e **cristal de gelo** azul que brilha fraco. Braçadeira de couro gravado no antebraço do arco.
 - **Rosto:** rosto em coração, nariz fino e reto, sardas talhadas, um **risco de fuligem sob cada olho** (contra o brilho da Coluna), olhos de botão atentos, com uma sobrancelha sempre mais alta que a outra. Uma mecha castanho-escura presa por uma pena. Ao mirar, fecha um olho e morde o lábio.
 - **Corpo:** magro e firme (0,9 × 1,04), pernas longas para a proporção, botas macias de cano alto amarradas, luva de três dedos na mão da corda.
 - **Figurino e paleta:** capa curta e capuz de lã **verde-oliva escuro** com barra bordada em fio de cobre (um friso de andorinhas), gibão de **couro de cervo mel** com costuras aparentes, linho cru, cinto de bolsas e uma **lanterna de cinto pequena**. **Acento do jogador:** o forro do capuz e a fita da aljava.
 - **Ganchos visuais:** o arco maior que ela; o leque de penas da aljava; os riscos de fuligem sob os olhos.
 - **Personalidade:** calma, precisa, de poucas palavras e humor seco; caçadora das bordas de Pendura, que conhece o abismo pelo som. Parada, gira uma flecha entre os dedos e testa a corda com um "tum" baixo.
-- **Habilidades:** **Flecha de Resina** (a ponta estoura numa poça de Visgo de 2,5 m por 6 s; inimigos 40% mais lentos; aliados atingidos ficam envisgados e **imunes a eletricidade**; recarga de 6 s); **Flecha d'Água** (a bexiga estoura e alaga 3 células em linha; molha quem estiver nelas; recarga de 5 s); **Chuva de Flechas** (especial: atira para o alto e, 30 q depois, 12 flechas caem num círculo de 4 m, cada uma com a última matéria usada). A **flecha de corda** (pegar sacos no ar e prender bordas) é a variante do tiro carregado quando mira um saco ou uma beirada.
+- **Habilidades:** **Flecha de Gelo** (no inimigo molhado congela 2 s, no seco deixa gelado e lento; no aliado vira **Casca de Gelo**, imune a eletricidade por 3 s; recarga de 5 s); **Flecha d'Água** (a bexiga estoura e alaga 3 células em linha; molha quem estiver nelas; recarga de 5 s); **Chuva de Flechas** (especial: atira para o alto e, 30 q depois, 12 flechas caem num círculo de 4 m, cada uma com a última matéria usada). A **flecha de corda** (pegar sacos no ar e prender bordas) é a variante do tiro carregado quando mira um saco ou uma beirada.
 
 ### 6.5 A Maga (controle elemental, Estalo)
 
@@ -842,7 +843,7 @@ O achatar e esticar sempre preserva o volume. Achata no pouso e no contato pesad
 
 **A Senhora das Âncoras (Andar 3, cerca de 4 min).**
 - **Cabo de guerra:** ela puxa a jaula da guilda pelo cabo, e dois jogadores no guincho seguram.
-- **Correntes molhadas:** Corrente nas correntes que saem do lago (envisgar antes quem está na água).
+- **Correntes molhadas:** Corrente nas correntes que saem do lago (pôr Casca de Gelo antes em quem está na água).
 - **Âncoras:** ela arremessa âncoras com marca magenta de 70 q. Quem cortar suas 4 cordas-mestras (com flechas carregadas, golpes pesados ou o Mangual do Prumo) a desmonta.
 
 **O Fundo (Andar 4, final da campanha).** **A Língua**, chefe e lugar ao mesmo tempo, fica para depois da fatia vertical.
@@ -938,7 +939,7 @@ O achatar e esticar sempre preserva o volume. Achata no pouso e no contato pesad
 |---|---|---|---|
 | **Luz-chave fria de cima** | `#9FB4D0`, entra pelos rasgos do teto e pela boca da Goela | Direcional com sombra suave | Direcional sem sombra; luz zenital pintada no material |
 | **Poças de luz quente** | Lanternas e postes da guilda, âncoras acesas, a jaula | Uma `OmniLight3D` por poste próximo (até 40), sombra nas 2 mais perto | Poças pintadas no chão em 3 degraus de pincel, por uniformes globais (`lq0` a `lq9`, como na v2) |
-| **Luz própria dos heróis** | A lanterna de cinto de cada herói ilumina o próprio rosto e 2 m em volta; o cristal do cajado da Maga, 5 m (âmbar, ciano na carga); a lanterna-relicário do Clérigo, 4 m, que balança com a maça e se ergue na Bênção; a Lâmina Acesa do Cavaleiro; a ponta de resina das flechas da Arqueira, fraca | 4 luzes de herói com sombra | 4 omnis sem sombra, só perto da ação |
+| **Luz própria dos heróis** | A lanterna de cinto de cada herói ilumina o próprio rosto e 2 m em volta; o cristal do cajado da Maga, 5 m (âmbar, ciano na carga); a lanterna-relicário do Clérigo, 4 m, que balança com a maça e se ergue na Bênção; a Lâmina Acesa do Cavaleiro; a ponta de gelo das flechas da Arqueira, fraca | 4 luzes de herói com sombra | 4 omnis sem sombra, só perto da ação |
 | **Luz de borda na cor do jogador** | Contorno de luz de 1 a 2 px na cor do jogador, mais forte no escuro | Shader | Shader (igual) |
 | **Luz dos efeitos** | A Corrente acende a caverna em azul por 0,4 s; o Fulgor em branco-dourado; o Clarão e a Bênção em branco-quente; o Piche em laranja | Luz real de curta duração | Até 3 ao mesmo tempo, e as mais fracas cedem |
 | **Fungos bioluminescentes** | Ciano dessaturado (até 56%), pulsam devagar (de 3 a 5 s), acendem em onda na Expira | Emissão + luz rebatida (SDFGI) | Emissão + poça pintada |
@@ -1017,11 +1018,11 @@ O achatar e esticar sempre preserva o volume. Achata no pouso e no contato pesad
 
 **Exemplos:**
 - **Corrente:** linhas elétricas desenhadas em 3 passadas (beirada escura, corpo ciano, miolo claro) que correm pela poça em 6 q e ramificam; anel de vapor; gotas que viram faíscas; a caverna pisca em azul.
-- **Visgo:** gota âmbar translúcida com fios que esticam e estalam; o aliado envisgado ganha um **halo âmbar** que contorna a eletricidade (separa o aliado do perigo).
+- **Gelo:** cristais azul-gelo e brancos; a Casca de Gelo é translúcida e facetada, racha conforme absorve e acende quando o raio passa sem ferir; o congelado vira um bloco opaco com espinhos de gelo no chão.
 - **Fulgor:** bolha de poeira que acende de dentro para fora em 3 anéis, com fagulhas douradas e fumaça fria residual.
 - **Lâmina Acesa:** chama laranja desenhada em 3 línguas que lambem a lâmina para trás no movimento, fagulhas que caem e um smear quente com beirada vermelho-escura.
 - **Bênção e Clarão:** anel de luz branco-quente com raios recortados do Sol-Prumo; cristais de sal que caem como neve curta e ficam brilhando no chão.
-- **Flechas:** rastro fino da cor da ponta (cinza, azul-cinza ou âmbar), penas que deixam 2 q de smear; a bexiga d'água estoura numa coroa de gotas.
+- **Flechas:** rastro fino da cor da ponta (cinza, azul-cinza ou azul-gelo), penas que deixam 2 q de smear; a bexiga d'água estoura numa coroa de gotas.
 - **Smears:** leque de malha na cor da arma com beirada escura, de 4 a 8 q, curvado no arco do golpe.
 
 **Legibilidade:** o anel e a seta do jogador ficam por cima de todo efeito. Nenhum efeito do jogador usa magenta. O efeito nunca cobre o herói que o lançou por mais de 6 q.
@@ -1044,7 +1045,7 @@ O achatar e esticar sempre preserva o volume. Achata no pouso e no contato pesad
 - **4 classes completas: Cavaleiro, Arqueira, Maga e Clérigo**, com os 3 golpes do combo, 2 habilidades, especial e recepção do Prumo. As fichas de timing e as tiras de poses da seção 7 são implementadas e medidas.
 - **Inimigos:** Ouvidor, Bocalume, Pingente, Roicorda, Brotado e Cultista da Boca, mais o Guarda Engolido e o Afundado como elites e a Isca-Mãe como chefe.
 - **6 reações:** Água Benta, Corrente, Fulgor, Âmbar, Clarão e Floração.
-- **Poder por corrida:** 12 Penduricalhos, 3 Graças (uma por Padroeiro) e 3 Veios (Cobre, Esporada, Resina Doce).
+- **Poder por corrida:** 12 Penduricalhos, 3 Graças (uma por Padroeiro) e 3 Veios (Cobre, Esporada, Degelo).
 
 **Metas de aprovação:**
 - **Ataques:** em captura a 60 q por segundo, o quadro de contato de cada golpe tem hitbox, hit-stop, flash, faísca, chute e som **no mesmo quadro** (verificado por log de eventos com número de quadro). Os pés de apoio não deslizam mais de 1 cm do plantar até o fim do contato. Os intervalos entre contatos batem com as fichas com tolerância de ±1 q.
@@ -1058,7 +1059,7 @@ O achatar e esticar sempre preserva o volume. Achata no pouso e no contato pesad
 - **PC:** 60 q por segundo em 1080p, com 2 jogadores locais e 2 online ao mesmo tempo.
 - **iPhone:** abre no Safari, roda a 30 q por segundo com 1 jogador e ajudante, download de até 40 MB, e volta da perda de contexto WebGL no último Patamar sem perder a Carga.
 - **Geração:** 500 sementes sem andar impossível (portão de conectividade), menos de 10% de caminhos com trecho repetido e geração em menos de 60 ms.
-- **Teste com pessoas:** 5 duplas sem instrução. Pelo menos 3 descobrem o Visgo isolante sozinhas (a flecha de resina na Maga), pelo menos 3 em 5 escolhem lastrar no Içamento pelo menos uma vez, e ninguém abandona durante o Içamento.
+- **Teste com pessoas:** 5 duplas sem instrução. Pelo menos 3 descobrem a Casca de Gelo sozinhas (a flecha de gelo na Maga), pelo menos 3 em 5 escolhem lastrar no Içamento pelo menos uma vez, e ninguém abandona durante o Içamento.
 
 ---
 
