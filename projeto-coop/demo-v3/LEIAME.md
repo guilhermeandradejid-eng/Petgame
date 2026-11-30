@@ -8,7 +8,79 @@ A Guilda do Prumo desce por uma corda até o **Andar 1 do abismo (Mata de Lume)*
 - **Arena**: o treino de antes, na Poça sob a Cascata. São 7 ondas e depois ondas sorteadas, com o boneco de treino
   e a tecla G para abrir um baú de teste.
 
-## Novidades desta versão (v3 expedição)
+## Novidades desta versão (v4: cenário, efeitos e variedade de combate)
+
+Resposta ao teste: "a grama ainda não está legal", "props de baixa qualidade e texturas", "habilidades muito
+parecidas", "gameplay repetitiva sem variações de ataques". As ideias que ficaram para depois estão em **IDEIAS.md**.
+
+**Cenário**
+- **Gramados de verdade** (`fase/grama.gd`, `shaders/grama.gdshader`, `shaders/gramado.gdshaderinc`): manchas densas e
+  orgânicas que se dissolvem na borda, com um **leito pintado no chão** na mesma forma e cor da raiz (acabou o pé
+  preto e o musgo-camuflagem). Grama alta na beira norte e em volta de fungos, colunas e rochas; trilhas limpas;
+  secura por área. Cada lâmina balança pela raiz, os heróis deixam **rastro deitado** (volta em ~5 s) e golpes médios
+  e pesados **cortam** a grama (rebrota em ~12 s). Rajadas sobem do abismo a cada ~10 s. Na qualidade média (PC) entra
+  uma camada extra de tapete.
+- **Chão por área**: húmus na mata, na volta e na poça; seixos na borda da trilha; lascas de cogumelo perto dos fungos;
+  gravetos e ossos no ninho; lama nas trilhas. Saíram as "veias" escuras do chão.
+- **Ruína de Thessimor**: piso de **lajes encaixadas** (rejunte, desníveis, lajes partidas, faltando, levantadas por
+  raiz, grama e musgo só nas juntas), **colunata** dórica (base, fuste canelado, capitel; inteiras ao norte, quebradas
+  no meio, tocos ao sul), arquitrave e tambores caídos; **parede do segredo** em alvenaria com fenda de luz que pulsa
+  quando você chega perto e desmorona em blocos; **placas de runa** redondas ligadas ao cofre por canaletas que acendem;
+  cofre num estrado com velas e correntes que caem ao destrancar; selos de arena com espinhos de pedra e véu magenta.
+- **Ninho do Carrasco** procedural: anel de galhada com casca de verdade, ossos, costelas, crânios em estacas e o cepo com
+  o machado; o anel colide (4 entradas).
+- **Poça**: margem pela profundidade real, espuma de beira, correnteza da cascata; sumiu a linha clara que "nadava".
+- **Pouso**: acampamento da guilda (fogueira acesa, sacos de dormir, caixotes, barris, placa) e cesto de **vime**.
+- **Composição**: cristais facetados (ciano na Poça e no Ninho, violeta na Ruína), estalagmites, troncos caídos com musgo,
+  raízes, os restos de um aventureiro na entrada da Mata, a carga da guilda espalhada na Trilha, pedregulhos nos paredões.
+- **Props com a luz do mundo** (shader `mini`): baús, colunas, ponte, cesto e berço recebem as poças de luz das lanternas
+  e das colônias, e o pé assenta no chão. Veio de madeira nos baús e na ponte. Texturas novas geradas por script
+  (`ferramentas/`): casca, laje v2 e atlas de runas.
+- **O cenário mexe na luta**: **urnas** na Ruína e no Ninho quebram com qualquer golpe e soltam ouro; na luta da Poça
+  **estalactites** caem com aviso de 1,3 s e ferem quem estiver embaixo, herói ou inimigo.
+
+**Efeitos das habilidades** (`fx/fx.gd`): cada habilidade ganhou uma assinatura própria de forma e cor.
+- Investida âmbar com fantasmas do herói e sulcos com brasa; Grito vermelho com ondas de som, arcos `)))`, "veia de raiva"
+  e corrente vermelha até cada inimigo provocado; armadura como anel de brasa que bate como coração.
+- Chuva de Flechas com mira ciano própria e **flechas 3D** que cravam; Flecha de Gelo com cristal na ponta, trilha de
+  cristais no ar e flor de cristais no alvo.
+- Corrente em Cadeia **violeta** com uma esfera que viaja de alvo em alvo; Lampejo deixa um **fantasma da Maga** que é a
+  bomba; Arco Voltaico com raio que desce do alto e raízes rentes ao chão (não se confunde mais com a Cadeia).
+- Martelo Sagrado com **malha de martelo** própria, runas que sobem e correm pelo chão e pedras 3D (sem a coluna que tapava
+  os personagens). Congelar, Estilhaço e gelo no chão com cristais 3D; Vapor em espiral.
+- Base: formas novas (mira, runa, floco, pena, cruz, veia de raiva, queimadura), cor por instância (fim do "tudo
+  branco-creme" no aditivo: a cor era escrita como sRGB num atributo linear), peças 3D em MultiMesh, cache das grades de
+  chão (as marcas que se movem agora seguem o relevo) e pré-aquecimento dos shaders.
+
+**Habilidades com papéis distintos** (os ids continuam iguais; detalhes em COMBATE.md "v4: habilidades redesenhadas")
+- **Pancada de Escudo = Aparar**: um golpe corpo a corpo de frente nos 12 primeiros quadros é **APARADO!** (sem dano,
+  atacante atordoado, Pancada crítica, meia recarga de volta). O botão K pisca "APARE!" quando um golpe vai chegar.
+- **Tiro Carregado = Flecha-Arpão**: empurra a fila 1,4 m; quem bate em parede, coluna ou beira fica **PREGADO!**.
+- **Esmagamento = Salto do Juízo**: salta até 4,5 m, invulnerável no ar, e no pouso **puxa** os inimigos para o centro.
+- **Bênção = Santuário**: um círculo que fica 5 s; aliados dentro regeneram e tomam 30% menos dano, inimigos ficam lentos.
+
+**Variações de ataque** (detalhes em COMBATE.md "v4: variações de ataque")
+- **Segurar o Ataque carrega** um golpe por classe: Corte Giratório (Cavaleiro), Leque d'Água (Arqueira), Globo de
+  Faíscas (Maga), Onda Sísmica (Clérigo). Soltar logo depois de encher = soltura perfeita (crítico).
+- **Golpe de esquiva**: atacar durante a esquiva ou logo depois dá uma investida; depois de uma esquiva perfeita vira
+  **CONTRA-ATAQUE** (x2).
+- **Execução**: o finalizador num inimigo atordoado, congelado ou preso dá x1,75 e vira pesado.
+- **Finalizador ritmado**: uma pausa curta antes do 3º golpe troca o finalizador (Estocada, Tiro Duplo, Leque Voltaico,
+  Badalada).
+
+**Inimigos** (detalhes em COMBATE.md "v4: inimigos")
+- Golpes novos com os clipes que já existiam: **bote** do Afogado (em bando da Ruína em diante), **salto** da Aranha,
+  **investida de escudo** do Guarda (se errar fica cansado de costas) e varrida encadeada, **rajada** de 3 piches do
+  Cultista, **chuva de esporos** do Brotado, Carrasco na fase 2 com decapitação dupla, **onda de choque** do salto
+  (atravesse com a esquiva) e giro que encadeia no salto.
+- **Telegrafia com a forma real** do golpe: setor para cone e arco, faixa para linha e investida, anel para a onda, uma
+  marca por projétil.
+- **Afixos de elite** em inimigos comuns: **Blindado** (dourado, mais vida, só golpe pesado interrompe), **Veloz** (ciano)
+  e **Explosivo** (magenta, estoura ao morrer e fere todo mundo). Chance cresce por área; nunca na Mata.
+- **Diretor de ataques**: no máximo 2 inimigos comuns batendo corpo a corpo no mesmo herói no iPhone (3 no PC) e 1 à
+  distância; os outros rondam.
+
+## Novidades da versão anterior (v3 expedição)
 
 - **Título:** escolha o herói, ligue ou desligue os **Aliados de IA** e toque em **EXPEDIÇÃO** ou **Arena**.
 - **A expedição inteira jogável**, com o combate novo. Os detalhes estão na seção "Como funciona a expedição", logo
@@ -149,6 +221,9 @@ Amaldiçoadas, escolha 1 de 3 — tecla G abre um baú de teste); heróis e inim
 |---|---|---|---|
 | Andar | joystick virtual (metade esquerda; empurrar até a borda corre) | WASD / setas (Shift corre) | analógico esquerdo (gatilho direito corre) |
 | Ataque (combo de 3) | botão grande **Ataque** | J | X / Quadrado |
+| **Carga** (v4) | **segurar** Ataque (o anel dourado do botão enche) | segurar J | segurar X |
+| **Golpe de esquiva** (v4) | Ataque durante a esquiva ou logo depois | Espaço e J | A e X |
+| **Aparar** (v4, Cavaleiro) | Pancada (K) quando o botão pisca "APARE!" | K | Y |
 | Habilidades 1, 2, 3 | os 3 botões em arco em volta do Ataque (o anel mostra a recarga) | K, L, U | Y, B, RB |
 | Esquiva (invulnerável, 2 cargas) | **Esquiva** | Espaço | A / X |
 | **Interagir** (baú, Badalo, guincho: segure) | botão **Interagir** (aparece acima das habilidades quando há algo perto) | E | LB |
@@ -246,7 +321,9 @@ pesados; a câmera lenta extra só acontece no último inimigo de cada onda.
   morrem); o equilíbrio fino (dano do Carrasco, frequência da teia) precisa de jogo de verdade no iPhone.
 - Na expedição, os fungos gigantes e as colunas da ruína que ficam entre a câmera e o herói abrem um furo
   pontilhado. Os cogumelos médios e as rochas não abrem.
-- O chão da ruína ainda parece lajotas claras soltas. A água da Poça é escura até o gelo ou a Corrente acenderem.
+- v4: o limiar da carga no toque (16 quadros) não foi testado com dedo de verdade; o aparar é generoso contra o Guarda;
+  no iPhone (qualidade baixa) os gramados são mais ralos que no PC; a montagem da fase ficou mais longa (~0,4 s no PC
+  com a CPU disputada; conferir no iPhone). O teste foi todo com render por software (llvmpipe), sem aparelho.
 - A planta do andar é fixa: não há variação procedural.
 - Os aliados de IA reaparecem atrás do jogador quando ficam presos ou longe; no teste isso aconteceu cerca de 20
   vezes numa corrida, quase sempre logo depois de uma luta.
