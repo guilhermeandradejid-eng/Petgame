@@ -91,6 +91,9 @@ var resultado_ := {}
 var cam_mira := Vector3.ZERO
 var cam_lim := Rect2()
 var rng := RandomNumberGenerator.new()
+# v4: onde a vegetação NÃO nasce (lajes da ruína, props grandes, acampamento...). Cada frente de cenário registra um
+# Callable(p: Vector3) -> bool (true = ocupado) em preparar_filtros(); a grama e o espalho consultam chao_livre(p).
+var filtros_chao: Array = []
 
 # ================================================================== montagem
 static var _globais_ok := false
@@ -132,6 +135,7 @@ func construir(opts := {}) -> void:
 		var n := Node3D.new(); n.name = "area_" + an
 		add_child(n)
 		nos_area[an] = n
+	preparar_filtros()
 	montar_chao()
 	montar_espalho()
 	montar_agua()
@@ -142,6 +146,16 @@ func construir(opts := {}) -> void:
 	for e in D.ENCONTROS:
 		encontros[e["id"]] = {"st": "espera", "onda": -1, "vivos": 0, "total": 0, "def": e}
 	print("FASE montada em %d ms" % (Time.get_ticks_msec() - t0))
+
+# v4: registre aqui os filtros de chão (antes de montar_chao/montar_espalho). Uma linha por frente de cenário.
+func preparar_filtros() -> void:
+	pass
+
+func chao_livre(p: Vector3) -> bool:
+	for f in filtros_chao:
+		if (f as Callable).call(p):
+			return false
+	return true
 
 func no_de(area_id: String) -> Node3D:
 	return nos_area.get(area_id, self)
@@ -333,6 +347,14 @@ func montar_agua() -> void:
 	P.cartoes(pai, "peixe", px, {"cor": Vector3(0.3, 0.5, 0.55), "forca": 0.35, "raio": pa["r"] * 0.7})
 
 func montar_marcos() -> void:
+	# v4: dividida em funções (cada frente de cenário mexe só na sua)
+	montar_posto()
+	montar_pouso()
+	montar_sino()
+	montar_escombros()
+	montar_parede_segredo()
+
+func montar_posto() -> void:
 	# ---- o Posto da guilda, no alto do penhasco: estaca na beira, guincho com o cesto pendurado, postes, flâmula
 	posto_no = Node3D.new(); posto_no.name = "posto"; add_child(posto_no)
 	var yp := ter.h(Vector2(D.POSTO.x, D.POSTO.z))
@@ -355,6 +377,9 @@ func montar_marcos() -> void:
 	corda_no = P.corda(self, topo, chao, 0.035)
 	cine["corda_topo"] = topo
 	cine["corda_chao"] = chao
+
+func montar_pouso() -> void:
+	var chao: Vector3 = cine["corda_chao"]
 	# ---- Pouso: guincho de mão (a manivela da subida), o cesto ao pé da corda, estaca de ancoragem
 	var pp := no_de("pouso")
 	var mv := Vector3(D.MANIVELA.x, ter.h(D.MANIVELA), D.MANIVELA.y)
@@ -366,6 +391,8 @@ func montar_marcos() -> void:
 	P.inst(cesto_no, P.malha("cesto", {}, "mini"), Vector3.ZERO, 0.2, 1.0, pc)
 	obstaculos["cesto"] = [D.CORDA, 0.75]
 	P.inst(pp, P.malha("estaca", {}, "mini"), Vector3(-2.6, ter.h(Vector2(-2.6, -4.6)), -4.6), -0.6, 0.8, pc)
+
+func montar_sino() -> void:
 	# ---- o Sino de Thessimor lá no fundo do abismo, aceso pela Forja (visto pelas fendas ao sul)
 	var sino := P.inst(self, P.malha("sino", {}, "mini"), Vector3(14.0, -70.0, 2.0), 0.0, 6.0)
 	var smat := ShaderMaterial.new(); smat.shader = P.sh("emis"); smat.set_shader_parameter("energia", 1.2)
@@ -373,6 +400,8 @@ func montar_marcos() -> void:
 	for i in sino.mesh.get_surface_count():
 		sino.set_surface_override_material(i, smat)
 	P.luz_cartao(self, Vector3(14.0, -66.0, 2.0), Color(0.85, 0.55, 0.22), 30.0, 0.35)
+
+func montar_escombros() -> void:
 	# ---- escombros que fecham a Trilha do Desabamento (caem no abismo quando o Badalo sai do berço)
 	escombros_no = Node3D.new(); escombros_no.name = "escombros"
 	no_de("volta").add_child(escombros_no)
@@ -385,6 +414,8 @@ func montar_marcos() -> void:
 		var m := P.inst(escombros_no, P.malha("coluna_ruina", {"tom": 0.58, "lavagem": 0.85, "tex_k": 1.0, "tex_esc": 0.35}, "mini"), Vector3(-1.0 + k * 1.8, 0.4, 0.3), 0.8 + k, 1.6)
 		m.rotation.x = PI * 0.5
 	obstaculos["escombros"] = [D.ESCOMBROS["p"], float(D.ESCOMBROS["r"])]
+
+func montar_parede_segredo() -> void:
 	# ---- a parede rachada do segredo (ladrilhos empilhados com uma fenda de luz fria)
 	parede_no = Node3D.new(); parede_no.name = "parede_segredo"
 	no_de("ruina").add_child(parede_no)
@@ -401,6 +432,11 @@ func montar_marcos() -> void:
 	obstaculos["parede_segredo"] = [D.PAREDE_SEGREDO["p"], float(D.PAREDE_SEGREDO["r"])]
 
 func montar_ponte_e_ninho() -> void:
+	# v4: dividida em ponte e ninho
+	montar_ponte()
+	montar_ninho()
+
+func montar_ponte() -> void:
 	var pai := no_de("ninho")
 	var pts: Array = D.CAMINHOS[3]["pts"]
 	var seg := P.malha("ponte_seg", {}, "mini")
@@ -425,6 +461,9 @@ func montar_ponte_e_ninho() -> void:
 		var lp := pos + Basis(Vector3.UP, 0.4) * Vector3(0.33, 1.36, 0.0)
 		P.luz_cartao(pai, lp, Color(1.0, 0.62, 0.25), 1.2, 0.9 if pc else 0.65)
 		luzes_lq.append(lp)
+
+func montar_ninho() -> void:
+	var pai := no_de("ninho")
 	# o ninho do Carrasco e o berço com o Badalo
 	P.inst(pai, P.malha("ninho", {}, "mini"), Vector3(D.NINHO_C.x, ter.h(D.NINHO_C), D.NINHO_C.y), 0.3, 1.25, pc)
 	var bp := Vector3(D.PESADO["p"].x, ter.h(D.PESADO["p"]), D.PESADO["p"].y)
@@ -453,6 +492,12 @@ func montar_ponte_e_ninho() -> void:
 	pai.add_child(fx)
 
 func montar_baus_sacos_placas() -> void:
+	# v4: dividida em baús, sacos e placas
+	montar_baus()
+	montar_sacos()
+	montar_placas()
+
+func montar_baus() -> void:
 	for b in D.BAUS:
 		var pai := no_de(b["area"])
 		var no := Node3D.new(); no.name = b["id"]
@@ -477,6 +522,8 @@ func montar_baus_sacos_placas() -> void:
 		baus[b["id"]] = {"def": b, "no": no, "tampa": tampa, "aberto": false, "trancado": trancado, "visivel": visivel, "ofertas": [], "t_abre": -1.0}
 		if visivel:
 			obstaculos[b["id"]] = [p2, 0.6]
+
+func montar_sacos() -> void:
 	var saco := P.malha("saco_ouro", {}, "mini")
 	for s in D.SACOS:
 		var pai := no_de(s["area"])
@@ -484,6 +531,8 @@ func montar_baus_sacos_placas() -> void:
 		var no := P.inst(pai, saco, Vector3(p2.x, ter.h(p2), p2.y), rng.randf() * TAU, 1.0)
 		var hal := P.luz_cartao(no, Vector3(0, 0.25, 0), Color(1.0, 0.8, 0.4), 0.9, 0.45)
 		sacos[s["id"]] = {"def": s, "no": no, "pego": false}
+
+func montar_placas() -> void:
 	var pb := P.malha("placa_base", {}, "mini")
 	var pt := P.malha("placa_topo", {}, "mini")
 	for pl in D.PLACAS:
