@@ -1,0 +1,33 @@
+{
+ "id": "cristal_rachado",
+ "nome": "Cristal Rachado",
+ "raridade": "cobre",
+ "materia": "estalo",
+ "estilo": "oracao",
+ "papel": "ponte",
+ "pilha_max": 2,
+ "classe": "maga",
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "A Corrente em Cadeia salta +1 vez, só em molhados ou congelados.",
+ "efeitos": [
+  {
+   "gancho": "passivo",
+   "filtro": {},
+   "acao": "mod_stat",
+   "params": {
+    "stat": "cadeia_saltos_molhados",
+    "valor": 1
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 21
+}

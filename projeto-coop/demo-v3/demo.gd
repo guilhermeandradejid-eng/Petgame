@@ -5,7 +5,7 @@ extends "res://cena_ataques3.gd"
 #   WASD / setas: anda; Shift: corre
 #   J: ataque (combo: aperte de novo na janela de cancelamento)
 #   K: especial (Cavaleiro: pancada de escudo; Arqueira: tiro carregado; Maga: Arco Voltaico / Corrente; Clérigo: Bênção)
-#   L: Cavaleiro: bloqueio; Arqueira: flecha de resina (Visgo) num aliado
+#   L: Cavaleiro: bloqueio; Arqueira: Flecha de Gelo (Casca de Gelo) num aliado
 #   Q / E: gira a câmera; roda do mouse ou +/-: zoom;  R: os Afogados voltam;  F1: esconde a ajuda;  Esc: sai
 # Toque (celular/tablet): botões na tela (heróis, Ataque, Especial, Extra) e TOQUE NO CHÃO para andar até lá.
 # Rode:  godot --path proj -- cena=demo pc=1        (pc=1 = nível PC: névoa volumétrica, SSAO, luzes reais)
@@ -61,7 +61,7 @@ func montar(main) -> void:
 	hb2.add_child(botao("Ataque", "J", Color(0.95, 0.85, 0.6)))
 	hb2.add_child(botao("Especial", "K", Color(0.95, 0.7, 0.4)))
 	hb2.add_child(botao("Extra", "L", Color(0.7, 0.8, 0.95)))
-	ajuda.text = "1-4 / Tab: herói    WASD: anda    Shift: corre    J: ataque (combo)    K: especial\nL: bloqueio (Cavaleiro) / Visgo num aliado (Arqueira)    Q/E: gira a câmera    roda/+/-: zoom    R: Afogados voltam    F1: ajuda    Esc: sai"
+	ajuda.text = "1-4 / Tab: herói    WASD: anda    Shift: corre    J: ataque (combo)    K: especial\nL: bloqueio (Cavaleiro) / Casca de Gelo num aliado (Arqueira)    Q/E: gira a câmera    roda/+/-: zoom    R: Afogados voltam    F1: ajuda    Esc: sai"
 
 func botao(txt: String, acao: String, cor: Color) -> Button:
 	var b := Button.new()
@@ -312,7 +312,7 @@ func terceira(b) -> void:
 		var s0 := iniciar(b, "bloqueio", {"recuperacao": [0, 60], "cancelamento": 20}, -1)
 		J.soco(0.01)
 	elif b.nome == "arqueira":
-		# flecha de RESINA (Visgo isolante) no aliado mais perto à frente
+		# FLECHA DE GELO (Casca de Gelo isolante) no aliado mais perto à frente
 		var melhor = null; var md := 1e9
 		for h_ in herois:
 			if h_ == b:
@@ -329,9 +329,9 @@ func terceira(b) -> void:
 		var voo := maxi(3, int(round((hit - de).length() / 0.36)))
 		var fv: int = s0 + int(fc["contato"]) + voo
 		var alvo_v = melhor
-		fx.disparar("visgo", fv, {"de": de, "alvo": alvo_v, "alt": 0.5, "choque_k": 60, "choque_de": chao(alvo_v.position) + Vector3(0.6, 0.1, -0.4), "sem_arco": true, "selo_R": 0.9})
+		fx.disparar("gelo", fv, {"de": de, "alvo": alvo_v, "alt": 0.5, "choques": [60], "choque_de": chao(alvo_v.position) + Vector3(0.6, 0.1, -0.4), "sem_arco": true, "selo_R": 0.9})
 		contato(fv, func():
-			J.golpe({"tremor": 0.22, "hitstop": 3, "zoom": 0.015, "peso": "leve"}, alvo_v.global_position + Vector3(0, 0.5, 0), (alvo_v.global_position - b.global_position).normalized(), null, null, "visgo")
+			J.golpe({"tremor": 0.22, "hitstop": 3, "zoom": 0.015, "peso": "leve"}, alvo_v.global_position + Vector3(0, 0.5, 0), (alvo_v.global_position - b.global_position).normalized(), null, null, "gelo")
 			alvo_v.rosto("surpresa"); rosto_ate[alvo_v] = sf + 20)
 
 func acertar(b, alvo, fc: Dictionary, e: Dictionary, nome: String, final: bool) -> void:

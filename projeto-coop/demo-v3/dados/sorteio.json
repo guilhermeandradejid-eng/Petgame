@@ -1,0 +1,72 @@
+{
+ "pesos_por_andar": {
+  "chumbo": [
+   60,
+   50,
+   40,
+   30
+  ],
+  "cobre": [
+   30,
+   34,
+   38,
+   40
+  ],
+  "prata": [
+   9,
+   14,
+   18,
+   22
+  ],
+  "ouro_goela": [
+   1,
+   2,
+   4,
+   8
+  ]
+ },
+ "garantia_prata_apos": 4,
+ "escolha": {
+  "n": 3,
+  "min_materia_propria": 1,
+  "min_familia_nova": 1
+ },
+ "materia_classe": {
+  "cavaleiro": [
+   "brasa",
+   "neutra"
+  ],
+  "arqueira": [
+   "gelo",
+   "agua"
+  ],
+  "maga": [
+   "estalo",
+   "agua"
+  ],
+  "clerigo": [
+   "sal",
+   "brasa"
+  ]
+ },
+ "fontes": {
+  "bau": {
+   "amaldicoada": false
+  },
+  "chefe": {
+   "prata_garantida": true
+  },
+  "altar": {
+   "so": "amaldicoada"
+  },
+  "explorador": {
+   "so": "amaldicoada",
+   "cego": true
+  },
+  "penhorista": {
+   "n": 4
+  }
+ },
+ "peso_metade_colega": 2.0,
+ "baus_por_andar": "3 + jogadores"
+}

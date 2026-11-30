@@ -1,0 +1,38 @@
+{
+ "id": "garrafa_tempestade",
+ "nome": "Garrafa de Tempestade",
+ "raridade": "prata",
+ "materia": "estalo",
+ "estilo": "passo",
+ "papel": "ponte",
+ "pilha_max": 2,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": false,
+ "texto_curto": "Esquivar por dentro da poça eletrifica a poça.",
+ "efeitos": [
+  {
+   "gancho": "on_dodge",
+   "filtro": {
+    "na_agua": true
+   },
+   "acao": "disparar_reacao",
+   "params": {
+    "reacao": "corrente",
+    "forca": 0.75
+   },
+   "pilha": {
+    "modo": "recarga",
+    "fatores": [
+     0.8
+    ]
+   },
+   "alvo_efeito": "auto",
+   "recarga_interna": 3.0
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 6
+}

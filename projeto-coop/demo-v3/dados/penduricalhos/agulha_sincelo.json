@@ -1,0 +1,35 @@
+{
+ "id": "agulha_sincelo",
+ "nome": "Agulha de Sincelo",
+ "raridade": "chumbo",
+ "materia": "gelo",
+ "estilo": "fio",
+ "papel": "fonte",
+ "pilha_max": 3,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "O 3º golpe do combo aplica Gelo.",
+ "efeitos": [
+  {
+   "gancho": "pre_hit",
+   "filtro": {
+    "golpe_idx": 3
+   },
+   "acao": "aplicar_materia",
+   "params": {
+    "materia": "gelo",
+    "forca": 1.0
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 1
+}

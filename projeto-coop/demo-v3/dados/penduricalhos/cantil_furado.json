@@ -1,0 +1,37 @@
+{
+ "id": "cantil_furado",
+ "nome": "Cantil Furado",
+ "raridade": "chumbo",
+ "materia": "agua",
+ "estilo": "passo",
+ "papel": "fonte",
+ "pilha_max": 3,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "A esquiva deixa o chão molhado (a cada 6 s, -1,5 s por cópia).",
+ "efeitos": [
+  {
+   "gancho": "on_dodge",
+   "filtro": {},
+   "acao": "pintar_celula",
+   "params": {
+    "materia": "agua",
+    "R": 1.0,
+    "dur": 6.0
+   },
+   "pilha": {
+    "modo": "recarga",
+    "fatores": [
+     0.75
+    ]
+   },
+   "alvo_efeito": "auto",
+   "recarga_interna": 6.0
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 7
+}

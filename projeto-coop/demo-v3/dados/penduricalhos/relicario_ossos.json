@@ -1,0 +1,57 @@
+{
+ "id": "relicario_ossos",
+ "nome": "Relicário de Ossos",
+ "raridade": "prata",
+ "materia": "sal",
+ "estilo": "oracao",
+ "papel": "colheita",
+ "pilha_max": 2,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "Esmagamento e Martelo +25%; cada inimigo atingido cura o grupo em 0,3.",
+ "efeitos": [
+  {
+   "gancho": "pre_hit",
+   "filtro": {
+    "tecnica_id": [
+     "esmagamento",
+     "martelo"
+    ]
+   },
+   "acao": "mult_dano",
+   "params": {
+    "pct": 25
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  },
+  {
+   "gancho": "on_skill_acertou",
+   "filtro": {
+    "tecnica_id": [
+     "esmagamento",
+     "martelo"
+    ]
+   },
+   "acao": "curar",
+   "params": {
+    "qtd": 0.3,
+    "por_alvo": true,
+    "grupo": true
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 14
+}

@@ -1,6 +1,6 @@
 // v3, efeitos: marcas no chão sobre uma grade que acompanha o relevo (sem Decal, que não existe no Compatibility).
 // UV de 0 a 1 cobre um disco de raio R. Desenhos: 0 CHOQUE (onda de poeira), 1 RACHAS (cratera e rachas que
-// esfriam), 2 MANCHA (tinta da morte), 3 RESINA (poça de Visgo), 4 ONDAS (anéis d'água), 5 FRENTE (faixa da
+// esfriam), 2 MANCHA (tinta da morte), 3 MANCHA CLARA (poça com brilho), 9 GELO (poça congelada / gelo no chão), 4 ONDAS (anéis d'água), 5 FRENTE (faixa da
 // Respiração), 6 SOMBRA (a viga chegando).
 shader_type spatial;
 render_mode unshaded, shadows_disabled, cull_disabled, depth_draw_never, blend_mix;
@@ -126,6 +126,26 @@ void fragment() {
 		float sombra = step(d, 0.62) * 0.35 + step(d, 0.4) * 0.2;
 		a = max(max(aro, dente) * prog, sombra);
 		c = mix(vec3(0.0), cor, step(0.5, max(aro, dente)));
+	} else if (desenho == 9) {
+		// GELO: lâmina de gelo no chão. Borda irregular de geada (franjas), corpo azul-gelo com placas (células),
+		// fissuras brancas, reflexo em faixa e brilhos que piscam; nasce do centro (prog) e derrete por erosão (some).
+		float lob = 0.8 + 0.08 * sin(ang * 5.0 + semente * 3.0) + 0.06 * sin(ang * 11.0 + semente);
+		float corpo = step(d, lob * prog);
+		float franja = step(d, (lob + 0.1 * step(0.6, vnoise(vec2(ang * 9.0, semente)))) * prog) * step(lob * prog * 0.92, d);
+		vec2 cp = p * 4.0 * R;
+		vec2 ci = floor(cp + vec2(vnoise(cp * 0.7) * 0.6));
+		float placa = hs(ci.x * 13.1 + ci.y * 7.7 + semente);
+		float fz = abs(vnoise(p * 6.0 * R + semente * 3.0) - 0.5);
+		float fiss = step(fz, 0.018);
+		float faixa = step(abs(p.x * 0.7 + p.y * 0.7 - 0.25 + 0.1 * sin(tempo * 0.5)), 0.05) * corpo;
+		float sob = step(some, n * 0.9 + 0.06);
+		a = (max(corpo * (0.62 + 0.18 * placa), franja * 0.9)) * sob;
+		c = mix(cor, cor2, placa * 0.35);
+		c = mix(c, vec3(0.95, 0.99, 1.0), max(fiss * 0.8, faixa * 0.45));
+		c = mix(c, vec3(0.92, 0.97, 1.0), franja);
+		float br = step(0.985, hs(floor(p.x * 40.0) * 3.1 + floor(p.y * 40.0) * 7.3 + floor(tempo * 4.0))) * corpo;
+		c = mix(c, vec3(1.3), br);
+		c = mix(c, c * 0.7, idade * 0.5);
 	} else if (desenho == 6) {
 		// r2b: telegrafia (sombra que chega): preenchimento que cresce do centro, borda de 1-2 px
 		float rr = prog * (0.94 + 0.06 * n);

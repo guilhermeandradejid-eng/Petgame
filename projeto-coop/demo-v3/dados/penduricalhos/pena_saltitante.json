@@ -1,0 +1,33 @@
+{
+ "id": "pena_saltitante",
+ "nome": "Pena Saltitante",
+ "raridade": "cobre",
+ "materia": "neutra",
+ "estilo": "fio",
+ "papel": "ponte",
+ "pilha_max": 2,
+ "classe": "arqueira",
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "As flechas do combo ricocheteiam em +1 inimigo a 4 m.",
+ "efeitos": [
+  {
+   "gancho": "passivo",
+   "filtro": {},
+   "acao": "mod_stat",
+   "params": {
+    "stat": "ricochete",
+    "valor": 1
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": null
+}

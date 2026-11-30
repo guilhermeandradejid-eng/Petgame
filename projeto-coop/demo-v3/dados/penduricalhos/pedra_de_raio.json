@@ -1,0 +1,35 @@
+{
+ "id": "pedra_de_raio",
+ "nome": "Pedra de Raio",
+ "raridade": "cobre",
+ "materia": "estalo",
+ "estilo": "fio",
+ "papel": "fonte",
+ "pilha_max": 2,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "Os golpes leves eletrizam: o 1º golpe do combo aplica Estalo.",
+ "efeitos": [
+  {
+   "gancho": "pre_hit",
+   "filtro": {
+    "golpe_idx": 1
+   },
+   "acao": "aplicar_materia",
+   "params": {
+    "materia": "estalo",
+    "forca": 0.5
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": null
+}

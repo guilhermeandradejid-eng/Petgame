@@ -1,0 +1,58 @@
+{
+ "id": "meia_chave_norte",
+ "nome": "Meia-Chave do Norte",
+ "raridade": "cobre",
+ "materia": "gelo",
+ "estilo": "laco",
+ "papel": "ponte",
+ "pilha_max": 1,
+ "classe": null,
+ "metade_de": {
+  "par": "meia_chave_sul",
+  "distancia_max": 8.0,
+  "outro_heroi": true
+ },
+ "maldicao": null,
+ "tags": [
+  "metade"
+ ],
+ "registro_inicial": false,
+ "texto_curto": "+10% em congelados. Com a do Sul num aliado a 8 m: o Estilhaço vira Corrente sem água.",
+ "efeitos": [
+  {
+   "gancho": "pre_hit",
+   "filtro": {
+    "status": "congelado"
+   },
+   "acao": "mult_dano",
+   "params": {
+    "pct": 10
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [
+  {
+   "gancho": "on_reaction",
+   "filtro": {
+    "reacao": "estilhaco"
+   },
+   "acao": "disparar_reacao",
+   "params": {
+    "reacao": "corrente",
+    "forca": 0.75,
+    "sem_agua": true
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "numero_design": 26
+}

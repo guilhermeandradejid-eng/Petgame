@@ -1,0 +1,62 @@
+{
+ "id": "fome",
+ "nome": "Fome",
+ "raridade": "amaldicoada",
+ "materia": "neutra",
+ "estilo": "peso",
+ "papel": "colheita",
+ "pilha_max": 1,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": {
+  "preco": [
+   {
+    "gancho": "passivo",
+    "filtro": {},
+    "acao": "mod_stat",
+    "params": {
+     "stat": "vida_max_por_10kg",
+     "valor": -0.3
+    },
+    "pilha": {
+     "modo": "linear",
+     "fatores": []
+    },
+    "alvo_efeito": "auto"
+   }
+  ],
+  "escopo": "individual",
+  "quebra": {
+   "evento": "on_carga_mudou",
+   "filtro": {
+    "despachou_kg": 40
+   },
+   "contagem": 1
+  },
+  "apos_quebra": {
+   "escala_beneficio": 0.5,
+   "remove_preco": true
+  }
+ },
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "+35% de dano. PREÇO: cada 10 kg de Carga custa 0,3 de vida máxima.",
+ "efeitos": [
+  {
+   "gancho": "passivo",
+   "filtro": {},
+   "acao": "mod_stat",
+   "params": {
+    "stat": "dano_pct",
+    "valor": 35
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": null
+}

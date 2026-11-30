@@ -1,0 +1,36 @@
+{
+ "id": "fio_cobre_torcido",
+ "nome": "Fio de Cobre Torcido",
+ "raridade": "chumbo",
+ "materia": "estalo",
+ "estilo": "fio",
+ "papel": "fonte",
+ "pilha_max": 3,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "15% de chance do golpe eletrizar (Estalo).",
+ "efeitos": [
+  {
+   "gancho": "pre_hit",
+   "filtro": {},
+   "acao": "chance_materia",
+   "params": {
+    "chance": 15,
+    "materia": "estalo",
+    "forca": 0.6
+   },
+   "pilha": {
+    "modo": "teto",
+    "fatores": [
+     60.0
+    ]
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 4
+}

@@ -1,0 +1,43 @@
+{
+ "id": "velas_gemeas",
+ "nome": "Par de Velas Gêmeas",
+ "raridade": "prata",
+ "materia": "brasa",
+ "estilo": "laco",
+ "papel": "ponte",
+ "pilha_max": 1,
+ "classe": null,
+ "metade_de": {
+  "par": "velas_gemeas",
+  "distancia_max": 99.0,
+  "outro_heroi": true,
+  "vem_em_par": true
+ },
+ "maldicao": null,
+ "tags": [
+  "metade"
+ ],
+ "registro_inicial": false,
+ "texto_curto": "Você e o colega acertam o mesmo inimigo em até 1 s: Clarão (força 1,0). A outra vela vai para o colega.",
+ "efeitos": [],
+ "efeitos_ligado": [
+  {
+   "gancho": "on_hit",
+   "filtro": {
+    "parceiro_acertou_s": 1.0
+   },
+   "acao": "disparar_reacao",
+   "params": {
+    "reacao": "clarao",
+    "forca": 1.0
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto",
+   "recarga_interna": 1.0
+  }
+ ],
+ "numero_design": 28
+}

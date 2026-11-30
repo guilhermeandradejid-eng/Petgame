@@ -1,0 +1,35 @@
+{
+ "id": "pavio_lanterna",
+ "nome": "Pavio de Lanterna",
+ "raridade": "chumbo",
+ "materia": "brasa",
+ "estilo": "fio",
+ "papel": "fonte",
+ "pilha_max": 3,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "O finalizador do combo aplica Brasa.",
+ "efeitos": [
+  {
+   "gancho": "pre_hit",
+   "filtro": {
+    "e_finalizador": true
+   },
+   "acao": "aplicar_materia",
+   "params": {
+    "materia": "brasa",
+    "forca": 1.0
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 10
+}

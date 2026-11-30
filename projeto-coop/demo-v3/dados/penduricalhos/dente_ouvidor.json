@@ -1,0 +1,34 @@
+{
+ "id": "dente_ouvidor",
+ "nome": "Dente de Ouvidor",
+ "raridade": "cobre",
+ "materia": "estalo",
+ "estilo": "oracao",
+ "papel": "colheita",
+ "pilha_max": 3,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "A Corrente atordoa +0,4 s.",
+ "efeitos": [
+  {
+   "gancho": "on_reaction",
+   "filtro": {
+    "reacao": "corrente"
+   },
+   "acao": "atordoar_extra",
+   "params": {
+    "segundos": 0.4
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 5
+}

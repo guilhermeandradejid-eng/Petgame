@@ -1,8 +1,8 @@
 extends Node3D
 # "A Poça sob a Cascata" v3: a interação-assinatura com as classes clássicas, os efeitos v3 e o juice central.
-#   1. A Arqueira acerta uma FLECHA DE RESINA na Maga (Visgo isolante: a resina cobre o corpo, fios até a poça).
+#   1. A Arqueira acerta uma FLECHA DE GELO na Maga (Casca de Gelo: o gelo cobre o corpo e isola o raio).
 #   2. A Maga carrega o cajado DENTRO da poça e solta: a Corrente corre pela água e salta para os carniçais
-#      (dois se desfazem em tinta magenta); o Visgo acende âmbar e o choque passa por ela sem ferir.
+#      (dois se desfazem em tinta magenta); a Casca de Gelo acende e o choque passa por ela sem ferir.
 #   3. O Cavaleiro corta o Guarda Afundado: corte, revés e GOLPE DESCENDENTE (câmera lenta), e fecha com a
 #      PANCADA DE ESCUDO (investida e empurrão forte).
 #   4. O Clérigo ergue o símbolo: a BÊNÇÃO estoura e ele passa o Prumo pela linha; o Cavaleiro pega no alto e crava.
@@ -64,7 +64,7 @@ const P_CARN := [Vector3(-1.7, 0, -0.5), Vector3(1.9, 0, -0.9), Vector3(-0.6, 0,
 # ---- agenda (quadros da história)
 const F_ARQ := 16            # Arqueira começa o tiro rápido (ataque1: soltura no 14)
 const F_SOLTA := 30
-var F_VISGO := 0             # impacto da flecha (soltura + voo)
+var F_GELO := 0             # impacto da flecha (soltura + voo)
 var F_MAG := 0               # Maga começa a conjuração (ataque3: contato no 36)
 var F_COR := 0               # a Corrente
 const F_C1 := 112            # Cavaleiro: corte (contato +10)
@@ -317,20 +317,20 @@ func agendar() -> void:
 		var p: Vector3 = c[0]
 		fx.disparar("goteira", -40 + int(p.x * 3.0), {"p": chao(p), "larg": float(c[1]) * 0.8, "topo": 9.0})
 	fx.disparar("cb", 0, {"fn": Callable(self, "cb_cena"), "dur": 100000})
-	# --- 1. a flecha de resina (Visgo isolante) na Maga
+	# --- 1. a Flecha de Gelo (Casca de Gelo isolante) na Maga
 	tocar(arq, F_ARQ, "ataque1")
 	tocar(arq, F_ARQ + 38, "idle", 1.0, true)
 	var de0: Vector3 = chao(P_ARQ) + Vector3(0, 0.55, 0)
 	var hit0: Vector3 = chao(P_MAG) + Vector3(0, 0.5, 0)
 	var voo := maxi(3, int(round((hit0 - de0).length() / 0.36)))
-	F_VISGO = F_SOLTA + voo
-	F_MAG = F_VISGO + 10
+	F_GELO = F_SOLTA + voo
+	F_MAG = F_GELO + 10
 	F_COR = F_MAG + int(ficha(mag, "ataque3").get("contato", 36))
-	ev["visgo"] = fx.disparar("visgo", F_VISGO, {"de": de0, "alvo": mag, "alt": 0.5, "choque_k": F_COR - F_VISGO, "choque_de": chao(P_MAG) + Vector3(0.6, 0.1, -0.4), "sem_arco": true, "selo_R": 0.72})
+	ev["gelo"] = fx.disparar("gelo", F_GELO, {"de": de0, "alvo": mag, "alt": 0.5, "choques": [F_COR - F_GELO], "choque_de": chao(P_MAG) + Vector3(0.6, 0.1, -0.4), "sem_arco": true, "selo_R": 0.72})
 	contato(F_SOLTA, func(): J.tremer(0.1, Vector3(1, 0, -0.4)); J.soco(0.01))
-	contato(F_VISGO, func():
-		J.golpe({"tremor": 0.22, "hitstop": 3, "zoom": 0.015, "peso": "leve"}, mag.global_position + Vector3(0, 0.5, 0), (mag.global_position - arq.global_position).normalized(), null, null, "visgo")
-		mag.rosto("surpresa"); rosto_ate[mag] = F_VISGO + 20
+	contato(F_GELO, func():
+		J.golpe({"tremor": 0.22, "hitstop": 3, "zoom": 0.015, "peso": "leve"}, mag.global_position + Vector3(0, 0.5, 0), (mag.global_position - arq.global_position).normalized(), null, null, "gelo")
+		mag.rosto("surpresa"); rosto_ate[mag] = F_GELO + 20
 		respingo(chao(P_MAG), 10, 0.6))
 	# --- 2. a Corrente
 	tocar(mag, F_MAG, "ataque3")
@@ -497,7 +497,7 @@ func agendar() -> void:
 		J.golpe({"tremor": 0.15, "hitstop": 3, "zoom": 0.01, "peso": "leve"}, isca.global_position + Vector3(0, 0.4, 0), (isca.global_position - arq.global_position).normalized(), isca, null, "flecha")
 		kb[isca].append([fis, (isca.global_position - arq.global_position).normalized() * Vector3(1, 0, 1) * 0.35, 12]))
 	contatos.sort_custom(func(x, y): return x[0] < y[0])
-	print("AGENDA visgo=%d corrente=%d c1=%d c2=%d c3=%d escudo=%d bencao=%d pega=%d crava=%d isca=%d" % [F_VISGO, F_COR, c_contato["espada1"], c_contato["espada2"], c_contato["espada3"], fesc, fb, F_PEGA, fcr, fis])
+	print("AGENDA gelo=%d corrente=%d c1=%d c2=%d c3=%d escudo=%d bencao=%d pega=%d crava=%d isca=%d" % [F_GELO, F_COR, c_contato["espada1"], c_contato["espada2"], c_contato["espada3"], fesc, fb, F_PEGA, fcr, fis])
 
 func golpe_espada(e: Dictionary, fc: Dictionary, gi: int) -> void:
 	print("CONTATO real=%d historia=%d cavaleiro espada%d" % [fr, sf, gi])
@@ -723,7 +723,7 @@ func passo(f_real: int) -> void:
 	gravar("cav:espada", cav, "espada")
 	gravar("cav:escudo", cav, "escudo")
 	# eventos que seguem os ossos vivos
-	var ve: Dictionary = ev["visgo"]
+	var ve: Dictionary = ev["gelo"]
 	if sf < F_SOLTA:
 		ve["de"] = arq.osso_global("arco").origin
 	var ec: Dictionary = ev["corrente"]
@@ -833,7 +833,7 @@ func cam_chaves() -> Array:
 	return [
 		[-30, meio_am + Vector3(0.2, 0.5, 0.2), 9.0, 34.0, -4.0, 32.0],
 		[F_SOLTA - 2, pa.lerp(pm, 0.42) + Vector3(0, 0.55, 0), 7.8, 27.0, -2.0, 32.0],
-		[F_VISGO + 2, pm.lerp(pa, 0.3) + Vector3(0, 0.5, 0), 6.2, 20.0, -16.0, 32.0],
+		[F_GELO + 2, pm.lerp(pa, 0.3) + Vector3(0, 0.5, 0), 6.2, 20.0, -16.0, 32.0],
 		[F_COR - 6, pm + Vector3(0.1, 0.55, 0.0), 5.2, 18.0, -12.0, 32.0],
 		[F_COR + 6, pm + Vector3(0.3, 0.3, -0.3), 10.5, 36.0, -4.0, 32.0],
 		[F_COR + 34, pm + Vector3(0.6, 0.3, -0.2), 11.5, 38.0, 4.0, 32.0],

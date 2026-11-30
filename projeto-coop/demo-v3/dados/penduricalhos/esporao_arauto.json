@@ -1,0 +1,35 @@
+{
+ "id": "esporao_arauto",
+ "nome": "Esporão de Arauto",
+ "raridade": "cobre",
+ "materia": "brasa",
+ "estilo": "fio",
+ "papel": "ponte",
+ "pilha_max": 2,
+ "classe": "cavaleiro",
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "A Pancada de Escudo empurra o inimigo para o chão em brasa mais perto (3 m).",
+ "efeitos": [
+  {
+   "gancho": "on_skill_acertou",
+   "filtro": {
+    "tecnica_id": "pancada"
+   },
+   "acao": "empurrar_para_celula",
+   "params": {
+    "materia": "brasa",
+    "raio": 3.0
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 17
+}

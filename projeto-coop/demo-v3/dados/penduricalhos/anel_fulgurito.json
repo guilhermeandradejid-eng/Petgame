@@ -1,0 +1,37 @@
+{
+ "id": "anel_fulgurito",
+ "nome": "Anel de Fulgurito",
+ "raridade": "prata",
+ "materia": "estalo",
+ "estilo": "passo",
+ "papel": "colheita",
+ "pilha_max": 1,
+ "classe": "maga",
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "Disparar uma Corrente faz a próxima esquiva (em 1 s) virar teleporte de 4 m.",
+ "efeitos": [
+  {
+   "gancho": "on_reaction",
+   "filtro": {
+    "reacao": "corrente",
+    "fonte": "eu"
+   },
+   "acao": "buff",
+   "params": {
+    "buff": "esquiva_teleporte",
+    "segundos": 1.0,
+    "metros": 4.0
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 22
+}

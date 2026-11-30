@@ -1,0 +1,35 @@
+{
+ "id": "lap_alcance",
+ "nome": "Lapidação: Alcance",
+ "raridade": "cobre",
+ "materia": "neutra",
+ "estilo": "oracao",
+ "papel": "ponte",
+ "pilha_max": 2,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [
+  "lapidacao"
+ ],
+ "registro_inicial": true,
+ "texto_curto": "Área e alcance das habilidades +20%.",
+ "efeitos": [
+  {
+   "gancho": "passivo",
+   "filtro": {},
+   "acao": "mod_stat",
+   "params": {
+    "stat": "area_tecnica_pct",
+    "valor": 20
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": null
+}

@@ -48,6 +48,7 @@ func _ready() -> void:
 	for i in 10:
 		gp("lq%d" % i, V4, Vector4(0, -999, 0, 0))
 	gp("choque", V4, Vector4(0, -999, 0, 0))
+	gp("oclusao", V4, Vector4(0, 0, 0, 0))
 	# r2 (cenário): respiração do abismo e poças frias da bioluminescência
 	gp("rajada", V4, Vector4(0, 0, 0, 1))
 	for i in 4:
@@ -72,8 +73,13 @@ func _ready() -> void:
 			add_child(C)
 			C.montar(self)
 			cena_passo = C.passo
+		"poses_hab":
+			var C = load("res://cena_poses_hab.gd").new()
+			add_child(C)
+			C.montar(self)
+			cena_passo = C.passo
 		"jogo":
-			var C = load("res://jogo.gd").new()
+			var C = load("res://expedicao.gd").new()
 			add_child(C)
 			C.montar(self)
 			cena_passo = C.passo

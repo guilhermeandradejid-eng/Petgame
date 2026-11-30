@@ -1,0 +1,33 @@
+{
+ "id": "lampada_vigilia",
+ "nome": "Lâmpada de Vigília",
+ "raridade": "prata",
+ "materia": "sal",
+ "estilo": "oracao",
+ "papel": "colheita",
+ "pilha_max": 1,
+ "classe": "clerigo",
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "Cura em excesso vira escudo (até 3, dura 5 s).",
+ "efeitos": [
+  {
+   "gancho": "passivo",
+   "filtro": {},
+   "acao": "mod_stat",
+   "params": {
+    "stat": "cura_excesso_escudo",
+    "valor": 3
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 24
+}

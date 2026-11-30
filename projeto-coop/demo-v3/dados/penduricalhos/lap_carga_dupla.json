@@ -1,0 +1,35 @@
+{
+ "id": "lap_carga_dupla",
+ "nome": "Lapidação: Carga Dupla",
+ "raridade": "prata",
+ "materia": "neutra",
+ "estilo": "oracao",
+ "papel": "ponte",
+ "pilha_max": 1,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [
+  "lapidacao"
+ ],
+ "registro_inicial": true,
+ "texto_curto": "As habilidades guardam 2 cargas.",
+ "efeitos": [
+  {
+   "gancho": "passivo",
+   "filtro": {},
+   "acao": "mod_stat",
+   "params": {
+    "stat": "cargas_tecnica",
+    "valor": 1
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": null
+}

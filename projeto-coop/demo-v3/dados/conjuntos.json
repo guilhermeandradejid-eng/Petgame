@@ -1,0 +1,477 @@
+[
+ {
+  "id": "gelo",
+  "tipo": "materia",
+  "limiares": {
+   "2": [
+    {
+     "gancho": "passivo",
+     "filtro": {},
+     "acao": "mod_stat",
+     "params": {
+      "stat": "congelar_dur_s",
+      "valor": 0.5
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ],
+   "3": [
+    {
+     "gancho": "on_reaction",
+     "filtro": {
+      "reacao": "estilhaco"
+     },
+     "acao": "lascas",
+     "params": {
+      "n": 3,
+      "materia": "gelo",
+      "R": 2.0
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ]
+  }
+ },
+ {
+  "id": "estalo",
+  "tipo": "materia",
+  "limiares": {
+   "2": [
+    {
+     "gancho": "on_reaction",
+     "filtro": {
+      "reacao": "corrente"
+     },
+     "acao": "atordoar_extra",
+     "params": {
+      "segundos": 0.3
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ],
+   "3": [
+    {
+     "gancho": "passivo",
+     "filtro": {},
+     "acao": "mod_stat",
+     "params": {
+      "stat": "corrente_salto_molhado",
+      "valor": 1
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ]
+  }
+ },
+ {
+  "id": "agua",
+  "tipo": "materia",
+  "limiares": {
+   "2": [
+    {
+     "gancho": "passivo",
+     "filtro": {},
+     "acao": "mod_stat",
+     "params": {
+      "stat": "poca_dur_s",
+      "valor": 4.0
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ],
+   "3": [
+    {
+     "gancho": "on_dodge",
+     "filtro": {
+      "na_agua": true
+     },
+     "acao": "pintar_celula",
+     "params": {
+      "materia": "agua",
+      "R": 0.7,
+      "dur": 4.0
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ]
+  }
+ },
+ {
+  "id": "brasa",
+  "tipo": "materia",
+  "limiares": {
+   "2": [
+    {
+     "gancho": "passivo",
+     "filtro": {},
+     "acao": "mod_stat",
+     "params": {
+      "stat": "queima_dps",
+      "valor": 0.2
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ],
+   "3": [
+    {
+     "gancho": "on_kill",
+     "filtro": {
+      "status": "queimando"
+     },
+     "acao": "explodir",
+     "params": {
+      "materia": "brasa",
+      "dano": 2.0,
+      "R": 2.0
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ]
+  }
+ },
+ {
+  "id": "sal",
+  "tipo": "materia",
+  "limiares": {
+   "2": [
+    {
+     "gancho": "passivo",
+     "filtro": {},
+     "acao": "mod_stat",
+     "params": {
+      "stat": "sal_cura_s",
+      "valor": 0.2
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ],
+   "3": [
+    {
+     "gancho": "passivo",
+     "filtro": {},
+     "acao": "mod_stat",
+     "params": {
+      "stat": "clarao_revela",
+      "valor": 1
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ]
+  }
+ },
+ {
+  "id": "esporo",
+  "tipo": "materia",
+  "limiares": {
+   "2": [
+    {
+     "gancho": "passivo",
+     "filtro": {},
+     "acao": "mod_stat",
+     "params": {
+      "stat": "fulgor_raio_m",
+      "valor": 1.0
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ],
+   "3": [
+    {
+     "gancho": "on_kill",
+     "filtro": {
+      "status": "esporado"
+     },
+     "acao": "pintar_celula",
+     "params": {
+      "materia": "esporo",
+      "R": 1.0,
+      "dur": 6.0
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ]
+  }
+ },
+ {
+  "id": "fundo",
+  "tipo": "materia",
+  "limiares": {
+   "2": [
+    {
+     "gancho": "passivo",
+     "filtro": {},
+     "acao": "mod_stat",
+     "params": {
+      "stat": "resist_fundo_pct",
+      "valor": 50
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ],
+   "3": [
+    {
+     "gancho": "passivo",
+     "filtro": {},
+     "acao": "mod_stat",
+     "params": {
+      "stat": "fundo_poupa",
+      "valor": 1
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ]
+  }
+ },
+ {
+  "id": "fio",
+  "tipo": "estilo",
+  "limiares": {
+   "2": [
+    {
+     "gancho": "pre_hit",
+     "filtro": {
+      "golpe_idx": 3
+     },
+     "acao": "mult_dano",
+     "params": {
+      "pct": 15
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ],
+   "3": [
+    {
+     "gancho": "passivo",
+     "filtro": {},
+     "acao": "mod_stat",
+     "params": {
+      "stat": "combo_extra",
+      "valor": 1
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ]
+  }
+ },
+ {
+  "id": "passo",
+  "tipo": "estilo",
+  "limiares": {
+   "2": [
+    {
+     "gancho": "passivo",
+     "filtro": {},
+     "acao": "mod_stat",
+     "params": {
+      "stat": "recarga_esquiva_pct",
+      "valor": -15
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ],
+   "3": [
+    {
+     "gancho": "on_dodge",
+     "filtro": {
+      "perfeita": true
+     },
+     "acao": "parar_tempo",
+     "params": {
+      "R": 1.5,
+      "segundos": 0.4
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ]
+  }
+ },
+ {
+  "id": "oracao",
+  "tipo": "estilo",
+  "limiares": {
+   "2": [
+    {
+     "gancho": "passivo",
+     "filtro": {},
+     "acao": "mod_stat",
+     "params": {
+      "stat": "recarga_por_acerto_s",
+      "valor": 0.15
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ],
+   "3": [
+    {
+     "gancho": "passivo",
+     "filtro": {},
+     "acao": "mod_stat",
+     "params": {
+      "stat": "cargas_tecnica",
+      "valor": 1
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ]
+  }
+ },
+ {
+  "id": "laco",
+  "tipo": "estilo",
+  "limiares": {
+   "2": [
+    {
+     "gancho": "passivo",
+     "filtro": {},
+     "acao": "mod_stat",
+     "params": {
+      "stat": "reviver_pct",
+      "valor": 25
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ],
+   "3": [
+    {
+     "gancho": "on_reviver",
+     "filtro": {},
+     "acao": "carregar_proximo_golpe",
+     "params": {
+      "materia": "troca",
+      "forca": 1.0
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ]
+  }
+ },
+ {
+  "id": "peso",
+  "tipo": "estilo",
+  "limiares": {
+   "2": [
+    {
+     "gancho": "passivo",
+     "filtro": {},
+     "acao": "mod_stat",
+     "params": {
+      "stat": "carga_livre_kg_por_10",
+      "valor": 1
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ],
+   "3": [
+    {
+     "gancho": "on_carga_mudou",
+     "filtro": {
+      "lastrou": true
+     },
+     "acao": "explodir",
+     "params": {
+      "materia": "neutra",
+      "dano": 2.0,
+      "R": 1.5
+     },
+     "pilha": {
+      "modo": "linear",
+      "fatores": []
+     },
+     "alvo_efeito": "auto"
+    }
+   ]
+  }
+ }
+]

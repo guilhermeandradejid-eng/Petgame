@@ -1,0 +1,35 @@
+{
+ "id": "lagrima_poco",
+ "nome": "Lágrima de Poço",
+ "raridade": "prata",
+ "materia": "agua",
+ "estilo": "oracao",
+ "papel": "colheita",
+ "pilha_max": 2,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "Toda reação com Água que você dispara devolve 1 s de recarga.",
+ "efeitos": [
+  {
+   "gancho": "on_reaction",
+   "filtro": {
+    "materia": "agua",
+    "fonte": "eu"
+   },
+   "acao": "recarga_devolver",
+   "params": {
+    "segundos": 1.0
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 9
+}

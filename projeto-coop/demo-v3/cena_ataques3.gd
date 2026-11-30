@@ -2,7 +2,7 @@ extends "res://cena_arena.gd"
 # Ataques v3 na arena: os combos de cada classe contra bonecos de treino (Afogados), com os EFEITOS v3 e o JUICE
 # central disparados no MESMO quadro de contato da ficha (assets/fichas3.json). Uma faixa por classe:
 #   Cavaleiro: corte, revés, GOLPE DESCENDENTE e PANCADA DE ESCUDO ("tchá-tchá...TUM ... PUM")
-#   Arqueira: tiro rápido (água), tiro firme (resina) e TIRO CARREGADO ("tic, tic...tuuum")
+#   Arqueira: tiro rápido (água), tiro firme (gelo) e TIRO CARREGADO ("tic, tic...tuuum")
 #   Maga: faísca, faísca e ARCO VOLTAICO/Corrente na poça ("ti-ti...CRAC")
 #   Clérigo: maçada, revés e ESMAGAMENTO, depois a BÊNÇÃO ("TUM...TUM......TUMM-uá")
 # Uma legenda mostra a ficha do golpe em curso (antecipação, ativo, contato, hit-stop, cancelamento, câmera lenta).
@@ -133,7 +133,7 @@ func agendar() -> void:
 	var voo := maxi(3, int(round((ap - de_a).length() / 0.36)))
 	var b1 := golpe_reg(S2 + 20, arq, "ataque2", "Tiro Rápido (flecha d'água)")
 	var b2s := S2 + 20 + int(b1["cancelamento"]) + 8
-	var b2 := golpe_reg(b2s, arq, "ataque1", "Tiro Firme (flecha de resina)")
+	var b2 := golpe_reg(b2s, arq, "ataque1", "Tiro Firme (flecha de gelo)")
 	var b3s := b2s + int(b2["cancelamento"]) + 10
 	var b3 := golpe_reg(b3s, arq, "tiro_carregado", "Tiro Carregado")
 	var tiros := [[S2 + 20, b1, "ataque2", 0.0, "agua"], [b2s, b2, "ataque1", 0.0, "comum"], [b3s, b3, "tiro_carregado", 1.0, "comum"]]

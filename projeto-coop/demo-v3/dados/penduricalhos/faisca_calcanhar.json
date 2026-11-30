@@ -1,0 +1,36 @@
+{
+ "id": "faisca_calcanhar",
+ "nome": "Faísca no Calcanhar",
+ "raridade": "chumbo",
+ "materia": "estalo",
+ "estilo": "passo",
+ "papel": "fonte",
+ "pilha_max": 3,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "A esquiva solta uma faísca que estoura onde você estava (1 de dano).",
+ "efeitos": [
+  {
+   "gancho": "on_dodge",
+   "filtro": {},
+   "acao": "explodir",
+   "params": {
+    "materia": "estalo",
+    "dano": 1.0,
+    "R": 1.2,
+    "atraso": 0.35
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto",
+   "recarga_interna": 1.5
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": null
+}

@@ -2,7 +2,7 @@
 // de brilho) que nascem do ponto do toque e correm até a borda em ~8 quadros, com garfos; a água acende em 3
 // degraus a partir do toque; a frente da onda é um anel claro; na antecipação ('carga') anéis se fecham no ponto e
 // a água em volta escurece. A forma grande dos galhos é fixa no evento; o tremor fino troca a cada 2 quadros.
-// Água de resina com verniz: a única superfície brilhante. Preta, espelhada; reflexo barato (céu pintado da caverna,
+// Água escura com verniz: a única superfície brilhante. Preta, espelhada; reflexo barato (céu pintado da caverna,
 // a Coluna, as luzes de herói e o clarão da reação), anéis de chuva e a Corrente correndo em linhas.
 shader_type spatial;
 render_mode unshaded, shadows_disabled, world_vertex_coords;

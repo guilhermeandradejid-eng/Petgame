@@ -14,6 +14,10 @@ driver/mix_rate.web=44100
 
 [autoload]
 Som="*res://audio/godot/som.gd"
+BancoPenduricalhos="*res://reliquias/banco.gd"
+BarramentoCombate="*res://reliquias/barramento.gd"
+Quimica="*res://reliquias/quimica.gd"
+Sorteio="*res://reliquias/sorteio.gd"
 
 [animation]
 fps=60

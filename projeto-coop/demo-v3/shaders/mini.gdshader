@@ -19,7 +19,7 @@ uniform vec3 primer : source_color = vec3(0.549, 0.541, 0.525);
 uniform vec3 borda_quente : source_color = vec3(1.0, 0.72, 0.4);
 uniform float tom = 1.0;
 uniform float piso = 0.0;          // valor mínimo (piso de 35% nos heróis)
-uniform vec4 tingir = vec4(0.0);   // rgb + força: pincelada de matéria (âmbar do Visgo) ou clarão
+uniform vec4 tingir = vec4(0.0);   // rgb + força: pincelada de matéria (geada do gelo) ou clarão
 uniform float lavagem = 0.62;
 uniform float aresta = 1.0;
 uniform float atmos_on = 1.0;
@@ -34,6 +34,8 @@ uniform sampler2D tex_pedra_n : filter_linear_mipmap, repeat_enable;
 uniform float tex_k = 0.0;
 uniform float tex_esc = 0.9;
 global uniform float dbg;
+uniform float oclui = 0.0;         // expedição: fungos gigantes e colunas abrem um furo pontilhado na frente do herói
+global uniform vec4 oclusao;       // xyz: herói do jogador, w: 1 liga
 varying vec3 wp;
 varying vec3 wn;
 void vertex() {
@@ -54,6 +56,22 @@ void vertex() {
 }
 vec3 sat(vec3 c, float s) { return mix(vec3(luma(c)), c, s); }
 void fragment() {
+	if (oclui > 0.0 && oclusao.w > 0.0) {
+		vec3 camp = (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+		vec3 alvo = oclusao.xyz + vec3(0.0, 0.7, 0.0);
+		vec3 dd = alvo - camp;
+		float L = length(dd);
+		dd /= L;
+		float tt = dot(wp - camp, dd);
+		float rr = length((wp - camp) - dd * tt);
+		if (tt > 0.0 && tt < L - 0.7 && wp.y > oclusao.y + 0.45) {
+			float kk = 1.0 - smoothstep(1.3, 2.7, rr);
+			float bb = fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.9898, 78.233))) * 43758.5453);
+			if (bb < kk * 0.82) {
+				discard;
+			}
+		}
+	}
 	vec3 base = vc(COLOR.rgb) * tom;
 	base = mix(vec3(luma(base)), base, 1.12);   // acrílica: cor chapada um pouco mais saturada
 	float ao = UV2.x;
@@ -116,7 +134,7 @@ void fragment() {
 		vec3 pr = primer * (0.8 + 0.15 * up + 0.25 * ed) * mix(0.75, 1.0, 1.0 - w);
 		P = mix(pr, P, m);
 	}
-	// 7) pincelada de matéria por cima (resina, cal): cobre com brilho pintado
+	// 7) pincelada de matéria por cima (gelo, cal): cobre com brilho pintado
 	P = mix(P, tingir.rgb * (0.9 + 0.3 * up), tingir.a * (0.35 + 0.65 * smoothstep(0.3, 0.7, vnoise(wp.xz * 18.0 + wp.y * 9.0))));
 	// piso de valor: o herói nunca afunda no escuro
 	P = max(P, P / max(luma(P), 0.001) * piso * step(0.0005, luma(P)));

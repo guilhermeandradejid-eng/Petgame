@@ -1,0 +1,36 @@
+{
+ "id": "terco_sal_grosso",
+ "nome": "Terço de Sal Grosso",
+ "raridade": "cobre",
+ "materia": "sal",
+ "estilo": "laco",
+ "papel": "ponte",
+ "pilha_max": 2,
+ "classe": "clerigo",
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "O Martelo Sagrado deixa Sal no próximo golpe dos aliados a 3 m.",
+ "efeitos": [
+  {
+   "gancho": "on_skill",
+   "filtro": {
+    "tecnica_id": "martelo"
+   },
+   "acao": "carregar_proximo_golpe",
+   "params": {
+    "materia": "sal",
+    "forca": 1.0,
+    "aliados_raio": 3.0
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 23
+}

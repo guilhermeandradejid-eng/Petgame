@@ -1,0 +1,33 @@
+{
+ "id": "concha_afogado",
+ "nome": "Concha de Afogado",
+ "raridade": "cobre",
+ "materia": "agua",
+ "estilo": "laco",
+ "papel": "ponte",
+ "pilha_max": 2,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": false,
+ "texto_curto": "Aliados molhados tomam -15% de dano de fogo e não queimam.",
+ "efeitos": [
+  {
+   "gancho": "passivo",
+   "filtro": {},
+   "acao": "mod_stat",
+   "params": {
+    "stat": "resist_fogo_molhado_pct",
+    "valor": 15
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 8
+}

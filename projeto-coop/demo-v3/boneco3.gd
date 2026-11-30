@@ -477,3 +477,121 @@ func _soltas_passo(congelado: bool) -> void:
 		no.rotate(s[2], float(s[3]) * dt)
 		s[1] = v
 		s[4] = float(s[4]) + 1.0
+
+
+# ------------------------------------------------------------------ v3 combate: ANIMAÇÕES COMPOSTAS no próprio rig
+# Monta um clipe novo (Animation) a partir dos clipes do GLB, sem sair do Godot:
+#   segs:  [[clipe, t0, t1, dur], ...]  trechos concatenados com o tempo remapeado (segura, acelera, volta);
+#   op.pernas: clipe em laço para quadril e pernas (ex.: "corre" sob a pose de escudo da Investida);
+#   op.extras: {osso: [[t, Vector3 graus], ...]}  rotação somada por cima (local do osso), interpolada;
+#   op.quadril: [[t, Vector3 m], ...]  deslocamento do quadril (salto, agachar) no espaço do esqueleto.
+# O clipe entra na biblioteca do AnimationPlayer do boneco e toca como qualquer outro (pose(), dur(), tem()).
+const PERNAS := ["hips", "thigh.L", "joelho.L", "shin.L", "foot.L", "thigh.R", "joelho.R", "shin.R", "foot.R", "quadril_aux.L", "quadril_aux.R"]
+
+func compor(nome_clipe: String, segs: Array, op := {}) -> void:
+	if ap == null or ap.has_animation(nome_clipe):
+		return
+	var total := 0.0
+	for sg in segs:
+		total += float(sg[3])
+	var an := Animation.new()
+	an.length = total
+	an.loop_mode = Animation.LOOP_LINEAR if op.get("loop", false) else Animation.LOOP_NONE
+	var fonte: Animation = ap.get_animation(String(segs[0][0]))
+	var pernas: Animation = ap.get_animation(String(op["pernas"])) if op.has("pernas") else null
+	var extras: Dictionary = op.get("extras", {})
+	var quad: Array = op.get("quadril", [])
+	var passo := 1.0 / 30.0
+	var nq := int(ceil(total / passo)) + 1
+	# trilhas por (osso, tipo): as do clipe-fonte + ossos dos extras/quadril que não tenham trilha.
+	# (a busca é pelo NOME DO OSSO, não pelo caminho: instâncias do mesmo GLB podem ter caminhos diferentes)
+	var caminhos := {}
+	var pref := ""
+	for t in fonte.get_track_count():
+		var tp := fonte.track_get_type(t)
+		if tp == Animation.TYPE_POSITION_3D or tp == Animation.TYPE_ROTATION_3D or tp == Animation.TYPE_SCALE_3D:
+			var ps := String(fonte.track_get_path(t))
+			if pref == "":
+				pref = ps.split(":")[0]
+			caminhos["%s|%d" % [ps.split(":")[1], tp]] = [ps.split(":")[1], tp, fonte.track_get_path(t)]
+	for osso in extras:
+		var bn := skel.get_bone_name(osso_i(osso))
+		if not caminhos.has("%s|%d" % [bn, Animation.TYPE_ROTATION_3D]):
+			caminhos["%s|%d" % [bn, Animation.TYPE_ROTATION_3D]] = [bn, Animation.TYPE_ROTATION_3D, NodePath("%s:%s" % [pref, bn])]
+	var hips := skel.get_bone_name(osso_i("hips"))
+	if not quad.is_empty() and not caminhos.has("%s|%d" % [hips, Animation.TYPE_POSITION_3D]):
+		caminhos["%s|%d" % [hips, Animation.TYPE_POSITION_3D]] = [hips, Animation.TYPE_POSITION_3D, NodePath("%s:%s" % [pref, hips])]
+	var mapas := {}
+	for k in caminhos:
+		var osso: String = caminhos[k][0]
+		var tp: int = caminhos[k][1]
+		var pth: NodePath = caminhos[k][2]
+		var bi := skel.find_bone(osso)
+		var nt := an.add_track(tp)
+		an.track_set_path(nt, pth)
+		var base := _base_osso(osso)
+		var usa_pernas: bool = pernas != null and base in PERNAS
+		for qi in nq:
+			var t := minf(qi * passo, total)
+			var acc := 0.0
+			var clip := String(segs[0][0]); var ts := float(segs[0][1])
+			for sg in segs:
+				var d := float(sg[3])
+				if t <= acc + d + 1e-5:
+					var u := (t - acc) / maxf(d, 1e-4)
+					clip = String(sg[0]); ts = lerpf(float(sg[1]), float(sg[2]), clampf(u, 0.0, 1.0))
+					break
+				acc += d
+			var a_src: Animation = ap.get_animation(clip)
+			if usa_pernas:
+				a_src = pernas
+				ts = fposmod(t, pernas.length)
+			var ti := _trilha_osso(a_src, osso, tp, mapas)
+			match tp:
+				Animation.TYPE_ROTATION_3D:
+					var q: Quaternion = a_src.rotation_track_interpolate(ti, ts) if ti >= 0 else (skel.get_bone_rest(bi).basis.get_rotation_quaternion() if bi >= 0 else Quaternion())
+					if extras.has(base):
+						var ev := _interp(extras[base], t)
+						q = q * Quaternion.from_euler(ev * (PI / 180.0))
+					an.rotation_track_insert_key(nt, t, q)
+				Animation.TYPE_POSITION_3D:
+					var p: Vector3 = a_src.position_track_interpolate(ti, ts) if ti >= 0 else (skel.get_bone_rest(bi).origin if bi >= 0 else Vector3.ZERO)
+					if base == "hips" and not quad.is_empty():
+						p += _interp(quad, t)
+					an.position_track_insert_key(nt, t, p)
+				Animation.TYPE_SCALE_3D:
+					var s3: Vector3 = a_src.scale_track_interpolate(ti, ts) if ti >= 0 else Vector3.ONE
+					an.scale_track_insert_key(nt, t, s3)
+	var lib: AnimationLibrary = ap.get_animation_library("")
+	lib.add_animation(nome_clipe, an)
+
+# o GLTFDocument dá nomes únicos aos ossos das instâncias seguintes do mesmo GLB ("hips_2", "thigh.L_3")
+static func _base_osso(n: String) -> String:
+	var i := n.rfind("_")
+	while i > 0 and n.substr(i + 1).is_valid_int():
+		n = n.substr(0, i)
+		i = n.rfind("_")
+	return n
+
+func _trilha_osso(a: Animation, osso: String, tp: int, mapas: Dictionary) -> int:
+	if not mapas.has(a):
+		var m := {}
+		for t in a.get_track_count():
+			var ps := String(a.track_get_path(t))
+			if ps.contains(":"):
+				m["%s|%d" % [ps.split(":")[1], a.track_get_type(t)]] = t
+		mapas[a] = m
+	return int(mapas[a].get("%s|%d" % [osso, tp], -1))
+
+static func _interp(chaves: Array, t: float) -> Vector3:
+	if chaves.is_empty():
+		return Vector3.ZERO
+	if t <= float(chaves[0][0]):
+		return chaves[0][1]
+	for i in chaves.size() - 1:
+		var a: Array = chaves[i]; var b: Array = chaves[i + 1]
+		if t <= float(b[0]):
+			var u := (t - float(a[0])) / maxf(float(b[0]) - float(a[0]), 1e-4)
+			u = u * u * (3.0 - 2.0 * u)
+			return (a[1] as Vector3).lerp(b[1], u)
+	return chaves[-1][1]

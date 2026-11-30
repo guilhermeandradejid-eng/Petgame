@@ -1,0 +1,49 @@
+{
+ "id": "juramento_ferro",
+ "nome": "Juramento de Ferro",
+ "raridade": "prata",
+ "materia": "neutra",
+ "estilo": "laco",
+ "papel": "colheita",
+ "pilha_max": 1,
+ "classe": "cavaleiro",
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "Aliado ferido a 5 m: +1 Juramento (até 5, +6% cada); o finalizador gasta tudo.",
+ "efeitos": [
+  {
+   "gancho": "on_aliado_ferido",
+   "filtro": {
+    "distancia": 5.0
+   },
+   "acao": "juramento",
+   "params": {
+    "max": 5
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  },
+  {
+   "gancho": "pre_hit",
+   "filtro": {
+    "e_finalizador": true
+   },
+   "acao": "gastar_juramento",
+   "params": {
+    "pct": 6
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 18
+}

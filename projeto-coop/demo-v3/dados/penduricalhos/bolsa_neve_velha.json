@@ -1,0 +1,61 @@
+{
+ "id": "bolsa_neve_velha",
+ "nome": "Bolsa de Neve Velha",
+ "raridade": "prata",
+ "materia": "gelo",
+ "estilo": "laco",
+ "papel": "ponte",
+ "pilha_max": 2,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [
+  "casca",
+  "co-op"
+ ],
+ "registro_inicial": false,
+ "texto_curto": "Casca de Gelo que você põe dura +2 s; ao absorver raio, carrega Estalo no próximo golpe do aliado.",
+ "efeitos": [
+  {
+   "gancho": "on_status_aplicado",
+   "filtro": {
+    "status": "casca_gelo",
+    "alvo": "aliado",
+    "fonte": "eu"
+   },
+   "acao": "estender_status",
+   "params": {
+    "segundos": 2.0
+   },
+   "pilha": {
+    "modo": "decrescente",
+    "fatores": [
+     1.0,
+     0.7,
+     0.5
+    ]
+   },
+   "alvo_efeito": "auto"
+  },
+  {
+   "gancho": "on_status_absorveu",
+   "filtro": {
+    "status": "casca_gelo",
+    "materia_absorvida": "estalo",
+    "fonte_status": "eu"
+   },
+   "acao": "carregar_proximo_golpe",
+   "params": {
+    "materia": "estalo",
+    "forca": 0.75
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "portador_do_status"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 3
+}

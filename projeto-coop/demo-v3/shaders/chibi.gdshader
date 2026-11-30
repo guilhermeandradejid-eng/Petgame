@@ -24,6 +24,12 @@ uniform float valor = 1.0;
 uniform vec3 lanterna_pos = vec3(0.0, -100.0, 0.0);
 uniform float lanterna_k = 0.0;
 uniform vec4 lanterna_cor : source_color = vec4(1.0, 0.7, 0.4, 1.0);
+// opcional (desligado por padrão, não muda nada se não for usado): brilho do cabelo que escorrega com a luz.
+// tex_anel = <nome>_anel.png (máscara do anel pintado no bloco de cabelo do atlas); lido em UV + (0, N.H * anel_desloc).
+uniform sampler2D tex_anel : hint_default_black, filter_linear_mipmap, repeat_disable;
+uniform float anel_k = 0.0;
+uniform float anel_desloc = 0.06;
+uniform vec4 anel_cor : source_color = vec4(1.0, 0.97, 0.9, 1.0);
 
 varying vec3 v_flags;
 varying vec3 v_wpos;
@@ -58,4 +64,9 @@ void light() {
 	float ndl = dot(NORMAL, LIGHT);
 	float w = clamp((ndl + wrap) / (1.0 + wrap), 0.0, 1.0);
 	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * w / PI;
+	if (anel_k > 0.0) {
+		vec3 hv = normalize(LIGHT + VIEW);
+		float an = texture(tex_anel, UV + vec2(0.0, dot(NORMAL, hv) * anel_desloc)).r;
+		DIFFUSE_LIGHT += an * anel_cor.rgb * anel_k * LIGHT_COLOR * ATTENUATION * smoothstep(0.0, 0.3, ndl);
+	}
 }

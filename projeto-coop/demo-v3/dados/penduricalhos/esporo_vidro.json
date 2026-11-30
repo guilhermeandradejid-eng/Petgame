@@ -1,0 +1,37 @@
+{
+ "id": "esporo_vidro",
+ "nome": "Esporo em Vidro",
+ "raridade": "cobre",
+ "materia": "esporo",
+ "estilo": "passo",
+ "papel": "fonte",
+ "pilha_max": 2,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "A cada 8 s, a esquiva deixa Esporo no chão (-2 s por cópia).",
+ "efeitos": [
+  {
+   "gancho": "on_dodge",
+   "filtro": {},
+   "acao": "pintar_celula",
+   "params": {
+    "materia": "esporo",
+    "R": 1.0,
+    "dur": 6.0
+   },
+   "pilha": {
+    "modo": "recarga",
+    "fatores": [
+     0.75
+    ]
+   },
+   "alvo_efeito": "auto",
+   "recarga_interna": 8.0
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 15
+}

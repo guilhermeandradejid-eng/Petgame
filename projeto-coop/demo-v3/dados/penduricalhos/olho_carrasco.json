@@ -1,0 +1,41 @@
+{
+ "id": "olho_carrasco",
+ "nome": "Olho de Carrasco",
+ "raridade": "cobre",
+ "materia": "neutra",
+ "estilo": "fio",
+ "papel": "colheita",
+ "pilha_max": 3,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "25% de crítico (x2) em inimigos presos, congelados ou atordoados.",
+ "efeitos": [
+  {
+   "gancho": "pre_hit",
+   "filtro": {
+    "status": [
+     "congelado",
+     "atordoado",
+     "preso"
+    ]
+   },
+   "acao": "critico",
+   "params": {
+    "chance": 25,
+    "mult": 2.0
+   },
+   "pilha": {
+    "modo": "teto",
+    "fatores": [
+     60.0
+    ]
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": null
+}

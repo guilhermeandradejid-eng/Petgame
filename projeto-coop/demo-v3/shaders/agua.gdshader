@@ -1,4 +1,4 @@
-// Água de resina com verniz: a única superfície brilhante. Preta, espelhada; reflexo barato (céu pintado da caverna,
+// Água escura com verniz: a única superfície brilhante. Preta, espelhada; reflexo barato (céu pintado da caverna,
 // a Coluna, as luzes de herói e o clarão da reação), anéis de chuva e a Corrente correndo em linhas.
 shader_type spatial;
 render_mode unshaded, shadows_disabled, world_vertex_coords;

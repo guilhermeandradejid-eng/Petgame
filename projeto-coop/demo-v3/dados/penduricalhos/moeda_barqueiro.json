@@ -1,0 +1,33 @@
+{
+ "id": "moeda_barqueiro",
+ "nome": "Moeda do Barqueiro",
+ "raridade": "cobre",
+ "materia": "neutra",
+ "estilo": "peso",
+ "papel": "colheita",
+ "pilha_max": 2,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "+3% de dano a cada 10 kg de Carga.",
+ "efeitos": [
+  {
+   "gancho": "passivo",
+   "filtro": {},
+   "acao": "mod_stat",
+   "params": {
+    "stat": "dano_pct_por_10kg",
+    "valor": 3
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 25
+}

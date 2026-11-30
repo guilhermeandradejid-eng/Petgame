@@ -1,0 +1,78 @@
+{
+ "id": "dente_de_sino",
+ "nome": "Dente-de-Sino",
+ "raridade": "amaldicoada",
+ "materia": "neutra",
+ "estilo": "oracao",
+ "papel": "colheita",
+ "pilha_max": 1,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": {
+  "preco": [
+   {
+    "gancho": "on_fase_respiracao",
+    "filtro": {
+     "fase": "prende"
+    },
+    "acao": "bloquear_acao",
+    "params": {
+     "acao": "esquiva"
+    },
+    "pilha": {
+     "modo": "linear",
+     "fatores": []
+    },
+    "alvo_efeito": "auto"
+   }
+  ],
+  "escopo": "individual",
+  "quebra": {
+   "evento": "on_skill_acertou",
+   "filtro": {
+    "fase": "prende",
+    "sem_dano": true
+   },
+   "contagem": 5
+  },
+  "apos_quebra": {
+   "escala_beneficio": 0.5,
+   "remove_preco": true
+  }
+ },
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "Habilidades recarregam 2x e causam +30%. PREÇO: na Prende não pode esquivar.",
+ "efeitos": [
+  {
+   "gancho": "passivo",
+   "filtro": {},
+   "acao": "mod_stat",
+   "params": {
+    "stat": "recarga_tecnica_bonus",
+    "valor": 1.0
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  },
+  {
+   "gancho": "passivo",
+   "filtro": {},
+   "acao": "mod_stat",
+   "params": {
+    "stat": "dano_tecnica_pct",
+    "valor": 30
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 30
+}

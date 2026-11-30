@@ -1,0 +1,37 @@
+{
+ "id": "pulmao_fungo",
+ "nome": "Pulmão de Fungo",
+ "raridade": "prata",
+ "materia": "esporo",
+ "estilo": "laco",
+ "papel": "ponte",
+ "pilha_max": 1,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": false,
+ "texto_curto": "Na Expira, você e aliados a 4 m curam 0,2/s.",
+ "efeitos": [
+  {
+   "gancho": "on_fase_respiracao",
+   "filtro": {
+    "fase": "expira"
+   },
+   "acao": "curar",
+   "params": {
+    "qtd": 0.2,
+    "grupo": true,
+    "raio": 4.0,
+    "por_segundo": true
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 16
+}

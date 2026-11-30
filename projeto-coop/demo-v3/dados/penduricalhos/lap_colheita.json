@@ -1,0 +1,37 @@
+{
+ "id": "lap_colheita",
+ "nome": "Lapidação: Colheita",
+ "raridade": "cobre",
+ "materia": "neutra",
+ "estilo": "oracao",
+ "papel": "colheita",
+ "pilha_max": 2,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [
+  "lapidacao"
+ ],
+ "registro_inicial": true,
+ "texto_curto": "Matar com uma habilidade cura 1.",
+ "efeitos": [
+  {
+   "gancho": "on_kill",
+   "filtro": {
+    "tecnica": true,
+    "fonte": "eu"
+   },
+   "acao": "curar",
+   "params": {
+    "qtd": 1.0
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": null
+}

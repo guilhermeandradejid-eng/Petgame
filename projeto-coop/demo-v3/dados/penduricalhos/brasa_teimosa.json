@@ -1,0 +1,51 @@
+{
+ "id": "brasa_teimosa",
+ "nome": "Brasa Teimosa",
+ "raridade": "prata",
+ "materia": "brasa",
+ "estilo": "peso",
+ "papel": "ponte",
+ "pilha_max": 1,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": false,
+ "texto_curto": "A queimadura não apaga na água; na poça vira Vapor.",
+ "efeitos": [
+  {
+   "gancho": "passivo",
+   "filtro": {},
+   "acao": "mod_stat",
+   "params": {
+    "stat": "queima_na_agua",
+    "valor": 1
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  },
+  {
+   "gancho": "on_status_aplicado",
+   "filtro": {
+    "status": "queimando",
+    "na_agua": true
+   },
+   "acao": "disparar_reacao",
+   "params": {
+    "reacao": "vapor",
+    "forca": 0.6
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto",
+   "recarga_interna": 2.0
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 12
+}

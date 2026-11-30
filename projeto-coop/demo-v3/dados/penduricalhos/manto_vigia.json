@@ -1,0 +1,37 @@
+{
+ "id": "manto_vigia",
+ "nome": "Manto de Vigia",
+ "raridade": "cobre",
+ "materia": "sal",
+ "estilo": "oracao",
+ "papel": "colheita",
+ "pilha_max": 2,
+ "classe": "clerigo",
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "A Bênção também dá escudo de 2 a quem curou (5 s).",
+ "efeitos": [
+  {
+   "gancho": "on_skill",
+   "filtro": {
+    "tecnica_id": "bencao"
+   },
+   "acao": "escudo",
+   "params": {
+    "qtd": 2.0,
+    "dur": 5.0,
+    "grupo": true,
+    "raio": 2.8
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": null
+}

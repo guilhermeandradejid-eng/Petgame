@@ -1,0 +1,35 @@
+{
+ "id": "lap_pavio_curto",
+ "nome": "Lapidação: Pavio Curto",
+ "raridade": "cobre",
+ "materia": "neutra",
+ "estilo": "oracao",
+ "papel": "colheita",
+ "pilha_max": 3,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [
+  "lapidacao"
+ ],
+ "registro_inicial": true,
+ "texto_curto": "Recarga das habilidades -12%.",
+ "efeitos": [
+  {
+   "gancho": "passivo",
+   "filtro": {},
+   "acao": "mod_stat",
+   "params": {
+    "stat": "recarga_tecnica_pct",
+    "valor": -12
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": null
+}

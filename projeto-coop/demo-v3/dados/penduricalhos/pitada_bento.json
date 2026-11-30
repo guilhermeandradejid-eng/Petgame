@@ -1,0 +1,40 @@
+{
+ "id": "pitada_bento",
+ "nome": "Pitada Bento",
+ "raridade": "chumbo",
+ "materia": "sal",
+ "estilo": "passo",
+ "papel": "fonte",
+ "pilha_max": 3,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "A esquiva perfeita consagra o chão onde você estava.",
+ "efeitos": [
+  {
+   "gancho": "on_dodge",
+   "filtro": {
+    "perfeita": true
+   },
+   "acao": "pintar_celula",
+   "params": {
+    "materia": "sal",
+    "R": 1.2,
+    "dur": 8.0
+   },
+   "pilha": {
+    "modo": "decrescente",
+    "fatores": [
+     1.0,
+     0.7,
+     0.5
+    ]
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 13
+}

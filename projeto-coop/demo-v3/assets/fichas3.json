@@ -189,7 +189,7 @@
    "projetil": {
     "tipo": "flecha",
     "vel": 14.0,
-    "materia": "resina"
+    "materia": "gelo"
    }
   },
   "ataque2": {
@@ -257,7 +257,7 @@
    "projetil": {
     "tipo": "flecha_carregada",
     "vel": 22.0,
-    "materia": "resina",
+    "materia": "gelo",
     "carga": [
      8,
      38
@@ -295,7 +295,7 @@
    "projetil": {
     "tipo": "flecha_carregada",
     "vel": 22.0,
-    "materia": "resina",
+    "materia": "gelo",
     "carga": [
      8,
      38

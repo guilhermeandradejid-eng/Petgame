@@ -1,0 +1,62 @@
+{
+ "id": "ancora_no_peito",
+ "nome": "Âncora no Peito",
+ "raridade": "amaldicoada",
+ "materia": "neutra",
+ "estilo": "passo",
+ "papel": "colheita",
+ "pilha_max": 1,
+ "classe": null,
+ "metade_de": null,
+ "maldicao": {
+  "preco": [
+   {
+    "gancho": "passivo",
+    "filtro": {},
+    "acao": "mod_stat",
+    "params": {
+     "stat": "esquiva_tombo",
+     "valor": 1
+    },
+    "pilha": {
+     "modo": "linear",
+     "fatores": []
+    },
+    "alvo_efeito": "auto"
+   }
+  ],
+  "escopo": "individual",
+  "quebra": {
+   "evento": "on_kill",
+   "filtro": {
+    "fonte": "eu"
+   },
+   "contagem": 25
+  },
+  "apos_quebra": {
+   "escala_beneficio": 0.5,
+   "remove_preco": true
+  }
+ },
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "+50% de vida máxima. PREÇO: a esquiva vira um tombo curto (1,5 m, sem invulnerável).",
+ "efeitos": [
+  {
+   "gancho": "passivo",
+   "filtro": {},
+   "acao": "mod_stat",
+   "params": {
+    "stat": "vida_max_pct",
+    "valor": 50
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": null
+}

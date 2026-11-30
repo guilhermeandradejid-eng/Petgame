@@ -1,0 +1,40 @@
+{
+ "id": "rastro_geada",
+ "nome": "Rastro de Geada",
+ "raridade": "cobre",
+ "materia": "gelo",
+ "estilo": "passo",
+ "papel": "fonte",
+ "pilha_max": 2,
+ "classe": "cavaleiro",
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "A Investida deixa um rastro de gelo no chão (inimigos escorregam e ficam gelados).",
+ "efeitos": [
+  {
+   "gancho": "on_skill",
+   "filtro": {
+    "tecnica_id": "investida"
+   },
+   "acao": "rastro_celulas",
+   "params": {
+    "materia": "gelo",
+    "R": 0.8,
+    "dur": 5.0
+   },
+   "pilha": {
+    "modo": "decrescente",
+    "fatores": [
+     1.0,
+     0.7,
+     0.5
+    ]
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": null
+}

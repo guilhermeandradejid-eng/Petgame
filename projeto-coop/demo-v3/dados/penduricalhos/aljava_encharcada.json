@@ -1,0 +1,37 @@
+{
+ "id": "aljava_encharcada",
+ "nome": "Aljava Encharcada",
+ "raridade": "prata",
+ "materia": "agua",
+ "estilo": "oracao",
+ "papel": "ponte",
+ "pilha_max": 1,
+ "classe": "arqueira",
+ "metade_de": null,
+ "maldicao": null,
+ "tags": [],
+ "registro_inicial": true,
+ "texto_curto": "A Chuva de Flechas também molha a área.",
+ "efeitos": [
+  {
+   "gancho": "on_skill",
+   "filtro": {
+    "tecnica_id": "salto_chuva"
+   },
+   "acao": "pintar_celula",
+   "params": {
+    "materia": "agua",
+    "R": 1.8,
+    "dur": 8.0,
+    "no_ponto": true
+   },
+   "pilha": {
+    "modo": "linear",
+    "fatores": []
+   },
+   "alvo_efeito": "auto"
+  }
+ ],
+ "efeitos_ligado": [],
+ "numero_design": 20
+}
