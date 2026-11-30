@@ -491,7 +491,7 @@ func montar_ponte_e_ninho() -> void:
 func montar_ponte() -> void:
 	var pai := no_de("ninho")
 	var pts: Array = D.CAMINHOS[3]["pts"]
-	var seg := P.malha("ponte_seg", {}, "mini")
+	var seg := P.malha("ponte_seg", {"madeira_k": 1.0, "madeira_eixo": 2.0}, "mini")   # v4: veio de madeira nas tábuas
 	var its := []
 	for i in pts.size() - 1:
 		var a: Vector2 = pts[i]; var b: Vector2 = pts[i + 1]
