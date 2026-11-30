@@ -236,6 +236,7 @@ func _montar_mapa() -> void:
 	mapa.encontro_concluido.connect(_ex_concluido)
 	mapa.bau_aberto.connect(_ex_bau)
 	mapa.ouro_pego.connect(_ex_ouro)
+	mapa.perigo_ambiente.connect(_ex_perigo)
 	mapa.placa_mudou.connect(func(id, af): _log("placa %s %s" % [id, "afundou" if af else "soltou"]))
 	mapa.cofre_destrancado.connect(func(id): _log("cofre destrancado " + id); _foto_em("ruina_cofre", 20))
 	mapa.segredo_aberto.connect(func(): _log("segredo aberto"); _foto_em("ruina_segredo", 30))
@@ -526,6 +527,17 @@ func _ex_escolheu(b, id) -> void:
 func _ex_ouro(q: int, total: int, pos: Vector3) -> void:
 	hud.numero(pos + Vector3(0, 1.0, 0), "+%d ouro" % q, Color(1.0, 0.82, 0.3), 26, "habilidade")
 	_log("ouro +%d (total %d)" % [q, total])
+
+# v4: o cenário fere (estalactite da Poça): quem estiver no raio toma o golpe, herói ou inimigo
+func _ex_perigo(pos: Vector3, raio: float, dano: float) -> void:
+	for b in em_campo():
+		var d := Vector3(b.global_position.x - pos.x, 0, b.global_position.z - pos.z)
+		if d.length() < raio:
+			dano_heroi(b, dano, d.normalized() if d.length() > 0.05 else Vector3.BACK, "estalactite")
+	for c in vivos():
+		if Vector2(c.global_position.x - pos.x, c.global_position.z - pos.z).length() < raio + 0.2:
+			ferir(c, dano * 3.0)
+	_log("estalactite caiu em %.1f, %.1f" % [pos.x, pos.z])
 
 func _ex_pegou(hr) -> void:
 	_log("badalo pego por %s" % hr.nome)

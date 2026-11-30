@@ -24,12 +24,19 @@ uniform vec3 sol_dir = vec3(0.1, 1.0, 0.25);
 // r2 (cenário): cáusticas no fundo raso
 uniform sampler2D tex_caustica : filter_linear_mipmap, repeat_enable;
 uniform float caustica_k = 0.0;
+// v4 (cenário): a margem sai da PROFUNDIDADE REAL (assada do terreno em fase.gd montar_agua): v = 0,25 + prof/0,8 x 0,75
+// (0 = 0,27 m acima da água, 0,25 = a linha d'água). A espuma fica exatamente onde a água encontra o chão.
+uniform sampler2D prof_tex : filter_linear, repeat_disable;
+uniform vec4 prof_ret = vec4(0.0, 0.0, 1.0, 1.0);   // origem xz e tamanho do retângulo da textura
+uniform float tem_prof = 0.0;
+uniform vec3 queda = vec3(0.0, 0.0, -999.0);         // onde a cascata bate na água: correnteza e respingos
+uniform vec2 cortina = vec2(-999.0, 3.2);            // x e meia-largura da cortina da cascata (reflexo), z = queda.z - 1,5
 global uniform float dbg;
 varying vec3 wp;
 void vertex() { wp = VERTEX; }
 float hs1(float x) { return fract(sin(x * 91.3458) * 47453.5453); }
 float lnz1(float x) { float i = floor(x); return mix(hs1(i), hs1(i + 1.0), fract(x)); }
-float anel(vec2 p, float t, float seed) {
+float anel(vec2 p, float t, float seed, float lim) {
 	vec2 cell = floor(p * 2.6);
 	vec2 f = fract(p * 2.6) - 0.5;
 	float h = h21(cell + seed);
@@ -39,19 +46,29 @@ float anel(vec2 p, float t, float seed) {
 	// r2b: anel de chuva contínuo e fino (1 px medido na própria distância), some por alfa
 	float dd = abs(r - ph * 0.32);
 	float fw = max(fwidth(r), 1e-4);
-	float ring = (1.0 - smoothstep(fw * 0.5, fw * 1.5, dd)) * (1.0 - ph) * step(0.72, h) * 0.6;
+	float ring = (1.0 - smoothstep(fw * 0.5, fw * 1.5, dd)) * (1.0 - ph) * step(lim, h) * 0.6;
 	return ring;
 }
 void fragment() {
 	vec2 q = (wp.xz - centro.xz) / raio;
 	float rr = length(q);
 	float eb = rr + (vnoise(wp.xz * 1.5) - 0.5) * 0.25;
-	float borda = smoothstep(1.0, 0.82, eb);
-	if (borda < 0.5) discard;
+	// v4: profundidade (0 = linha d'água, 1 = 0,8 m); sem a textura, cai na elipse antiga
+	float pf = (0.91 - eb) * 1.28;
+	if (tem_prof > 0.5) pf = (texture(prof_tex, (wp.xz - prof_ret.xy) / prof_ret.zw).r - 0.25) / 0.75;
+	if (pf < 0.003) discard;
 	vec3 V = normalize(CAMERA_POSITION_WORLD - wp);
-	// anéis de chuva perturbam a normal
-	float rg = anel(wp.xz, tempo, 0.0) + anel(wp.xz + 0.37, tempo * 1.1 + 0.3, 5.0);
-	vec3 n = normalize(vec3(dFdx(rg) * -3.0, 1.0, dFdy(rg) * -3.0));
+	// v4: correnteza que sai da queda d'água: estrias compridas que correm para longe dela
+	vec2 rq = wp.xz - queda.xz;
+	float dq = length(rq);
+	float angq = atan(rq.x, -rq.y);
+	float fl = vnoise(vec2(angq * 13.0, dq * 0.8 - tempo * 0.75)) * 0.7 + vnoise(vec2(angq * 31.0 + 3.0, dq * 1.7 - tempo * 1.1)) * 0.3;
+	float corre = smoothstep(0.5, 1.4, dq) * smoothstep(8.5, 3.0, dq) * smoothstep(0.04, 0.2, pf);
+	// anéis: chuva de respingo só perto da queda; no resto, um gotejo raro do teto
+	float perto = smoothstep(5.0, 1.5, dq);
+	float fora_margem = smoothstep(0.04, 0.14, pf);
+	float rg = (anel(wp.xz, tempo, 0.0, mix(0.985, 0.6, perto)) + anel(wp.xz + 0.37, tempo * 1.1 + 0.3, 5.0, mix(0.997, 0.7, perto))) * fora_margem;
+	vec3 n = normalize(vec3(dFdx(rg) * -3.0 + (fl - 0.5) * 0.06 * corre, 1.0, dFdy(rg) * -3.0));
 	vec3 r = reflect(-V, n);
 	// "céu" refletido: o teto escuro da caverna com um rasgo dourado (a Coluna) e o brilho ciano dos fungos
 	vec3 col = vec3(0.006, 0.008, 0.013);
@@ -83,8 +100,17 @@ void fragment() {
 			col += vec3(1.0, 0.62, 0.28) * k * (0.8 + 0.2 * sin(tempo * 11.0 + float(i) * 2.0));
 		}
 	}
-	// v3: beira rasa (vê-se o fundo de pedra e musgo sob a água) e a linha d'água clara
-	float raso = smoothstep(0.66, 0.84, eb);
+	// v4: o reflexo da cortina da cascata (estria fria e vertical, que escorre)
+	if (cortina.x > -900.0 && r.z < -0.05) {
+		float tz = (queda.z - 1.5 - wp.z) / r.z;
+		vec2 hc = vec2(wp.x + r.x * tz, wp.y + r.y * tz);
+		float dentro = smoothstep(cortina.y, cortina.y * 0.6, abs(hc.x - cortina.x)) * smoothstep(0.0, 2.0, hc.y) * step(0.0, tz);
+		float fio = vnoise(vec2(hc.x * 5.0, hc.y * 0.25 + tempo * 2.2)) * 0.6 + vnoise(vec2(hc.x * 13.0, hc.y * 0.5 + tempo * 3.0)) * 0.4;
+		col += vec3(0.022, 0.034, 0.042) * dentro * (0.15 + 0.85 * smoothstep(0.5, 0.85, fio));
+	}
+	// v4: beira rasa pela profundidade real (vê-se o fundo de pedra e musgo sob a água); fundo frio no meio
+	float raso = smoothstep(0.32, 0.04, pf);
+	col += vec3(0.003, 0.01, 0.014) * smoothstep(0.15, 0.55, pf);
 	vec3 fundo = mix(vec3(0.016, 0.02, 0.016), vec3(0.03, 0.034, 0.026), vnoise(wp.xz * 5.0));
 	fundo *= 0.8 + 0.4 * smoothstep(0.55, 0.8, vnoise(wp.xz * 3.0 + tempo * 0.3) * 0.5 + vnoise(wp.xz * 7.0 - tempo * 0.4) * 0.5);
 	if (caustica_k > 0.0) {
@@ -93,8 +119,20 @@ void fragment() {
 		fundo += vec3(0.16, 0.3, 0.32) * pow(min(c1, c2) * 1.6, 2.0) * 0.08 * caustica_k;
 	}
 	col = mix(col, col * 0.4 + fundo, raso * 0.85);
-	float linha = smoothstep(0.835, 0.85, eb) * (1.0 - smoothstep(0.85, 0.87, eb));
-	col += vec3(0.05, 0.06, 0.07) * linha;
+	// v4: correnteza (estrias claras finas) e a espuma de beira: faixa recortada e quebrada onde a água toca o chão,
+	// com a linha molhada escura logo por dentro (sem a 'linha d'água' flutuante da elipse antiga)
+	float est = smoothstep(0.62, 0.72, fl) * (1.0 - smoothstep(0.78, 0.9, fl));
+	col += vec3(0.045, 0.06, 0.07) * est * corre * (0.6 + 0.4 * perto);
+	float br = vnoise(wp.xz * 5.0 + vec2(tempo * 0.25, -tempo * 0.18)) * 0.65 + vnoise(wp.xz * 13.0 - tempo * 0.3) * 0.35;
+	float em = (0.065 - pf) * 9.0 + (br - 0.5) * 1.5 - smoothstep(0.55, 0.75, vnoise(wp.xz * 1.3 + 4.0)) * 0.45;
+	float aw = fwidth(em) + 0.02;
+	float espuma = smoothstep(-aw, aw, em) * smoothstep(0.0, 0.012, pf);
+	float molhado = smoothstep(-0.35, -0.1, em) * (1.0 - espuma);
+	col = mix(col, col * 0.55, molhado * 0.7);
+	col = mix(col, vec3(0.1, 0.12, 0.13) * (0.85 + 0.3 * br), espuma * 0.9);
+	// espuma da queda: manchas que se desfazem na água agitada
+	float eq = smoothstep(0.62, 0.8, vnoise(wp.xz * 3.5 - rq / max(dq, 0.01) * tempo * 0.8) + perto * 0.35 - 0.2) * perto * fora_margem;
+	col = mix(col, vec3(0.09, 0.11, 0.125), eq * 0.6);
 	// verniz: fresnel e anéis claros
 	float fr = pow(1.0 - clamp(dot(vec3(0, 1, 0), V), 0.0, 1.0), 3.0);
 	col += vec3(0.04, 0.05, 0.06) * fr + vec3(0.12, 0.13, 0.15) * rg * 0.5;

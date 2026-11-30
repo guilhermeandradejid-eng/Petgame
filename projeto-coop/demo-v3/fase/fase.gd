@@ -142,6 +142,7 @@ func construir(opts := {}) -> void:
 	montar_marcos()
 	montar_ponte_e_ninho()
 	montar_baus_sacos_placas()
+	montar_composicao()
 	montar_clima()
 	for e in D.ENCONTROS:
 		encontros[e["id"]] = {"st": "espera", "onda": -1, "vivos": 0, "total": 0, "def": e}
@@ -150,6 +151,10 @@ func construir(opts := {}) -> void:
 # v4: registre aqui os filtros de chão (antes de montar_chao/montar_espalho). Uma linha por frente de cenário.
 func preparar_filtros() -> void:
 	pass
+	# frente ninho/composição: o anel do ninho, o acampamento do Pouso e as peças da composição não levam grama;
+	# o pré-passo põe pedregulhos, montes da guilda e pedras da fogueira no espalho (as MultiMesh que já existem)
+	filtros_chao.append(_ocupado_frente_ninho)
+	_prepasso_composicao()
 
 func chao_livre(p: Vector3) -> bool:
 	for f in filtros_chao:
@@ -297,6 +302,13 @@ func montar_agua() -> void:
 	agua_mat.set_shader_parameter("raio", pa["r"])
 	agua_mat.set_shader_parameter("tex_caustica", P.tex_cen("caustica"))
 	agua_mat.set_shader_parameter("caustica_k", 1.0)
+	# v4: profundidade real assada do terreno (a margem, a espuma e o raso casam com o chão de verdade)
+	var ret := Rect2(Vector2(c3.x, c3.z) - pm.size * 0.5, pm.size)
+	agua_mat.set_shader_parameter("prof_tex", _tex_profundidade(ret, c3.y))
+	agua_mat.set_shader_parameter("prof_ret", Vector4(ret.position.x, ret.position.y, ret.size.x, ret.size.y))
+	agua_mat.set_shader_parameter("tem_prof", 1.0)
+	agua_mat.set_shader_parameter("queda", Vector3(D.CASCATA["x"], c3.y, float(D.CASCATA["z"]) + 1.9))
+	agua_mat.set_shader_parameter("cortina", Vector2(D.CASCATA["x"], float(D.CASCATA["larg"]) * 0.5))
 	ag.material_override = agua_mat
 	ag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pai.add_child(ag)
@@ -307,6 +319,8 @@ func montar_agua() -> void:
 	gl.position = c3 + Vector3(0, 0.03, 0)
 	gelo_mat = ShaderMaterial.new(); gelo_mat.shader = load("res://fase/gelo_poca.gdshader")
 	gelo_mat.set_shader_parameter("centro", c3); gelo_mat.set_shader_parameter("raio", pa["r"])
+	for k in ["prof_tex", "prof_ret", "tem_prof"]:
+		gelo_mat.set_shader_parameter(k, agua_mat.get_shader_parameter(k))
 	gelo_mat.render_priority = 2
 	gl.material_override = gelo_mat
 	gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -388,9 +402,16 @@ func montar_pouso() -> void:
 	cesto_no = Node3D.new(); cesto_no.name = "cesto"
 	pp.add_child(cesto_no)
 	cesto_no.position = chao + Vector3(0, 0.0, 0)
-	P.inst(cesto_no, P.malha("cesto", {}, "mini"), Vector3.ZERO, 0.2, 1.0, pc)
+	# v4: cesto de vime trançado (fase/acampamento.gd) no lugar da gaiola de arame; a argola fica em y = 2,25
+	P.inst(cesto_no, Acampamento.cesto(pc), Vector3.ZERO, 0.2, 1.0, pc)
 	obstaculos["cesto"] = [D.CORDA, 0.75]
 	P.inst(pp, P.malha("estaca", {}, "mini"), Vector3(-2.6, ter.h(Vector2(-2.6, -4.6)), -4.6), -0.6, 0.8, pc)
+	# v4: o acampamento da guilda (fogueira, sacos de dormir, caixotes, barris, rolo de corda, placa com as rotas)
+	var ac: Dictionary = Acampamento.construir(pp, ter, pc)
+	obstaculos.merge(ac["obstaculos"])
+	luzes_lq.append(ac["luz"])
+	fogo_mat = ac["chama"]
+	P.luz_cartao(pp, ac["luz"], Color(1.0, 0.58, 0.22), 2.2, 0.85 if pc else 0.7)
 
 func montar_sino() -> void:
 	# ---- o Sino de Thessimor lá no fundo do abismo, aceso pela Forja (visto pelas fendas ao sul)
@@ -464,8 +485,9 @@ func montar_ponte() -> void:
 
 func montar_ninho() -> void:
 	var pai := no_de("ninho")
-	# o ninho do Carrasco e o berço com o Badalo
-	P.inst(pai, P.malha("ninho", {}, "mini"), Vector3(D.NINHO_C.x, ter.h(D.NINHO_C), D.NINHO_C.y), 0.3, 1.25, pc)
+	# o ninho do Carrasco (v4: procedural, fase/ninho_proc.gd) e o berço com o Badalo
+	var ninho: Dictionary = NinhoProc.construir(pai, ter, D.NINHO_C, pc)
+	obstaculos.merge(ninho["obstaculos"])
 	var bp := Vector3(D.PESADO["p"].x, ter.h(D.PESADO["p"]), D.PESADO["p"].y)
 	P.inst(pai, P.malha("berco", {}, "mini"), bp, 0.2, 1.0, pc)
 	obstaculos["berco"] = [D.PESADO["p"], 0.75]
@@ -490,6 +512,73 @@ func montar_ninho() -> void:
 	fx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fx.name = "feixe_badalo"
 	pai.add_child(fx)
+
+# ================================================================== v4: frente ninho/água/pouso/composição
+# (funções desta frente: ninho procedural, composição das bordas, acampamento do Pouso, Mata e Trilha)
+const NinhoProc = preload("res://fase/ninho_proc.gd")
+const Acampamento = preload("res://fase/acampamento.gd")
+const Composicao = preload("res://fase/composicao.gd")
+const Interativos = preload("res://fase/interativos.gd")
+# v4: o cenário fere (estalactite que cai na luta da Poça): a frente de combate aplica em quem estiver no raio
+# (heróis: dano; inimigos: dano x 3)
+signal perigo_ambiente(pos: Vector3, raio: float, dano: float)
+var fogo_mat: ShaderMaterial        # a chama da fogueira do Pouso (o tempo anda em _poca_passo)
+var interativos = null              # urnas quebráveis e estalactites (fase/interativos.gd)
+var _ocupa_grade := {}              # célula de 2 m -> [[centro, raio]]: onde a vegetação não nasce (esta frente)
+
+func _ocupar(c: Vector2, r: float) -> void:
+	for gx in range(floori((c.x - r) / 2.0), floori((c.x + r) / 2.0) + 1):
+		for gz in range(floori((c.y - r) / 2.0), floori((c.y + r) / 2.0) + 1):
+			var k := Vector2i(gx, gz)
+			if not _ocupa_grade.has(k):
+				_ocupa_grade[k] = []
+			_ocupa_grade[k].append([c, r])
+
+func _ocupado_frente_ninho(p: Vector3) -> bool:
+	var q := Vector2(p.x, p.z)
+	if NinhoProc.no_anel(q - D.NINHO_C):
+		return true
+	for o in _ocupa_grade.get(Vector2i(floori(q.x / 2.0), floori(q.y / 2.0)), []):
+		if q.distance_squared_to(o[0]) < float(o[1]) * float(o[1]):
+			return true
+	return false
+
+# pré-passo (antes de montar_espalho): peças da composição nas categorias que já existem (sem chamada nova)
+func _prepasso_composicao() -> void:
+	var t0 := Time.get_ticks_usec()
+	# o espalho vem do cache (um Resource que pode seguir vivo de uma corrida anterior): copia antes de acrescentar
+	var E: Dictionary = ter.espalho.duplicate()
+	for cat in E:
+		E[cat] = (E[cat] as Array).duplicate()
+	ter.espalho = E
+	for o in Acampamento.ocupado():
+		_ocupar(o[0], o[1])
+	Acampamento.pedras_fogueira(ter, ter.espalho)
+	for o in Composicao.enriquecer(ter, ter.espalho):
+		_ocupar(o[0], o[1])
+	print("FASE v4 pré-passo da composição em %d ms" % ((Time.get_ticks_usec() - t0) / 1000))
+
+# montagem das peças novas da composição (cristais, estalagmites, Mata e Trilha); chamada de construir()
+func montar_composicao() -> void:
+	var t0 := Time.get_ticks_usec()
+	var r: Dictionary = Composicao.montar(self, ter, pc)
+	interativos = Interativos.new()
+	obstaculos.merge(interativos.montar(self, ter, pc))
+	print("FASE v4 composição (cristais, estalagmites, Mata e Trilha, interativos) em %d ms" % ((Time.get_ticks_usec() - t0) / 1000))
+	obstaculos.merge(r.get("obstaculos", {}))
+	pocas_frias.append_array(r.get("pocas_frias", []))
+
+# profundidade da poça assada numa textura R8 (0,15 m por texel): v = 0,25 + prof/0,8 x 0,75, com sinal (acima
+# da água fica abaixo de 0,25), assim a interpolação acha a linha d'água no lugar certo
+func _tex_profundidade(ret: Rect2, y_agua: float) -> ImageTexture:
+	var w := 112; var hh := 76
+	var img := Image.create(w, hh, false, Image.FORMAT_R8)
+	for j in hh:
+		for i in w:
+			var p := ret.position + Vector2((i + 0.5) / w * ret.size.x, (j + 0.5) / hh * ret.size.y)
+			var prof := y_agua - ter.h(p)
+			img.set_pixel(i, j, Color(clampf(0.25 + prof / 0.8 * 0.75, 0.0, 1.0), 0, 0))
+	return ImageTexture.create_from_image(img)
 
 func montar_baus_sacos_placas() -> void:
 	# v4: dividida em baús, sacos e placas
@@ -672,6 +761,10 @@ func _poca_passo(dt: float) -> void:
 	agua_mat.set_shader_parameter("corrente", poca["corrente"])
 	poca["corrente_t"] = float(poca["corrente_t"]) + dt * 60.0
 	agua_mat.set_shader_parameter("corrente_t", poca["corrente_t"])
+	if fogo_mat:
+		fogo_mat.set_shader_parameter("tempo", t)
+	if interativos != null and fase == "exploracao":
+		interativos.passo(dt)
 
 func mult_velocidade(heroi) -> float:
 	return float(D.PESADO["lento"]) if pesado["portador"] == heroi and heroi != null else 1.0
@@ -1098,6 +1191,7 @@ func estado_placas() -> Dictionary:
 # ------------------------------------------------------------------ segredo (golpe médio/pesado na parede rachada)
 # a frente de combate chama em todo golpe com área: forca 1 = leve, 2 = médio, 3 = pesado
 func golpe_em(p: Vector3, raio: float, forca := 2) -> void:
+	if interativos != null: interativos.golpe(p, raio, forca)   # v4: urnas quebráveis
 	if segredo_aberto_ or forca < 2:
 		return
 	if (Vector2(p.x, p.z) - D.PAREDE_SEGREDO["p"]).length() < raio + float(D.PAREDE_SEGREDO["r"]) + 0.3:

@@ -6,6 +6,9 @@ uniform vec3 centro = vec3(0.0);
 uniform vec2 raio = vec2(6.8, 4.6);
 uniform float k = 0.0;
 uniform float tempo = 0.0;
+uniform sampler2D prof_tex : filter_linear, repeat_disable;   // v4: a mesma profundidade da água (fase.gd)
+uniform vec4 prof_ret = vec4(0.0, 0.0, 1.0, 1.0);
+uniform float tem_prof = 0.0;
 varying vec3 wp;
 void vertex() { wp = VERTEX; }
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -25,7 +28,10 @@ void fragment() {
 	float rr = length(q);
 	// o gelo cresce da borda para o meio (k) e some do meio para a borda no degelo
 	float frente = 1.0 - k * 1.05;
-	float dentro = smoothstep(0.92, 0.86, rr) * smoothstep(frente - 0.04, frente + 0.04, 0.92 - rr);
+	float beira = smoothstep(0.92, 0.86, rr);
+	// v4: com a profundidade real, o gelo vai até a margem de verdade (a mesma da água)
+	if (tem_prof > 0.5) beira = smoothstep(0.0, 0.03, (texture(prof_tex, (wp.xz - prof_ret.xy) / prof_ret.zw).r - 0.25) / 0.75);
+	float dentro = beira * smoothstep(frente - 0.04, frente + 0.04, 0.92 - min(rr, 0.92));
 	if (dentro < 0.01) discard;
 	vec2 c1 = cel(wp.xz * 0.9);
 	vec2 c2 = cel(wp.xz * 2.7 + 3.0);
