@@ -324,6 +324,8 @@ pesados; a câmera lenta extra só acontece no último inimigo de cada onda.
 - v4: o limiar da carga no toque (16 quadros) não foi testado com dedo de verdade; o aparar é generoso contra o Guarda;
   no iPhone (qualidade baixa) os gramados são mais ralos que no PC; a montagem da fase ficou mais longa (~0,4 s no PC
   com a CPU disputada; conferir no iPhone). O teste foi todo com render por software (llvmpipe), sem aparelho.
+- v4: com 3 aliados batendo nele, o Guarda Afundado ainda passa boa parte da luta em reação de dano (o Carrasco já
+  voltou a usar a fase 2 normalmente); ajustar jogando.
 - A planta do andar é fixa: não há variação procedural.
 - Os aliados de IA reaparecem atrás do jogador quando ficam presos ou longe; no teste isso aconteceu cerca de 20
   vezes numa corrida, quase sempre logo depois de uma luta.
