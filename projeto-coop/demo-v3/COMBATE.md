@@ -190,3 +190,73 @@ Quimica.veio = "degelo"                             # Veio do andar
 | `testes_reliquias.txt` | saída dos testes automáticos dos Penduricalhos |
 
 Cada pasta tem `log.txt` (linhas `JOGADOR`, `ANCORA`, `ROTEIRO`) e `folha.png` (as capturas lado a lado).
+
+## v4: inimigos (repertório novo, telegrafia com forma, afixos de elite, diretor de ataques)
+
+Pedido: "gameplay repetitiva sem variações de ataques". Cada tipo ganhou golpes ou sequências novas com os clipes que
+já existiam: em `GOLPES` (jogo.gd) a chave é o nome do golpe e `clip` é o clipe tocado (padrão: a própria chave), então
+um golpe novo reaproveita animação sem quebrar as chaves antigas (`ataque`/`ataque2`/`ataque3`, que relíquias e log usam).
+
+| Inimigo | Golpe novo | Como funciona | Como desviar |
+|---|---|---|---|
+| Afogado | **Bote** (`bote`) | de 2 a 3,6 m: carga (faixa no chão), corre 2,4 m em linha e termina num tapa. Da Ruína em diante, os Afogados a até 4 m **seguem o bote com 8-16 q de atraso** (bando) | sair de lado da faixa; o escudo do Cavaleiro para a corrida |
+| Aranha | **Salto** (`salto`) | de 2,6 a 5,5 m: pula (arco de 0,9 m) e cai na marca do alvo (raio 0,9) | a marca segue o alvo até 70% da carga e depois trava: saia dela |
+| Guarda | **Investida de escudo** (`investida`) | carga de 4,5 m em linha. Se não acertar ninguém (ou se o herói atravessar com a esquiva), fica **cansado 60 q** de costas | esquivar de lado e bater pelas costas (x1,5 de elite) |
+| Guarda | **Varrida -> Pancada** | a varrida (arco) encadeia na pancada com carga curta de 18 q (50%, Ruína em diante); a varrida também sai contra um herói só | depois da varrida, sair da frente |
+| Cultista | **Rajada** (`rajada`) | 3 piches em cerco: no alvo e a 1,3 m de cada lado (corta a fuga lateral) | correr para a frente ou para trás, não para o lado |
+| Brotado | **Chuva de esporos** (`chuva`) | de 2 a 5 m: 4 bolas em arco caem a até 2,2 m do alvo; cada uma vira uma nuvem pequena (R 0,85, 150 q, 0,5/s; o 1º dano sai 20 q depois) | as marcas verdes ficam no chão durante o voo |
+| Carrasco | **Decapitação dupla** (`decap2`, fase 2) | depois da decapitação vem outra, com nova mira e mais alcance (2,8 m) | a segunda faixa aparece com carga de 28 q |
+| Carrasco | **Onda de choque** (salto, fase 2) | o pouso solta um anel que cresce de 1,2 a 4,5 m (0,09 m/q, 1 de dano) | atravessar o anel com a esquiva (i-frames); quem tomou o salto não toma a onda |
+| Carrasco | **Giro -> Salto** (fase 2) | se o alvo fugir para 2,6-6 m depois do giro, o salto sai com carga de 26 q (80%) | não fugir em linha reta logo depois do giro |
+
+- **Investida e salto andam a cada quadro com `limitar()`** (`investida_inimigo`, `pulo_inimigo`): deslizam na beira e
+  param na parede ou na coluna; nunca jogam o inimigo no abismo. O arco vertical do salto fica em `surge_y`. A marca do
+  salto já nasce dentro do alcance do pulo (`salto_min`..`salto_max`): fugir para além dele é desviar.
+- **Sequências**: campos `seq`, `seq_p`, `seq_tele`, `seq_fase`, `seq_min`, `seq_dist`. A sequência é sorteada no
+  começo do golpe e sai logo depois do trecho ativo (sem a recuperação inteira) se o alvo estiver na faixa de distância.
+- **Dificuldade (`min`)**: 1 Mata, 2 Ruína, 3 Poça, 4 Ninho e subida (na Arena, metade da onda). Bote e Salto já
+  aparecem na Mata, mas com recarga x1,4 e sem bando; Rajada, Chuva, Investida e a sequência do Guarda só da Ruína em
+  diante. Os golpes novos têm recargas longas (340-740 q) e a primeira vez sai 90-240 q depois de surgir.
+
+### Telegrafia com a forma real (fx/fx_chao.gdshader, desenho 6)
+
+A marca no chão agora tem a forma do golpe: **cone e arco em setor** a partir do corpo (uniform `setor` = cosseno do
+meio ângulo, `setor_dir`), com as bordas retas desenhadas; **linha e investida em faixa** (uniform novo `larg` > 0 =
+meia largura em UV, ao longo de `setor_dir`) que cresce do começo para a ponta; **vários projéteis, várias marcas** (uma
+por mira; a marca de pouso do piche e do esporo fica no chão durante o voo); **onda de choque em anel** (`larg` < 0) com
+o alcance máximo marcado. O disco continua sendo o padrão (pulso, reviver e estouro não mudaram). Chave das marcas:
+`300000 + inimigo*32 + golpe*4 + marca` (cada nó tem raio fixo: a grade da marca é criada no 1º uso); voo
+`440000`/`440100`, onda `430000`.
+
+### Afixos de elite (inimigos comuns)
+
+| Afixo | Contorno | Efeito |
+|---|---|---|
+| Blindado | dourado, mais grosso, corpo 1,12x | vida x1,6; só golpe pesado (carga cheia, Execução, aparar) o interrompe, também andando |
+| Veloz | ciano | anda x1,35, carga x1,25 mais rápida, recarga x0,7 |
+| Explosivo | magenta | ao morrer: pavio de 0,9 s (anel no chão, o corpo pisca) e estouro de 2 em 1,6 m que fere heróis **e** inimigos (empurre-o para o grupo) |
+
+Chance pela área: Mata 0%, Ruína 12%, Poça 18%, Ninho e subida 25%; na Arena, da onda 4 em diante (12% + 3% por onda,
+até 25%). No máximo 1 afixado vivo no iPhone (qualidade baixa) e 2 no PC; nunca em elite (Guarda, Carrasco) nem no
+treino; o Brotado não sai Explosivo (já estoura). O nome aparece ao surgir e a primeira vez de cada afixo mostra a dica.
+Custo zero de desenho: o contorno já é um passe do material, só mudam `cor` e `px`. `recolher()` limpa o afixo (o
+conjunto de inimigos é reaproveitado).
+
+### Diretor de ataques
+
+`pode()` conta na hora os outros inimigos comuns (não elite) em carga ou ataque contra o **mesmo herói**: corpo a corpo
+no máximo 2 no iPhone e 3 no PC; à distância (piche, teia, chuva, nuvem, puxa) 1 por herói. Elites e chefe ficam de
+fora; quem segue o bando do bote também passa pelo diretor. Quem fica sem vez **ronda** num anel em volta do alvo
+(`rondar()`), indo e voltando de lado, em vez de ficar parado encostado.
+
+### Testes
+
+- `afixo=blindado|veloz|explosivo` força o afixo em todo inimigo comum que surgir (respeita o limite; `afixo=0` desliga).
+- `diretor=1`: confere o diretor a cada quadro (`DIRETOR max corpo N dist N`; `DIRETOR EXCEDEU` se passar do limite) e
+  mede o dano recebido pelos heróis (`DANO q... total ... quedas ...` a cada 10 s).
+- `semente_ia=N`: sorteios repetíveis (a corrida sem render e a captura saem iguais no começo).
+- `fotos_golpes=N` (com `fotos=<pasta>`): foto das N primeiras cargas (`<tipo>_<golpe>_tN`) e golpes (`..._gN`) de cada
+  golpe, da onda de choque e do pavio do Explosivo.
+- Log: `INIMIGO golpe <tipo> <golpe> acertou|errou|lancou N q<quadro>`, `INIMIGO encadeia`, `INIMIGO bando`,
+  `INIMIGO cansado`, `AFIXO <tipo> <afixo>`, `ESTOURO <tipo>`. Golpes por tipo:
+  `grep "INIMIGO golpe" log | awk '{print $3,$4}' | sort | uniq -c`.

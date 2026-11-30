@@ -50,24 +50,67 @@ const FI := {
 	"carrasco": {"nome": "Carrasco de Thessimor", "vida": 90.0, "onda": 0.0, "vel": 1.0, "corre": 1.9, "alt": 1.95, "kb": 0.2, "elite": true, "chefe": true},
 	"treino": {"nome": "Inimigo de treino", "vida": 99999.0, "onda": 0.0, "vel": 0.0, "corre": 0.0, "alt": 1.6, "kb": 0.15},
 }
-# golpes: telegrafia, dano, forma da área (cone/arco/area/linha/giro/salto/piche/teia/nuvem/puxa) e recarga em quadros
+# golpes: telegrafia, dano, forma da área (cone/arco/area/linha/giro/salto/piche/teia/nuvem/puxa/investida/chuva) e
+# recarga em quadros. v4 (repertório novo): a CHAVE é o nome do golpe e "clip" o clipe tocado (padrão: a chave), assim
+# um golpe novo reaproveita os clipes que existem. Campos opcionais: clip_vel (velocidade do clipe), tele_vel (x na
+# carga), min (dificuldade mínima: 1 Mata, 2 Ruína, 3 Poça, 4 Ninho e subida; na Arena, metade da onda; os golpes
+# novos têm "min" e recarga x1,4 na Mata), n + padrao (vários projéteis, uma marca por projétil), investida (m) +
+# inv_q (quadros) + larg (meia largura) + clip_fim (golpe no fim da corrida) + cansa (atordoado se errar), pulo
+# (altura do arco) + salto_min/salto_max, onda (anel do pouso), seq/seq_p/seq_tele/seq_fase/seq_min/seq_dist (encadeia).
 const GOLPES := {
 	"afogado": {"ataque": {"tele": "telegrafa", "dano": 1.0, "forma": "cone", "alc": 1.3, "cone": 0.2, "cd": [70, 130]},
-		"ataque2": {"tele": "telegrafa2", "dano": 1.0, "forma": "cone", "alc": 1.45, "cone": 0.45, "cd": [240, 360]}},
+		"ataque2": {"tele": "telegrafa2", "dano": 1.0, "forma": "cone", "alc": 1.45, "cone": 0.45, "cd": [240, 360]},
+		# bote: corre 2,4 m em linha e termina num tapa; os Afogados em volta seguem com 8-16 q de atraso (bando)
+		"bote": {"clip": "corre", "clip_vel": 1.6, "clip_fim": "ataque", "tele": "telegrafa2", "tele_vel": 0.9, "dano": 1.0,
+			"forma": "investida", "investida": 2.4, "inv_q": 17, "larg": 0.5, "alc": 0.9, "cone": 0.2, "cd": [340, 500], "kb": 0.5, "min": 1}},
 	"lanterneiro": {"ataque": {"tele": "telegrafa", "dano": 1.0, "forma": "cone", "alc": 1.2, "cone": 0.3, "cd": [90, 150]},
 		"ataque2": {"tele": "telegrafa2", "dano": 0.0, "forma": "puxa", "alc": 4.0, "cd": [420, 600]}},
 	"guarda": {"ataque": {"tele": "telegrafa", "dano": 3.0, "forma": "area", "alc": 1.0, "raio": 1.3, "cd": [110, 170], "kb": 0.9},
-		"ataque2": {"tele": "telegrafa2", "dano": 2.0, "forma": "arco", "alc": 1.9, "cone": -0.17, "cd": [150, 220], "kb": 0.7}},
+		# a varrida encadeia na pancada (50%, carga curta de 18 q)
+		"ataque2": {"tele": "telegrafa2", "dano": 2.0, "forma": "arco", "alc": 1.9, "cone": -0.17, "cd": [150, 220], "kb": 0.7,
+			"seq": "ataque", "seq_p": 0.5, "seq_tele": 18, "seq_min": 2, "seq_dist": [0.0, 2.3]},
+		# investida de escudo: carga de 4,5 m; se não acertar ninguém fica cansado 60 q, de costas para quem desviou
+		"investida": {"clip": "corre", "clip_vel": 1.4, "tele": "telegrafa2", "tele_vel": 0.85, "dano": 2.0, "forma": "investida",
+			"investida": 4.5, "inv_q": 32, "larg": 0.6, "alc": 0.4, "cansa": 60, "cd": [440, 620], "kb": 1.0, "min": 2}},
 	"aranha": {"ataque": {"tele": "telegrafa", "dano": 1.0, "forma": "cone", "alc": 1.0, "cone": 0.3, "cd": [100, 160]},
-		"ataque2": {"tele": "telegrafa2", "dano": 0.0, "forma": "teia", "alc": 6.0, "cd": [300, 420]}},
+		"ataque2": {"tele": "telegrafa2", "dano": 0.0, "forma": "teia", "alc": 6.0, "cd": [300, 420]},
+		# salto: pula de 2-5,5 m e cai na marca do alvo (o bote esticado, com arco de 0,9 m)
+		"salto": {"clip": "ataque", "clip_vel": 0.62, "tele": "telegrafa", "tele_vel": 0.85, "dano": 1.0, "forma": "salto", "raio": 0.9,
+			"pulo": 0.9, "salto_min": 2.0, "salto_max": 5.5, "cd": [380, 540], "kb": 0.5, "min": 1}},
 	"cultista": {"ataque": {"tele": "telegrafa", "dano": 1.0, "forma": "piche", "alc": 7.0, "cd": [120, 200]},
-		"ataque2": {"tele": "telegrafa2", "dano": 1.0, "forma": "cone", "alc": 1.15, "cone": 0.2, "cd": [80, 120]}},
+		"ataque2": {"tele": "telegrafa2", "dano": 1.0, "forma": "cone", "alc": 1.15, "cone": 0.2, "cd": [80, 120]},
+		# rajada: 3 piches em cerco (no alvo e a 1,3 m de cada lado: corta a fuga lateral)
+		"rajada": {"clip": "ataque", "tele": "telegrafa", "tele_vel": 0.8, "dano": 1.0, "forma": "piche", "n": 3, "padrao": "cerco",
+			"lado": 1.3, "alc": 7.0, "cd": [500, 680], "min": 2}},
 	"brotado": {"ataque": {"tele": "telegrafa", "dano": 2.0, "forma": "area", "alc": 0.75, "raio": 0.9, "cd": [110, 170], "kb": 0.5},
-		"ataque2": {"tele": "telegrafa2", "dano": 0.5, "forma": "nuvem", "alc": 1.8, "cd": [300, 420]}},
-	"carrasco": {"ataque": {"tele": "telegrafa", "dano": 3.0, "forma": "linha", "alc": 2.2, "larg": 0.6, "cd": [120, 180], "kb": 1.1},
-		"ataque2": {"tele": "telegrafa2", "dano": 2.0, "forma": "giro", "raio": 1.6, "cd": [200, 280], "kb": 0.9},
-		"ataque3": {"tele": "telegrafa3", "dano": 3.0, "forma": "salto", "raio": 2.2, "alc": 1.6, "cd": [260, 360], "kb": 1.3}},
+		"ataque2": {"tele": "telegrafa2", "dano": 0.5, "forma": "nuvem", "alc": 1.8, "cd": [300, 420]},
+		# chuva de esporos: 4 bolas em arco caem a até 2,2 m do alvo e viram nuvens pequenas
+		"chuva": {"clip": "ataque2", "tele": "telegrafa2", "tele_vel": 0.85, "dano": 0.5, "forma": "chuva", "n": 4, "padrao": "chuva",
+			"alc": 2.2, "raio": 0.85, "cd": [540, 740], "min": 2}},
+	"carrasco": {"ataque": {"tele": "telegrafa", "dano": 3.0, "forma": "linha", "alc": 2.2, "larg": 0.6, "cd": [120, 180], "kb": 1.1,
+			"seq": "decap2", "seq_p": 1.0, "seq_tele": 28, "seq_fase": 2, "seq_dist": [0.0, 3.6]},
+		# o giro encadeia no salto se o alvo fugir para mais de 2,6 m (fase 2)
+		"ataque2": {"tele": "telegrafa2", "dano": 2.0, "forma": "giro", "raio": 1.6, "cd": [200, 280], "kb": 0.9,
+			"seq": "ataque3", "seq_p": 0.8, "seq_tele": 26, "seq_fase": 2, "seq_dist": [2.6, 6.0]},
+		# o salto solta a ONDA DE CHOQUE da ficha: anel que cresce até 4,5 m (atravessa-se com a esquiva)
+		"ataque3": {"tele": "telegrafa3", "dano": 3.0, "forma": "salto", "raio": 2.2, "alc": 1.6, "cd": [260, 360], "kb": 1.3,
+			"salto_min": 1.0, "salto_max": 3.2, "onda": {"r0": 1.2, "v": 0.09, "rmax": 4.5, "dano": 1.0}},
+		# fase 2: a decapitação vem em dupla, com nova mira e mais alcance (o 1º golpe empurra o alvo)
+		"decap2": {"clip": "ataque", "tele": "telegrafa", "dano": 3.0, "forma": "linha", "alc": 2.8, "larg": 0.6, "cd": [1, 1], "kb": 1.1}},
 }
+# formas "à distância" para o diretor de ataques (as outras contam como corpo a corpo)
+const VEZ_DIST := ["piche", "teia", "chuva", "nuvem", "puxa"]
+# v4 AFIXOS DE ELITE (inimigos comuns): contorno colorido e mais grosso, o nome ao surgir. Chance pela dificuldade
+# da área (Mata 0, Ruína 12%, Poça 18%, Ninho e subida 25%; Arena a partir da onda 4); 1 vivo no iPhone, 2 no PC.
+const AFIXOS := {
+	"blindado": {"nome": "Blindado", "vida": 1.6, "escala": 1.12, "cor": Color(0.95, 0.78, 0.35), "px": 3.2,
+		"dica": "contorno dourado: mais vida, só golpe pesado o interrompe"},
+	"veloz": {"nome": "Veloz", "vel_k": 1.35, "tele_k": 1.25, "cd_k": 0.7, "cor": Color(0.35, 0.9, 1.0), "px": 2.8,
+		"dica": "contorno ciano: anda, carrega e ataca mais rápido"},
+	"explosivo": {"nome": "Explosivo", "pavio": 54, "cor": Color(1.0, 0.25, 0.4), "px": 2.8,
+		"dica": "contorno magenta: estoura ao morrer e fere todos em volta"},
+}
+const AFIXO_CHANCE := [0.0, 0.0, 0.12, 0.18, 0.25, 0.25]   # por dificuldade (0..5)
 # velocidade da telegrafia (o clipe de carga esticado: < 1 = mais tempo para ler)
 const TELE_VEL := {"afogado": 0.8, "lanterneiro": 0.8, "guarda": 0.7, "aranha": 0.75, "cultista": 0.85, "brotado": 0.8, "carrasco": 0.72}
 const PITCH_VOZ := {"afogado": 1.0, "lanterneiro": 1.15, "aranha": 1.6, "cultista": 0.8, "brotado": 0.65, "guarda": 0.8, "carrasco": 0.7}
@@ -140,6 +183,10 @@ var projeteis: Array = []
 var pocas: Array = []
 var pocas_id := 0
 var nuvens: Array = []
+var ondas: Array = []        # v4: ondas de choque no chão (salto do Carrasco): {p, r0, v, rmax, dano, f0, acertados, id}
+var ondas_id := 0
+var proj_n := 0              # v4: contador dos projéteis (marca de pouso de cada um)
+var afixos_vistos := {}      # v4: afixo -> true (a dica aparece na primeira vez)
 var sel_heroi := 0
 var alvo_jog = null
 var titulo_btns: Array = []
@@ -527,7 +574,7 @@ func ligar_treino(on: bool) -> void:
 		for x in inimigos:
 			if em_jogo.has(x) or morto.has(x):
 				recolher(x)
-		fila.clear(); projeteis.clear(); pocas.clear(); nuvens.clear()
+		fila.clear(); projeteis.clear(); pocas.clear(); nuvens.clear(); ondas.clear()
 		prox_onda = -1
 		var j = heroi()
 		var fw := Vector3(sin(j.rotation.y), 0, cos(j.rotation.y))
@@ -574,7 +621,7 @@ func recomecar(n: int) -> void:
 		recolher(c)
 	treino_on = false
 	textos_pausa()
-	fila.clear(); projeteis.clear(); pocas.clear(); nuvens.clear()
+	fila.clear(); projeteis.clear(); pocas.clear(); nuvens.clear(); ondas.clear()
 	for b in em_campo():
 		levantar(b, 1.0, false)
 	preso_ate.clear(); lento_ate.clear()
@@ -815,6 +862,9 @@ func blindado(c, nv: int) -> bool:
 	var st: String = d["st"]
 	if st == "urro" or st == "guarda":
 		return true
+	# afixo Blindado: só golpe pesado (carga cheia, Execução, aparar) o interrompe
+	if String(d.get("afixo", "")) == "blindado" and st in ["persegue", "tele", "ataca"] and nv < 2:
+		return true
 	if st == "ataca":
 		return elite(c) or nv < 2
 	if st == "tele":
@@ -930,6 +980,16 @@ func morrer(c) -> void:
 		_:
 			tocar(c, sf, anim, 1.0)
 			Som.tocar("ouvidor_morte", c.global_position, 1.0, {"pitch": PITCH_VOZ.get(n, 1.0)})
+			if String(d.get("afixo", "")) == "explosivo":
+				# afixo Explosivo: pavio de 0,9 s (anel no chão, o corpo pisca) e o estouro que fere heróis E inimigos
+				var pv: int = int(AFIXOS["explosivo"]["pavio"])
+				d["estouro"] = sf + pv
+				d["estouro_t0"] = sf
+				chao_q = maxi(chao_q, pv + 2)
+				Som.tocar("criatura_grunhido", c.global_position, 0.9, {"pitch": 0.6})
+				contato(sf + pv, func(): estouro(c))
+				foto_golpe(c, "pavio", "a", 30)
+				foto_golpe(c, "pavio", "b", pv + 3)
 			contato(sf + chao_q, func(): poeira_em(c.global_position, 4, 0.5))
 	# a morte toca até o chão e só então desfaz em tinta
 	var f_fx: int = sf + chao_q + 10
@@ -942,11 +1002,15 @@ func morrer(c) -> void:
 
 func estouro(c) -> void:
 	# o Brotado incha e estoura: fere heróis E inimigos em 1,6 m (cadeia com outros Brotados)
+	if not ia.has(c) or ia[c].get("st", "") != "morto":
+		return      # recolhido antes do pavio (recomeçar, treino)
 	var p: Vector3 = c.global_position
+	print("ESTOURO %s q%d" % [c.nome, sf])
 	J.golpe({"tremor": 0.45, "hitstop": 5, "zoom": 0.03, "peso": "pesado"}, p + Vector3(0, 0.5, 0), Vector3.DOWN, null, c, "estouro")
 	Som.tocar("brotado_estouro", p, 1.2)
 	poeira_em(p, 12, 1.1)
-	nuvens.append({"p": p + Vector3(0, 0.1, 0), "R": 1.4, "f0": sf, "f1": sf + 70, "dano": 0.0, "estouro": true})
+	nuvens.append({"p": p + Vector3(0, 0.1, 0), "R": 1.4, "f0": sf, "f1": sf + 70, "dano": 0.0, "estouro": true,
+		"cor": Color(0.7, 0.85, 0.45) if c.nome == "brotado" else Color(0.95, 0.35, 0.55)})
 	for b in de_pe():
 		var dv: Vector3 = b.global_position - p; dv.y = 0
 		if dv.length() < 1.6:
@@ -975,6 +1039,7 @@ func recolher(c) -> void:
 	c.soltas.clear()
 	trilha[c] = [[0, Vector3(-40, 0, -40), 0.0]]; agenda[c] = []; kb[c] = []
 	tocar(c, sf, "idle", 1.0, true)
+	limpar_afixo(c)      # o conjunto é reaproveitado: um Afogado comum não pode voltar dourado
 	if ia.has(c):
 		ia[c]["st"] = "fora"
 
@@ -1018,13 +1083,12 @@ func surgir(tp: String) -> bool:
 	vida_max[c] = hp
 	em_jogo[c] = true
 	c.visible = true
-	var cds := {}
-	for a in GOLPES.get(tp, {}):
-		cds[a] = sf + 60 + randi() % 90
-	ia[c] = {"st": "surge", "t0": sf, "dur": surge_q, "cd": cds, "cd_geral": sf + 50, "alvo": alvo, "furia": -1, "pulso": sf + 240 + randi() % 120,
-		"fase": 1, "foge_n": 0, "guarda_cd": sf + 120, "firme": -1, "i": inimigos.find(c)}
+	ia[c] = {"st": "surge", "t0": sf, "dur": surge_q, "cd": cds_iniciais(tp), "cd_geral": sf + 50, "alvo": alvo, "furia": -1, "pulso": sf + 240 + randi() % 120,
+		"fase": 1, "foge_n": 0, "guarda_cd": sf + 120, "firme": -1, "i": inimigos.find(c), "dific": clampi(int(float(onda + 1) * 0.5), 1, 4)}
 	estado[c] = {"acao": "surge", "s0": sf, "fc": {}, "combo": -1, "fim": sf}
 	c.todos("emis_k", 1.0)
+	# v4: afixo de elite a partir da onda 4 (12% subindo até 25%)
+	aplicar_afixo(c, sortear_afixo(tp, 0.0 if onda < 4 else minf(0.12 + 0.03 * float(onda - 4), 0.25)))
 	poeira_em(p, 8, 0.8)
 	respingo(p, 6, 0.6)
 	J.choque_cenario(chao(p), 0.4, 2.2)
@@ -1044,10 +1108,117 @@ func surgir(tp: String) -> bool:
 			J.tremer(0.45, Vector3.DOWN); J.soco(0.04)
 	return true
 
+# recarga inicial ao surgir: os golpes novos (com "min") demoram mais para a primeira vez
+func cds_iniciais(tp: String) -> Dictionary:
+	var cds := {}
+	for a in GOLPES.get(tp, {}):
+		cds[a] = sf + (90 + randi() % 150 if (GOLPES[tp][a] as Dictionary).has("min") else 60 + randi() % 90)
+	return cds
+
+# ---- v4 AFIXOS DE ELITE
+func sortear_afixo(tp: String, chance: float) -> String:
+	# nunca no Carrasco, no Guarda (já são elite) nem no treino; teste: afixo=blindado|veloz|explosivo força (afixo=0 desliga)
+	if bool(FI.get(tp, {}).get("elite", false)) or tp == "treino":
+		return ""
+	var forc := String(M.arg("afixo", "")) if M != null else ""
+	if forc != "":
+		chance = 1.0 if AFIXOS.has(forc) else 0.0
+	if chance <= 0.0 or randf() >= chance:
+		return ""
+	var n := 0
+	for o in vivos():
+		if String(ia[o].get("afixo", "")) != "":
+			n += 1
+	if n >= (1 if qualidade == 0 else 2):
+		return ""
+	var ops := ["blindado", "veloz", "explosivo"]
+	if tp == "brotado":
+		ops.erase("explosivo")      # o Brotado já estoura
+	if forc in ops:
+		return forc
+	return ops[randi() % ops.size()]
+
+func aplicar_afixo(c, af: String) -> void:
+	if af == "" or not AFIXOS.has(af):
+		return
+	var a: Dictionary = AFIXOS[af]
+	var d: Dictionary = ia[c]
+	d["afixo"] = af
+	d["vel_k"] = float(a.get("vel_k", 1.0))
+	d["tele_k"] = float(a.get("tele_k", 1.0))
+	d["cd_k"] = float(a.get("cd_k", 1.0))
+	var kv := float(a.get("vida", 1.0))
+	vida[c] = float(vida[c]) * kv
+	vida_max[c] = float(vida_max[c]) * kv
+	# o contorno já é um passe do material: só mudam os uniformes (cor e espessura); o Blindado fica maior
+	c.param(["contorno"], "cor", a["cor"])
+	c.param(["contorno"], "px", float(a["px"]))
+	c.scale = Vector3.ONE * float(a.get("escala", 1.0))
+	var nm: String = a["nome"]
+	hud.numero(c.global_position + Vector3(0, float(FI[c.nome]["alt"]) + 0.7, 0), nm, a["cor"], 26, "reacao")
+	if not afixos_vistos.has(af):
+		afixos_vistos[af] = true
+		hud.aviso("%s %s" % [FI[c.nome]["nome"], nm], String(a["dica"]), 2.4)
+	print("AFIXO %s %s vida %.1f q%d" % [c.nome, af, float(vida[c]), sf])
+
+func limpar_afixo(c) -> void:
+	c.param(["contorno"], "cor", Boneco3.CONTORNO.get(c.nome, Color(0.06, 0.04, 0.08)))
+	c.param(["contorno"], "px", 1.6)
+	c.scale = Vector3.ONE
+	if ia.has(c):
+		for k in ["afixo", "vel_k", "tele_k", "cd_k", "estouro", "estouro_t0"]:
+			ia[c].erase(k)
+
 # ---- IA: máquina de estados por papel
 func pode(c, atk: String) -> bool:
 	var d: Dictionary = ia[c]
-	return sf >= int(d["cd"].get(atk, 0)) and sf >= int(d["cd_geral"])
+	if sf < int(d["cd"].get(atk, 0)) or sf < int(d["cd_geral"]):
+		return false
+	if int(d.get("dific", 9)) < int(GOLPES[c.nome][atk].get("min", 0)):
+		return false
+	# E: diretor de ataques (comuns): sem vez, o golpe espera e o cérebro ronda em vez de ficar encostado
+	if not elite(c) and _vez_ocupada(c, atk):
+		d["sem_vez"] = sf
+		return false
+	return true
+
+func _vez_ocupada(c, atk: String) -> bool:
+	# conta na hora (sem estado) os OUTROS comuns que telegrafam ou atacam o mesmo herói: corpo a corpo, 2 no iPhone e
+	# 3 no PC; à distância (piche, teia, chuva, nuvem, puxa), 1 por herói. Elites e chefe ficam de fora.
+	var alvo = ia[c].get("alvo")
+	if alvo == null:
+		return false
+	var dist: bool = String(GOLPES[c.nome][atk]["forma"]) in VEZ_DIST
+	var n := 0
+	for o in vivos():
+		if o == c or elite(o) or not ia.has(o):
+			continue
+		var e: Dictionary = ia[o]
+		if not (String(e["st"]) in ["tele", "ataca"]) or e.get("alvo") != alvo or not e.has("atk"):
+			continue
+		var go: Dictionary = GOLPES.get(o.nome, {}).get(String(e["atk"]), {})
+		if go.is_empty():
+			continue
+		if (String(go["forma"]) in VEZ_DIST) == dist:
+			n += 1
+	return n >= (1 if dist else (2 if qualidade == 0 else 3))
+
+func rondar(c, d: Dictionary, alvo, R: float) -> void:
+	# sem vez (diretor) ou esperando o bando: ronda no anel de raio R, do próprio lado, indo e voltando de lado
+	var dv: Vector3 = c.global_position - alvo.global_position; dv.y = 0
+	var ang := atan2(dv.z, dv.x) + 0.5 * sin(t_real * 0.013 + float(d["i"]) * 1.7)
+	var anel: Vector3 = limitar(alvo.global_position + Vector3(cos(ang), 0, sin(ang)) * R, c.global_position)
+	if c.global_position.distance_to(anel) > 0.3:
+		ir(c, anel, false)
+	else:
+		ficar(c, alvo)
+
+func sorte(d: Dictionary) -> float:
+	# um sorteio por inimigo que dura 30 q (o cérebro roda todo quadro: sem isto, "50%" viraria "sempre")
+	if not d.has("sorte") or sf >= int(d.get("sorte_ate", 0)):
+		d["sorte"] = randf()
+		d["sorte_ate"] = sf + 30
+	return float(d["sorte"])
 
 func ir(c, p: Vector3, correr: bool, giro := 0.2) -> void:
 	var d: Dictionary = ia[c]
@@ -1056,7 +1227,7 @@ func ir(c, p: Vector3, correr: bool, giro := 0.2) -> void:
 		parar_i(c); return
 	var fi: Dictionary = FI[c.nome]
 	var furia: bool = sf < int(d["furia"])
-	var v: float = float(fi["corre"] if correr else fi["vel"]) * (1.45 if furia else 1.0)
+	var v: float = float(fi["corre"] if correr else fi["vel"]) * (1.45 if furia else 1.0) * float(d.get("vel_k", 1.0))
 	if c.nome == "carrasco" and int(d["fase"]) == 2:
 		v *= 1.2
 	andar(c, (dv.normalized() + separacao(c)).normalized(), v, anim_anda(c, correr), giro)
@@ -1170,18 +1341,27 @@ func ia_inimigo(c) -> void:
 		"tele":
 			tele_passo(c, d, k)
 		"ataca":
+			# v4: investida e salto andam a cada quadro com limitar() (nunca jogam o inimigo no abismo)
+			if d.has("inv"):
+				investida_inimigo(c, d)
+			if d.has("pulo"):
+				pulo_inimigo(c, d)
 			var cs: Array = d["contatos"]
 			while int(d["feitos"]) < cs.size() and sf >= int(cs[int(d["feitos"])]):
 				golpe_inimigo(c, String(d["atk"]), int(d["feitos"]))
 				d["feitos"] = int(d["feitos"]) + 1
+			if d.has("seq_em") and sf >= int(d["seq_em"]):
+				d.erase("seq_em")
+				if encadear(c, d):
+					return
 			if sf >= int(d["fim"]):
 				var g: Dictionary = GOLPES[n][d["atk"]]
-				var cd: Array = g["cd"]
-				var mult := 0.7 if (n == "carrasco" and int(d["fase"]) == 2) else 1.0
-				d["cd"][d["atk"]] = sf + int(float(randi_range(int(cd[0]), int(cd[1]))) * mult)
-				d["cd_geral"] = sf + 24 + randi() % 30
-				if n == "aranha" and d["atk"] == "ataque":
+				recarga(c, d, String(d["atk"]))
+				if n == "aranha" and d["atk"] in ["ataque", "salto"]:
 					d["recua_ate"] = sf + 120
+				if int(g.get("cansa", 0)) > 0 and not bool(d.get("acertou", false)):
+					cansar(c, int(g["cansa"]))
+					return
 				voltar(c)
 		"persegue":
 			cerebro(c, d)
@@ -1196,7 +1376,19 @@ func cerebro(c, d: Dictionary) -> void:
 	var dir := dv.normalized() if L > 0.01 else Vector3(0, 0, 1)
 	match n:
 		"afogado":
-			if L <= 1.1:
+			# bote em bando: um Afogado deu o bote perto; este segue com 8-16 q de atraso (se o diretor deixar)
+			if d.has("bando_em") and sf >= int(d["bando_em"]):
+				var ba = d["bando_alvo"]
+				var atraso := sf - int(d["bando_em"])
+				d.erase("bando_em"); d.erase("bando_alvo")
+				if ba != null and atraso < 40 and not caido.has(ba) and not fora(ba):
+					d["alvo"] = ba
+					var Lb := dist2(c, ba)
+					# quem segue o bando não espera a própria recarga do bote (só a geral e a vez do diretor)
+					if Lb > 1.0 and Lb < 4.4 and sf >= int(d["cd_geral"]) and not _vez_ocupada(c, "bote"):
+						ficar(c, ba); iniciar_golpe(c, "bote", ba, 0, true); return
+			var sem_vez := _vez_ocupada(c, "ataque")
+			if L <= 1.1 and not sem_vez:
 				ficar(c, alvo)
 				if absf(wrapf(yaw_para(c.global_position, alvo.global_position) - c.rotation.y, -PI, PI)) < 0.6:
 					var de_costas: bool = Vector3(sin(alvo.rotation.y), 0, cos(alvo.rotation.y)).dot(-dir) < 0.0
@@ -1205,18 +1397,16 @@ func cerebro(c, d: Dictionary) -> void:
 					elif pode(c, "ataque"):
 						iniciar_golpe(c, "ataque", alvo)
 				return
-			# bando: no máximo 2 atacando o mesmo herói; os outros rondam num anel de 1,8 m
+			# bote: de 2 a 3,6 m, corre em linha até o alvo
+			if L >= 2.0 and L <= 3.6 and sorte(d) < 0.5 and pode(c, "bote"):
+				ficar(c, alvo); iniciar_golpe(c, "bote", alvo); return
+			# bando: no máximo 2 atacando o mesmo herói (e o diretor); os outros rondam num anel de 1,9 m
 			var atacando := 0
 			for o in vivos():
 				if o != c and ia.has(o) and ia[o].get("alvo") == alvo and ia[o]["st"] in ["tele", "ataca"]:
 					atacando += 1
-			if atacando >= 2 and L < 3.4:
-				var ang: float = float(d["i"]) * 2.39 + t_real * 0.004
-				var anel: Vector3 = alvo.global_position + Vector3(cos(ang), 0, sin(ang)) * 1.9
-				if c.global_position.distance_to(anel) > 0.4:
-					ir(c, anel, false)
-				else:
-					ficar(c, alvo)
+			if (atacando >= 2 or sem_vez) and L < 3.4:
+				rondar(c, d, alvo, 1.9)
 				return
 			ir(c, alvo.global_position, L > 4.5)
 		"lanterneiro":
@@ -1257,6 +1447,10 @@ func cerebro(c, d: Dictionary) -> void:
 				ficar(c, alvo); iniciar_golpe(c, "ataque", alvo); return
 			if preso:
 				ir(c, alvo.global_position, true); return
+			# salto na marca (de longe) ou teia: quando os dois estão prontos, o sorteio decide
+			var salto_ok: bool = L >= 2.6 and L <= 5.5 and sorte(d) < 0.55
+			if salto_ok and pode(c, "salto"):
+				ficar(c, alvo); iniciar_golpe(c, "salto", alvo); return
 			if pode(c, "ataque2") and L < 6.0 and L > 2.4:
 				ficar(c, alvo); iniciar_golpe(c, "ataque2", alvo); return
 			# ronda a 4,5 m em zigue-zague (recua mais depois do bote)
@@ -1282,13 +1476,17 @@ func cerebro(c, d: Dictionary) -> void:
 				return
 			if L < 1.3 and pode(c, "ataque2"):
 				ficar(c, alvo); iniciar_golpe(c, "ataque2", alvo); return
-			if L <= 7.0 and L >= 2.4 and pode(c, "ataque"):
+			if L <= 7.0 and L >= 2.4:
 				var cuspindo := 0
 				for o in vivos():
 					if o != c and o.nome == "cultista" and ia[o]["st"] == "tele" and ia[o].get("alvo") == alvo:
 						cuspindo += 1
 				if cuspindo < 2:
-					ficar(c, alvo); iniciar_golpe(c, "ataque", alvo); return
+					# rajada em cerco (às vezes) ou o piche de sempre
+					if sorte(d) < 0.45 and pode(c, "rajada"):
+						ficar(c, alvo); iniciar_golpe(c, "rajada", alvo); return
+					if pode(c, "ataque"):
+						ficar(c, alvo); iniciar_golpe(c, "ataque", alvo); return
 			if L < 4.6:
 				ir(c, limitar(c.global_position - dir * 1.5), false)
 			elif L > 6.8:
@@ -1298,6 +1496,8 @@ func cerebro(c, d: Dictionary) -> void:
 		"brotado":
 			var pouca: bool = float(vida[c]) < float(vida_max[c]) * 0.3
 			if L < 1.15:
+				if _vez_ocupada(c, "ataque"):
+					rondar(c, d, alvo, 1.7); return
 				ficar(c, alvo)
 				if pode(c, "ataque2") and (frente_n(c, 1.8) >= 2 or randf() < 0.3):
 					iniciar_golpe(c, "ataque2", alvo)
@@ -1306,6 +1506,9 @@ func cerebro(c, d: Dictionary) -> void:
 				return
 			if L < 1.8 and pode(c, "ataque2"):
 				ficar(c, alvo); iniciar_golpe(c, "ataque2", alvo); return
+			# chuva de esporos de meia distância
+			if L >= 2.0 and L <= 5.0 and sorte(d) < 0.6 and pode(c, "chuva"):
+				ficar(c, alvo); iniciar_golpe(c, "chuva", alvo); return
 			# anda até o meio do grupo de heróis (a bomba lenta)
 			var centro := Vector3.ZERO
 			var hs := de_pe()
@@ -1314,6 +1517,9 @@ func cerebro(c, d: Dictionary) -> void:
 			centro /= float(hs.size())
 			ir(c, centro.lerp(alvo.global_position, 0.5), pouca)
 		"guarda":
+			# investida de escudo de média distância (antes de levantar a guarda)
+			if L >= 2.8 and L <= 6.5 and sorte(d) < 0.6 and pode(c, "investida"):
+				ficar(c, alvo); iniciar_golpe(c, "investida", alvo); return
 			if L < 3.2 and L > 1.7 and sf >= int(d["guarda_cd"]):
 				d["st"] = "guarda"; d["t0"] = sf; d["dur"] = 90 + randi() % 60
 				assentar(c)
@@ -1322,7 +1528,8 @@ func cerebro(c, d: Dictionary) -> void:
 				return
 			if L <= 1.7:
 				ficar(c, alvo)
-				if frente_n(c, 1.9, -0.17) >= 2 and pode(c, "ataque2"):
+				# a varrida também sai contra um herói só (às vezes), e aí pode encadear na pancada
+				if (frente_n(c, 1.9, -0.17) >= 2 or (sorte(d) < 0.35 and pode(c, "ataque"))) and pode(c, "ataque2"):
 					iniciar_golpe(c, "ataque2", alvo)
 				elif pode(c, "ataque"):
 					iniciar_golpe(c, "ataque", alvo)
@@ -1387,37 +1594,90 @@ func separacao(c) -> Vector3:
 			o += d / L * (r - L) * 1.6
 	return o
 
-func iniciar_golpe(c, atk: String, alvo) -> void:
+func clip_golpe(n: String, atk: String) -> String:
+	# v4: o clipe que o golpe toca (a chave do golpe não precisa ser o nome do clipe)
+	return String((GOLPES[n][atk] as Dictionary).get("clip", atk))
+
+func iniciar_golpe(c, atk: String, alvo, tele_q := 0, seguidor := false) -> void:
+	# tele_q > 0: golpe encadeado (carga curta de tele_q quadros); seguidor: o bote de quem segue o bando
 	var d: Dictionary = ia[c]
 	var n: String = c.nome
 	var g: Dictionary = GOLPES[n][atk]
 	d["st"] = "tele"; d["t0"] = sf; d["alvo"] = alvo; d["atk"] = atk
 	d["mira"] = alvo.global_position if alvo != null else c.global_position
+	for k in ["inv", "pulo", "seq_em", "acertou", "miras"]:
+		d.erase(k)
 	var tele_anim: String = g["tele"]
-	# telegrafia legível: o clipe de carga esticado (elites mais devagar); fúria e fase 2 encurtam
-	var vel: float = float(TELE_VEL.get(n, 0.8))
+	# telegrafia legível: o clipe de carga esticado (elites mais devagar); fúria, fase 2 e o afixo Veloz encurtam
+	var vel: float = float(TELE_VEL.get(n, 0.8)) * float(g.get("tele_vel", 1.0))
 	if sf < int(d["furia"]):
 		vel *= 1.4
 	if n == "carrasco" and int(d["fase"]) == 2:
 		vel *= 1.25
-	d["tele"] = maxf(c.dur(tele_anim) * 60.0 / vel, 18.0)
+	vel *= float(d.get("tele_k", 1.0))
+	if tele_q > 0:
+		vel = c.dur(tele_anim) * 60.0 / float(tele_q)
+	d["tele"] = maxf(c.dur(tele_anim) * 60.0 / vel, 18.0 if tele_q <= 0 else float(tele_q))
+	if int(g.get("n", 1)) > 1:
+		d["miras"] = miras_de(c, d, g)
 	assentar(c)
 	tocar(c, sf, tele_anim, vel)
 	estado[c]["acao"] = "tele"
+	foto_golpe(c, atk, "t", int(float(d["tele"]) * 0.8))
 	match n:
 		"guarda": Som.tocar("elite_rugido", c.global_position, 1.0)
 		"carrasco": Som.tocar("elite_rugido", c.global_position, 1.1, {"pitch": 0.7})
-		"aranha": Som.tocar("aranha_chiado", c.global_position, 0.8)
+		"aranha": Som.tocar("aranha_chiado", c.global_position, 0.8, {"pitch": 1.25 if atk == "salto" else 1.0})
 		"lanterneiro":
 			if atk == "ataque2":
 				Som.tocar("lanterneiro_isca", c.global_position, 1.0)
 		"cultista": Som.tocar("bocalume_gorgolejo", c.global_position, 0.8, {"pitch": 0.7, "volume_db": -3.0})
 		"brotado":
-			if atk == "ataque2":
-				Som.tocar("floracao", c.global_position, 0.6, {"pitch": 0.5, "volume_db": -6.0})
+			if atk in ["ataque2", "chuva"]:
+				Som.tocar("floracao", c.global_position, 0.6, {"pitch": 0.5 if atk == "ataque2" else 0.8, "volume_db": -6.0})
 		_:
-			if randf() < 0.6:
-				Som.tocar("criatura_grunhido", c.global_position, 0.8, {"volume_db": -3.0})
+			if randf() < 0.6 or atk == "bote":
+				Som.tocar("criatura_grunhido", c.global_position, 0.8, {"volume_db": -3.0, "pitch": 0.85 if atk == "bote" else 1.0})
+	# bote em bando: os outros Afogados que rondam a até 4 m seguem com 8-16 q de atraso (não na Mata)
+	if n == "afogado" and atk == "bote" and not seguidor and int(d.get("dific", 1)) >= 2:
+		var nb := 0
+		for o in vivos():
+			if o != c and o.nome == "afogado" and ia[o]["st"] == "persegue" and dist2(o, c) < 4.0 and not ia[o].has("bando_em"):
+				ia[o]["bando_em"] = sf + randi_range(8, 16)
+				ia[o]["bando_alvo"] = alvo
+				nb += 1
+		if nb > 0:
+			print("INIMIGO bando %d seguem o bote q%d" % [nb, sf])
+
+func miras_de(c, d: Dictionary, g: Dictionary) -> Array:
+	# vários projéteis: as marcas de pouso a partir da mira (cerco: no alvo e dos lados; chuva: em arco)
+	var m: Vector3 = d["mira"]
+	var dv: Vector3 = m - c.global_position; dv.y = 0
+	var L := maxf(dv.length(), 0.6)
+	var fw := dv / L
+	var lado := Vector3(-fw.z, 0, fw.x)
+	var r := []
+	match String(g.get("padrao", "")):
+		"cerco":
+			var sl := float(g.get("lado", 1.3))
+			r = [m, m + lado * sl, m - lado * sl]
+		"chuva":
+			var nn := int(g["n"])
+			var passo := clampf(1.25 / L, 0.22, 0.6)
+			for i in nn:
+				var a := (float(i) - float(nn - 1) * 0.5) * passo
+				var rr := L + (0.5 if i % 2 == 0 else -0.4)
+				var q: Vector3 = c.global_position + (fw * cos(a) + lado * sin(a)) * rr
+				var dq: Vector3 = q - m; dq.y = 0
+				if dq.length() > float(g["alc"]):
+					q = m + dq.normalized() * float(g["alc"])
+				r.append(q)
+		_:
+			r = [m]
+	for i in r.size():
+		var q2: Vector3 = limitar(r[i], m)
+		r[i] = Vector3(q2.x, 0, q2.z)
+	return r
 
 func tele_passo(c, d: Dictionary, k: float) -> void:
 	var alvo = d["alvo"]
@@ -1426,58 +1686,218 @@ func tele_passo(c, d: Dictionary, k: float) -> void:
 	var forma: String = g["forma"]
 	if alvo != null and not caido.has(alvo) and k < float(d["tele"]) * (0.5 if elite(c) else 0.7):
 		virar_suave(c, alvo.global_position)
-		if forma in ["piche", "teia", "salto"]:
+		if forma in ["piche", "teia", "salto", "chuva"]:
 			d["mira"] = alvo.global_position
+			if int(g.get("n", 1)) > 1:
+				d["miras"] = miras_de(c, d, g)
 	if k < float(d["tele"]):
 		return
 	# fim da carga: o golpe
 	var n: String = c.nome
 	d["st"] = "ataca"; d["t0"] = sf
-	var fc := ficha(c, atk)
+	var clip := clip_golpe(n, atk)
+	var cv := float(g.get("clip_vel", 1.0))
+	var fw := Vector3(sin(c.rotation.y), 0, cos(c.rotation.y))
+	if forma == "investida":
+		# corrida em linha: o clipe de corrida em laço; a trilha anda a cada quadro (investida_inimigo)
+		assentar(c)
+		var iq := int(g.get("inv_q", 20))
+		d["inv"] = {"f0": sf, "f1": sf + iq, "fw": fw, "v": float(g["investida"]) / float(iq), "p0": trilha[c][0][1],
+			"acertados": [], "fim_ok": false, "bateu": false}
+		tocar(c, sf, clip, cv, true)
+		d["contatos"] = []; d["feitos"] = 0; d["fim"] = sf + iq + 600; d["av"] = 0.0
+		foto_golpe(c, atk, "g", int(iq * 0.5))
+		if n == "guarda":
+			Som.tocar("investida", c.global_position, 1.0, {"pitch": 0.75})
+			Som.tocar("elite_rugido", c.global_position, 1.0, {"pitch": 0.9, "volume_db": -4.0})
+		else:
+			Som.tocar("aranha_bote", c.global_position, 0.9, {"pitch": 0.7})
+		return
+	var fc := ficha(c, clip)
 	var av: float = float(fc.get("avanco", 0.0))
 	if forma == "salto" and alvo != null:
-		# o salto cai na marca (a distância do pulo vem da animação; a cena ajusta o alcance)
+		# o salto cai na marca: a animação leva 'avanco' m e a trilha leva o resto até o contato (limitar a cada passo)
 		var dm: Vector3 = d["mira"] - c.global_position; dm.y = 0
-		av = clampf(dm.length(), 1.0, 3.2)
-		var yaw := atan2(dm.x, dm.z)
+		var dist := clampf(dm.length(), float(g.get("salto_min", 1.0)), float(g.get("salto_max", 3.2)))
+		var yaw: float = atan2(dm.x, dm.z) if dm.length() > 0.05 else c.rotation.y
 		assentar(c, yaw)
 		c.rotation.y = yaw
+		fw = Vector3(sin(yaw), 0, cos(yaw))
+		var cq := maxi(int(float(fc.get("contato", 18)) / cv), 4)
+		d["pulo"] = {"f0": sf, "f1": sf + cq, "de": trilha[c][0][1], "fw": fw, "dist": maxf(dist - av, 0.0), "h": float(g.get("pulo", 0.0))}
+		d["mira"] = (trilha[c][0][1] as Vector3) + fw * dist      # a marca fica onde vai cair
 	else:
 		assentar(c)
-	var rec: Array = fc.get("recuperacao", [0, int(c.dur(atk) * 60.0)])
-	var fim: int = sf + maxi(int(rec[1]), int(c.dur(atk) * 60.0) - 2)
-	tocar(c, sf, atk, 1.0, false, av)
+	var dur_q: float = c.dur(clip) * 60.0 / cv
+	var rec: Array = fc.get("recuperacao", [0, int(c.dur(clip) * 60.0)])
+	var fim: int = sf + maxi(int(float(rec[1]) / cv), int(dur_q) - 2)
+	tocar(c, sf, clip, cv, false, av)
 	tocar(c, fim, anim_idle(c), 1.0, true)
-	if forma == "salto":
-		var fw := Vector3(sin(c.rotation.y), 0, cos(c.rotation.y))
-		var fav := float(ficha(c, atk).get("avanco", 1.6))
-		if absf(av - fav) > 0.05:
-			# o pulo da animação é de 1,6 m: o resto vai pela trilha até o contato
-			mover(c, sf + int(fc.get("contato", 18)), trilha[c][0][1] + fw * (av - fav), c.rotation.y)
 	var cs := []
 	if fc.has("contatos"):
 		for q in fc["contatos"]:
-			cs.append(sf + int(q))
+			cs.append(sf + int(float(q) / cv))
 	else:
-		cs.append(sf + int(fc.get("contato", 6)))
+		cs.append(sf + int(float(fc.get("contato", 6)) / cv))
 	d["contatos"] = cs; d["feitos"] = 0; d["fim"] = fim; d["av"] = av
+	foto_golpe(c, atk, "g", int((int(cs[0]) - sf) * 0.5) if forma == "salto" else int(cs[0]) - sf + 2)
+	# encadear: decidido agora (sai depois do trecho ativo, antes da recuperação inteira)
+	if g.has("seq") and int(d.get("dific", 9)) >= int(g.get("seq_min", 0)) and int(d.get("fase", 1)) >= int(g.get("seq_fase", 0)) \
+			and randf() < float(g.get("seq_p", 1.0)):
+		var ativo_f: int = int((fc.get("ativo", [0, 0]) as Array)[1])
+		d["seq_em"] = maxi(int(cs[-1]), sf + int(float(ativo_f) / cv)) + 8
 	match n:
 		"guarda", "carrasco":
 			Som.tocar("carrasco_swing" if n == "carrasco" else "escorador_swing_pesado", c.global_position, 1.2, {"atraso_s": maxf(float(cs[0] - sf) / 60.0 - 0.12, 0.0)})
 		"aranha":
-			Som.tocar("aranha_bote" if atk == "ataque" else "teia_lancar", c.global_position, 1.0)
+			Som.tocar("aranha_bote" if atk in ["ataque", "salto"] else "teia_lancar", c.global_position, 1.0, {"pitch": 0.85 if atk == "salto" else 1.0})
 		"cultista":
 			if atk == "ataque":
 				Som.tocar("cultista_cuspe", c.global_position, 1.0)
+			elif atk == "rajada":
+				for i in 3:
+					Som.tocar("cultista_cuspe", c.global_position, 1.0, {"atraso_s": 0.09 * i, "pitch": 1.0 + 0.08 * i})
 			else:
 				Som.tocar("bocalume_ataque", c.global_position, 0.9, {"pitch": 1.2})
 		"brotado":
-			Som.tocar("brotado_esporos" if atk == "ataque2" else "bocalume_ataque", c.global_position, 1.0, {"pitch": 0.75 if atk == "ataque" else 1.0})
+			Som.tocar("brotado_esporos" if atk in ["ataque2", "chuva"] else "bocalume_ataque", c.global_position, 1.0, {"pitch": 0.75 if atk == "ataque" else (1.2 if atk == "chuva" else 1.0)})
 		"lanterneiro":
 			if atk == "ataque":
 				Som.tocar("bocalume_ataque", c.global_position, 1.0)
 		_:
 			Som.tocar("bocalume_ataque", c.global_position, 1.0)
+
+var fotos_golpe := {}
+func foto_golpe(c, atk: String, quando: String, atraso: int) -> void:
+	# teste (fotos_golpes=N com fotos=<pasta>): as N primeiras cargas ("t") e golpes ("g") de cada golpe viram foto
+	var nmax: int = int(M.arg("fotos_golpes", 0)) if M != null else 0
+	if nmax <= 0:
+		return
+	var k := "%s_%s_%s" % [c.nome, atk, quando]
+	var nf := int(fotos_golpe.get(k, 0))
+	if nf >= nmax:
+		return
+	fotos_golpe[k] = nf + 1
+	var nm := "%s%d" % [k, nf]
+	contato(sf + maxi(atraso, 1), func():
+		var fp = get("fotos_pedidas")
+		if fp is Array:
+			fp.append(nm))
+
+func dist_seg(p: Vector3, a: Vector3, b: Vector3) -> float:
+	# distância (no chão) do ponto ao segmento a-b
+	var ab := Vector2(b.x - a.x, b.z - a.z)
+	var ap := Vector2(p.x - a.x, p.z - a.z)
+	var t := clampf(ap.dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+	return (ap - ab * t).length()
+
+func investida_inimigo(c, d: Dictionary) -> void:
+	# a corrida anda a cada quadro com limitar() (desliza na beira, para na parede) e acerta cada herói 1 vez
+	var iv: Dictionary = d["inv"]
+	if bool(iv["fim_ok"]):
+		return
+	var g: Dictionary = GOLPES[c.nome][d["atk"]]
+	var fw: Vector3 = iv["fw"]
+	if sf < int(iv["f1"]) and ds > 0.0:
+		var p0: Vector3 = trilha[c][-1][1]
+		var passo := float(iv["v"]) * ds
+		var p1: Vector3 = limitar(p0 + fw * passo, p0); p1.y = 0.0
+		trilha[c] = [[0, p1, atan2(fw.x, fw.z)]]
+		if (p1 - p0).length() < passo * 0.35:
+			iv["bateu"] = true       # parede, coluna ou beira: a investida para ali
+			iv["f1"] = sf
+		var larg := float(g.get("larg", 0.5))
+		for b in de_pe():
+			if b in iv["acertados"]:
+				continue
+			if dist_seg(b.global_position, p0 - fw * 0.1, p1 + fw * 0.45) < larg:
+				(iv["acertados"] as Array).append(b)
+				var dvb: Vector3 = b.global_position - p1; dvb.y = 0
+				var lado := Vector3(-fw.z, 0, fw.x) * (1.0 if dvb.dot(Vector3(-fw.z, 0, fw.x)) >= 0.0 else -1.0)
+				var esquivou: bool = sf < int(invul.get(b, -1))     # atravessou com a esquiva: conta como erro
+				if acerta_heroi(c, b, float(g["dano"]), fw * 0.6 + lado * 0.8, float(g.get("kb", 0.5)), not elite(c)):
+					if not esquivou:
+						d["acertou"] = true
+					if c.nome == "guarda":
+						Som.tocar("escorador_impacto_final", b.global_position + Vector3(0, 0.6, 0), 1.0, {"alvo": "pedra"})
+						J.tremer(0.3, fw)
+				else:
+					iv["f1"] = sf       # o escudo do Cavaleiro segurou: a corrida para
+		if int(sf) % 4 == 0:
+			poeira_em(chao(p1), 3 if c.nome != "guarda" else 5, 0.45)
+		if c.nome == "guarda" and int(sf) % 9 == 0:
+			Som.tocar("passo_pedra", c.global_position, 1.3, {"volume_db": -2.0})
+	if sf >= int(iv["f1"]):
+		iv["fim_ok"] = true
+		assentar(c, atan2(fw.x, fw.z))
+		var fim_clip := String(g.get("clip_fim", ""))
+		if bool(iv["bateu"]) and c.nome == "guarda":
+			J.tremer(0.25, fw); poeira_em(chao(c.global_position + fw * 0.5), 8, 0.8)
+			Som.tocar("escorador_impacto_final", c.global_position + fw * 0.5, 0.9, {"alvo": "pedra", "volume_db": -3.0})
+		if fim_clip != "":
+			# termina num golpe curto (o tapa do Afogado): contato e recuperação do clipe
+			var fc := ficha(c, fim_clip)
+			var av := float(fc.get("avanco", 0.0))
+			var fim: int = sf + maxi(int((fc.get("recuperacao", [0, 30]) as Array)[1]), int(c.dur(fim_clip) * 60.0) - 2)
+			tocar(c, sf, fim_clip, 1.0, false, av)
+			tocar(c, fim, anim_idle(c), 1.0, true)
+			d["contatos"] = [sf + int(fc.get("contato", 6))]; d["feitos"] = 0; d["fim"] = fim; d["av"] = av
+		else:
+			tocar(c, sf, anim_idle(c), 1.0, true)
+			var errou := int(g.get("cansa", 0)) > 0 and not bool(d.get("acertou", false))
+			d["contatos"] = []; d["feitos"] = 0; d["fim"] = sf + (4 if errou else 28)
+			print("INIMIGO golpe %s %s %s q%d" % [c.nome, d["atk"], "acertou" if d.get("acertou", false) else ("bateu" if iv["bateu"] else "errou"), sf])
+
+func pulo_inimigo(c, d: Dictionary) -> void:
+	# o salto anda pela trilha até o contato (limitar a cada passo: nunca cai no abismo); o arco vertical é do surge_y
+	var pl: Dictionary = d["pulo"]
+	if bool(pl.get("fim", false)) or ds <= 0.0:
+		return
+	var u := clampf((s - float(pl["f0"])) / maxf(float(int(pl["f1"]) - int(pl["f0"])), 1.0), 0.0, 1.0)
+	var p0: Vector3 = trilha[c][-1][1]
+	var quer: Vector3 = (pl["de"] as Vector3) + (pl["fw"] as Vector3) * float(pl["dist"]) * u
+	var p1: Vector3 = limitar(quer, p0); p1.y = 0.0
+	trilha[c] = [[0, p1, trilha[c][-1][2]]]
+	if u >= 1.0:
+		pl["fim"] = true
+
+func recarga(c, d: Dictionary, atk: String) -> void:
+	var g: Dictionary = GOLPES[c.nome][atk]
+	var cd: Array = g["cd"]
+	var mult := 0.7 if (c.nome == "carrasco" and int(d["fase"]) == 2) else 1.0
+	mult *= float(d.get("cd_k", 1.0))                        # afixo Veloz
+	if g.has("min") and int(d.get("dific", 4)) <= 1:
+		mult *= 1.4                                           # golpes novos na Mata: mais espaçados
+	d["cd"][atk] = sf + int(float(randi_range(int(cd[0]), int(cd[1]))) * mult)
+	d["cd_geral"] = sf + 24 + randi() % 30
+
+func encadear(c, d: Dictionary) -> bool:
+	# sequência: o golpe seguinte sai com carga curta se o alvo estiver na faixa de distância (e com recarga pronta)
+	var g: Dictionary = GOLPES[c.nome][d["atk"]]
+	var prox: String = g["seq"]
+	var alvo = d.get("alvo")
+	if alvo == null or caido.has(alvo) or fora(alvo):
+		return false
+	var L := dist2(c, alvo)
+	var faixa: Array = g.get("seq_dist", [0.0, 99.0])
+	if L < float(faixa[0]) or L > float(faixa[1]) or sf < int(d["cd"].get(prox, 0)):
+		return false
+	recarga(c, d, String(d["atk"]))
+	print("INIMIGO encadeia %s %s -> %s q%d" % [c.nome, d["atk"], prox, sf])
+	iniciar_golpe(c, prox, alvo, int(g.get("seq_tele", 20)))
+	return true
+
+func cansar(c, q: int) -> void:
+	# a investida do Guarda errou: sem fôlego, atordoado e de costas para quem desviou (punição pelas costas)
+	var d: Dictionary = ia[c]
+	assentar(c)
+	agenda[c] = []
+	tocar(c, sf, "atordoado", 1.0, true)
+	d["st"] = "dano"; d["t0"] = sf; d["dur"] = q
+	estado[c]["acao"] = "dano"
+	hud.numero(c.global_position + Vector3(0, float(FI[c.nome]["alt"]) + 0.35, 0), "cansado!", Color(1.0, 0.9, 0.5), 22)
+	Som.tocar("criatura_grunhido", c.global_position, 1.0, {"pitch": 0.6})
+	print("INIMIGO cansado %s q%d" % [c.nome, sf])
 
 func acerta_heroi(c, b, dano: float, dv: Vector3, kbm: float, bloqueavel := true) -> bool:
 	# Cavaleiro de frente e parado (ou no bloqueio): o escudo segura (golpes comuns; o elite atravessa)
@@ -1507,20 +1927,41 @@ func golpe_inimigo(c, atk: String, idx: int) -> void:
 	var g: Dictionary = GOLPES[n][atk]
 	var forma: String = g["forma"]
 	var fw := Vector3(sin(c.rotation.y), 0, cos(c.rotation.y))
-	var o: Vector3 = c.global_position + fw * float(d.get("av", 0.0)) * (1.0 if forma != "salto" else 0.0)
-	if forma == "salto":
-		o = c.global_position
+	# o corpo no contato: a trilha + o avanço da animação (no salto a trilha já levou o resto do pulo)
+	var o: Vector3 = c.global_position + fw * float(d.get("av", 0.0))
 	var dano: float = float(g["dano"])
 	var kbm: float = float(g.get("kb", 0.0))
 	var acertou := false
+	var ja: Array = (d["inv"]["acertados"] as Array) if d.has("inv") else []
 	match forma:
 		"piche", "teia":
 			var de: Vector3 = c.osso_global("boca" if forma == "piche" else "fiandeira").origin
-			var para: Vector3 = d["mira"]
-			para = Vector3(para.x, h(para.x, para.z) + 0.05, para.z)
-			var vel: float = 3.6 if forma == "piche" else 6.5
-			var voo: int = maxi(8, int(de.distance_to(para) / vel * 60.0))
-			projeteis.append({"tipo": forma, "de": de, "para": para, "f0": sf, "f1": sf + voo, "dono": c, "arco": 1.0 if forma == "piche" else 0.25})
+			# v4: vários projéteis (rajada em cerco), voo escalonado de 5 q; o piche deixa a marca de pouso no chão
+			var lista: Array = d["miras"] if d.has("miras") else [d["mira"]]
+			for i in lista.size():
+				var para: Vector3 = lista[i]
+				para = Vector3(para.x, h(para.x, para.z) + 0.05, para.z)
+				var vel: float = 3.6 if forma == "piche" else 6.5
+				var voo: int = maxi(8, int(de.distance_to(para) / vel * 60.0)) + 5 * i
+				var pj := {"tipo": forma, "de": de, "para": para, "f0": sf, "f1": sf + voo, "dono": c, "arco": 1.0 if forma == "piche" else 0.25}
+				if forma == "piche":
+					pj["mk"] = proj_n
+					proj_n += 1
+				projeteis.append(pj)
+			print("INIMIGO golpe %s %s lancou %d q%d" % [n, atk, lista.size(), sf])
+			return
+		"chuva":
+			# v4: bolas de esporo em arco; cada uma vira uma nuvem pequena onde cai (perigos_passo)
+			var de2: Vector3 = c.osso_global("saco1").origin
+			var lista2: Array = d["miras"] if d.has("miras") else [d["mira"]]
+			for i in lista2.size():
+				var para2: Vector3 = lista2[i]
+				para2 = Vector3(para2.x, h(para2.x, para2.z) + 0.05, para2.z)
+				var voo2: int = maxi(16, int(de2.distance_to(para2) / 4.0 * 60.0)) + 4 * i
+				projeteis.append({"tipo": "esporo", "de": de2, "para": para2, "f0": sf, "f1": sf + voo2, "dono": c, "arco": 1.5,
+					"R": float(g.get("raio", 0.85)), "dano": dano, "mk": proj_n})
+				proj_n += 1
+			print("INIMIGO golpe %s %s lancou %d q%d" % [n, atk, lista2.size(), sf])
 			return
 		"nuvem":
 			nuvens.append({"p": chao(c.global_position + fw * 1.0) + Vector3(0, 0.1, 0), "R": 1.15, "f0": sf, "f1": sf + 180, "dano": dano, "prox": sf})
@@ -1539,7 +1980,12 @@ func golpe_inimigo(c, atk: String, idx: int) -> void:
 			if n_puxa > 0:
 				J.tremer(0.12)
 			return
+		"investida":
+			forma = "cone"     # o tapa no fim da corrida (quem já foi atropelado não toma de novo)
+	var atingidos := []
 	for b in de_pe():
+		if b in ja:
+			continue
 		var dv: Vector3 = b.global_position - c.global_position; dv.y = 0
 		var L := dv.length()
 		var ok := false
@@ -1565,6 +2011,7 @@ func golpe_inimigo(c, atk: String, idx: int) -> void:
 		var dvh: Vector3 = b.global_position - o; dvh.y = 0
 		if dvh.length() < 0.05:
 			dvh = fw
+		atingidos.append(b)
 		if acerta_heroi(c, b, dano, dvh, kbm, forma in ["cone"]):
 			acertou = true
 			if n == "afogado" and atk == "ataque2" and idx == 0 and not caido.has(b):
@@ -1577,10 +2024,11 @@ func golpe_inimigo(c, atk: String, idx: int) -> void:
 		if forma == "giro":
 			cen2 = c.global_position
 		var tr := 0.35 if n == "guarda" else (0.55 if n == "carrasco" else 0.22)
-		if forma == "salto":
+		var pesado := forma == "salto" and n == "carrasco"      # o salto da Aranha é leve
+		if pesado:
 			tr = 0.75
-		J.golpe({"tremor": tr, "hitstop": 3 if n != "carrasco" else 5, "zoom": 0.015 if forma != "salto" else 0.04, "peso": "pesado"}, chao(cen2), Vector3.DOWN, null, c, n)
-		poeira_em(cen2, 8 if forma != "salto" else 16, 0.9 if forma != "salto" else 1.3)
+		J.golpe({"tremor": tr, "hitstop": 3 if n != "carrasco" else 5, "zoom": 0.04 if pesado else 0.015, "peso": "pesado"}, chao(cen2), Vector3.DOWN, null, c, n)
+		poeira_em(cen2, 16 if pesado else 8, 1.3 if pesado else 0.9)
 		J.choque_cenario(chao(cen2), 0.4 + tr * 0.5, 3.0)
 		if n == "carrasco":
 			Som.tocar("carrasco_impacto", chao(cen2) + Vector3(0, 0.3, 0), 1.0 + 0.2 * float(forma == "salto"))
@@ -1588,9 +2036,21 @@ func golpe_inimigo(c, atk: String, idx: int) -> void:
 			Som.tocar("escorador_impacto_final", pc_, 1.0, {"alvo": "pedra", "volume_db": -3.0})
 		else:
 			Som.tocar("aterrissagem_pesada", chao(cen2), 0.6, {"volume_db": -4.0})
-	print("INIMIGO golpe %s %s %s" % [n, atk, "acertou" if acertou else "errou"])
+	if bool(d.get("acertou", false)):
+		acertou = true       # a investida já atropelou alguém na corrida
+	print("INIMIGO golpe %s %s %s q%d" % [n, atk, "acertou" if acertou else "errou", sf])
 	if acertou and not elite(c):
 		Som.tocar("acerto_carne_leve", pc_, 0.8)
+	# v4: o salto do Carrasco solta a onda de choque (quem já tomou o salto não toma a onda)
+	if forma == "salto" and g.has("onda"):
+		var od: Dictionary = g["onda"]
+		ondas.append({"p": chao(o), "r0": float(od["r0"]), "v": float(od["v"]), "rmax": float(od["rmax"]), "dano": float(od["dano"]),
+			"f0": sf, "acertados": atingidos, "id": ondas_id, "dono": c})
+		ondas_id += 1
+		Som.tocar("aterrissagem_pesada", chao(o), 0.8, {"volume_db": 2.0})
+		foto_golpe(c, "onda", "a", 10)
+		foto_golpe(c, "onda", "b", 24)
+		print("INIMIGO golpe %s onda q%d" % [n, sf])
 
 # ---- perigos no chão e no ar: piche, teia, esporos (desenhados no gancho da cena)
 func perigos_passo() -> void:
@@ -1608,6 +2068,12 @@ func perigos_passo() -> void:
 			for b in de_pe():
 				if Vector2(b.global_position.x - para.x, b.global_position.z - para.z).length() < 0.75:
 					dano_heroi(b, 1.0, (b.global_position - para).normalized(), "piche")
+		elif p["tipo"] == "esporo":
+			# a bola de esporo vira uma nuvem pequena (o 1º dano sai 20 q depois: dá para sair de dentro)
+			nuvens.append({"p": para + Vector3(0, 0.1, 0), "R": float(p["R"]), "f0": sf, "f1": sf + 150, "dano": float(p["dano"]),
+				"prox": sf + 20, "pequena": true})
+			Som.tocar("chuva_cai", para, 0.7, {"volume_db": -9.0, "pitch": 0.7})
+			poeira_em(para, 3, 0.35)
 		else:
 			var pegou := false
 			for b in de_pe():
@@ -1641,6 +2107,25 @@ func perigos_passo() -> void:
 		for b in de_pe():
 			if Vector2(b.global_position.x - qp2.x, b.global_position.z - qp2.z).length() < float(q["R"]):
 				dano_heroi(b, float(q["dano"]), (b.global_position - qp2).normalized(), "esporos")
+	# v4: onda de choque (salto do Carrasco): o anel cresce e fere quem a frente cruza; com i-frames (esquiva) atravessa
+	var vivas := []
+	for o in ondas:
+		var r := float(o["r0"]) + float(o["v"]) * (s - float(o["f0"]))
+		if r > float(o["rmax"]):
+			continue
+		vivas.append(o)
+		var op: Vector3 = o["p"]
+		for b in de_pe():
+			if b in o["acertados"]:
+				continue
+			var dvb: Vector3 = b.global_position - op; dvb.y = 0
+			if absf(dvb.length() - r) < 0.35:
+				(o["acertados"] as Array).append(b)
+				var esquivou: bool = sf < int(invul.get(b, -1))
+				dano_heroi(b, float(o["dano"]), dvb.normalized(), "onda")
+				if not esquivou and not caido.has(b):
+					kb[b].append([sf, dvb.normalized() * 0.45, 12])
+	ondas = vivas
 
 func cb_cena(k: int) -> void:
 	super.cb_cena(k)
@@ -1658,9 +2143,26 @@ func cb_cena(k: int) -> void:
 				var uu := maxf(u - 0.05 * (i + 1), 0.0)
 				var pp: Vector3 = de.lerp(para, uu) + Vector3(0, 4.0 * uu * (1.0 - uu) * float(p["arco"]), 0)
 				fx.pt(Fx.SOLIDO, Fx.TINTA, pp, 0.09 - 0.02 * i, 0.4, 32.0 + i, 0.0, Color(0.12, 0.06, 0.12), 1.0)
+		elif p["tipo"] == "esporo":
+			# bola de esporo: tufo verde com um miolo que brilha e um rastro de pó
+			fx.pt(Fx.VEU, Fx.SOPRO, pos, 0.3, 0.15, 35.0 + float(p["mk"]), f * 0.05, Color(0.62, 0.8, 0.4), 0.95)
+			fx.pt(Fx.ADD, Fx.MOTE, pos, 0.1, 0.0, 36.0, 0.0, Color(0.85, 1.0, 0.55), 1.3)
+			for i in 2:
+				var uu2 := maxf(u - 0.06 * (i + 1), 0.0)
+				var pp4: Vector3 = de.lerp(para, uu2) + Vector3(0, 4.0 * uu2 * (1.0 - uu2) * float(p["arco"]), 0)
+				fx.pt(Fx.VEU, Fx.SOPRO, pp4, 0.16 - 0.04 * i, 0.5 + 0.2 * i, 37.0 + i, 0.0, Color(0.55, 0.7, 0.38), 0.6)
 		else:
 			fx.pt(Fx.SOLIDO, Fx.MOTE, pos, 0.2, 0.0, 33.0, 0.0, Color(0.92, 0.9, 0.98), 1.2)
 			fx.pe(Fx.ADD, Fx.RISCO, pos - (para - de).normalized() * 0.25, (para - de).normalized() * 0.25, 0.03, 0.0, 34.0, Color(0.9, 0.9, 1.0), 0.8)
+		# v4: a marca de pouso fica no chão durante o voo (piche e esporo): dá para ler o cerco e a chuva
+		if p.has("mk"):
+			var esp: bool = p["tipo"] == "esporo"
+			var keyp := (440100 if esp else 440000) + int(p["mk"]) % 12
+			var nmp := "voo_e" if esp else "voo_p"
+			var cp := Vector3(para.x, h(para.x, para.z), para.z)
+			fx.marca_externa(keyp, nmp, cp, float(p.get("R", 0.75)), 6, {"prog": 1.0, "idade": 0.0, "setor": -1.0, "larg": 0.0,
+				"cor": Color(0.55, 0.85, 0.35) if esp else Color(0.94, 0.24, 0.62)})
+			fx._nos["%d:%s" % [keyp, nmp]].global_position = cp
 	for q in pocas:
 		var idade := float(f - int(q["f0"])) / 240.0
 		fx.marca_externa(int(q["id"]), "piche", q["p"], float(q["R"]), 2, {"prog": eo(float(f - int(q["f0"])) / 10.0), "idade": 0.3, "some": clampf((idade - 0.8) / 0.2, 0.0, 1.0), "cor2": Color(0.45, 0.12, 0.35)})
@@ -1672,16 +2174,17 @@ func cb_cena(k: int) -> void:
 		var vida_q := float(int(q["f1"]) - int(q["f0"]))
 		var a := clampf(kk / 12.0, 0.0, 1.0) * clampf((vida_q - kk) / 30.0, 0.0, 1.0)
 		var cn: Color = q.get("cor", Color(0.62, 0.78, 0.42) if not q.get("estouro", false) else Color(0.7, 0.85, 0.45))
-		var nn := 10 if not q.get("estouro", false) else 14
+		var pequena: bool = q.get("pequena", false)
+		var nn := (10 if not q.get("estouro", false) else 14) if not pequena else 6
 		for i in nn:
 			var ang := Fx.hh(i, 611) * TAU + kk * 0.01
 			var r := sqrt(Fx.hh(i, 612)) * float(q["R"]) * (0.6 + 0.4 * clampf(kk / 20.0, 0.0, 1.0))
 			var pp: Vector3 = (q["p"] as Vector3) + Vector3(cos(ang) * r, 0.2 + 0.5 * Fx.hh(i, 613) + 0.004 * kk, sin(ang) * r)
-			fx.pt(Fx.VEU, Fx.SOPRO, pp, (0.45 + 0.35 * Fx.hh(i, 614)) * (1.0 + 0.004 * kk), clampf(kk / vida_q, 0.0, 0.9), Fx.hh(i, 615) + 7.0, 0.0, cn, a)
+			fx.pt(Fx.VEU, Fx.SOPRO, pp, (0.45 + 0.35 * Fx.hh(i, 614)) * (1.0 + 0.004 * kk) * (0.75 if pequena else 1.0), clampf(kk / vida_q, 0.0, 0.9), Fx.hh(i, 615) + 7.0, 0.0, cn, a)
 		if not q.get("estouro", false):
-			for i in 6:
+			for i in (6 if not pequena else 3):
 				var ph := fposmod(kk / 70.0 + Fx.hh(i, 616), 1.0)
-				var pp2: Vector3 = (q["p"] as Vector3) + Vector3((Fx.hh(i, 617) - 0.5) * 1.6, ph * 1.3, (Fx.hh(i, 618) - 0.5) * 1.6)
+				var pp2: Vector3 = (q["p"] as Vector3) + Vector3((Fx.hh(i, 617) - 0.5) * 1.6, ph * 1.3, (Fx.hh(i, 618) - 0.5) * 1.6) * (0.6 if pequena else 1.0)
 				fx.pt(Fx.ADD, Fx.MOTE, pp2, 0.05 * (1.0 - ph), ph, Fx.hh(i, 619), 0.0, Color(0.8, 1.0, 0.5), 1.2 * a)
 	# heróis presos na teia: fios brancos em volta
 	for b in herois:
@@ -1690,13 +2193,31 @@ func cb_cena(k: int) -> void:
 				var ang2 := i * TAU / 6.0 + f * 0.02
 				var pp3: Vector3 = b.global_position + Vector3(cos(ang2) * 0.3, 0.25 + 0.12 * (i % 3), sin(ang2) * 0.3)
 				fx.pe(Fx.SOLIDO, Fx.RISCO, pp3, Vector3(-sin(ang2), 0.15, cos(ang2)) * 0.14, 0.025, 0.0, 40.0 + i, Color(0.92, 0.92, 1.0), 1.1)
-	# Brotado que vai estourar: anel magenta crescendo no chão
+	# quem vai estourar (o Brotado e o afixo Explosivo): anel magenta crescendo no chão e o corpo piscando no pavio
 	for c in inimigos:
-		if c.nome == "brotado" and ia.has(c) and ia[c]["st"] == "morto" and ia[c].has("estouro") and sf < int(ia[c]["estouro"]) and sf >= int(ia[c].get("estouro_t0", 0)):
+		if ia.has(c) and ia[c]["st"] == "morto" and ia[c].has("estouro") and sf < int(ia[c]["estouro"]) and sf >= int(ia[c].get("estouro_t0", 0)):
 			var u2 := clampf(float(sf - int(ia[c]["estouro_t0"])) / maxf(float(int(ia[c]["estouro"]) - int(ia[c]["estouro_t0"])), 1.0), 0.0, 1.0)
 			var key := 420000 + inimigos.find(c)
-			fx.marca_externa(key, "estouro", chao(c.global_position), 1.6, 6, {"prog": eo(u2), "idade": 0.0, "cor": Fx.MAGENTA})
+			fx.marca_externa(key, "estouro", chao(c.global_position), 1.6, 6, {"prog": eo(u2), "idade": 0.0, "cor": Fx.MAGENTA, "setor": -1.0, "larg": 0.0})
 			fx._nos["%d:estouro" % key].global_position = chao(c.global_position)
+			if c.nome != "brotado" and (sf - int(ia[c]["estouro_t0"])) % maxi(12 - int(u2 * 8.0), 3) == 0:
+				c.flash(2)
+	# v4: onda de choque: anel magenta no chão (fx_chao desenho 6, modo anel) + poeira na frente
+	for o in ondas:
+		var r := float(o["r0"]) + float(o["v"]) * (s - float(o["f0"]))
+		var R := float(o["rmax"])
+		var op: Vector3 = o["p"]
+		var keyo := 430000 + int(o["id"]) % 4
+		fx.marca_externa(keyo, "onda", op, R, 6, {"prog": clampf(r / R, 0.0, 1.0), "idade": 0.0, "cor": Fx.MAGENTA, "setor": -1.0, "larg": -0.35 / R})
+		fx._nos["%d:onda" % keyo].global_position = op
+		var ko := f - int(o["f0"])
+		if ko < 14:
+			fx.pt(Fx.ADD, Fx.ANEL_CHAO, op + Vector3(0, 0.05, 0), (r + 0.3) / 0.43, float(ko) / 14.0, 38.0, 0.0, Fx.MAGENTA, 1.2)
+		for i in 12:
+			var ang3 := float(i) * TAU / 12.0 + Fx.hh(int(o["id"]), 620 + i) * 0.4
+			var pq := op + Vector3(cos(ang3) * r, 0.0, sin(ang3) * r)
+			pq.y = h(pq.x, pq.z) + 0.15
+			fx.pt(Fx.VEU, Fx.SOPRO, pq, 0.35 + 0.15 * Fx.hh(i, 621), clampf(r / R, 0.0, 0.85), 39.0 + i, 0.0, Fx.POEIRA, 0.85 * (1.0 - r / R))
 
 # ------------------------------------------------------------------ IA dos companheiros
 
@@ -1898,6 +2419,13 @@ func surge_y(c) -> void:
 	if d["st"] == "surge":
 		var u := clampf((s - float(d["t0"])) / 36.0, 0.0, 1.0)
 		c.position.y -= (1.0 - eo(u)) * 1.25
+	elif d["st"] == "ataca" and d.has("pulo"):
+		# v4: o arco vertical do salto (a Aranha deixa de deslizar no chão)
+		var pl: Dictionary = d["pulo"]
+		var hp := float(pl["h"])
+		if hp > 0.0:
+			var u2 := clampf((s - float(pl["f0"])) / maxf(float(int(pl["f1"]) - int(pl["f0"])), 1.0), 0.0, 1.0)
+			c.position.y += 4.0 * hp * u2 * (1.0 - u2)
 
 func reviver_passo() -> void:
 	for b in em_campo():
@@ -1917,44 +2445,25 @@ func reviver_passo() -> void:
 			levantar(b, 0.5, true)
 
 func telegrafias() -> void:
-	# o magenta dos inimigos pulsa na telegrafia e o chão marca a ÁREA do golpe que vem (cresce até a borda)
+	# o magenta dos inimigos pulsa na telegrafia e o chão marca a ÁREA do golpe que vem (cresce até a borda); a
+	# investida e o salto mantêm a marca cheia enquanto se movem
+	if diretor_dbg < 0:
+		diretor_dbg = 1 if (M != null and M.arg("diretor", 0) == 1) else 0
+		if M != null and int(M.arg("semente_ia", 0)) > 0:
+			seed(int(M.arg("semente_ia", 0)))      # teste: sorteios da IA repetíveis (captura = corrida sem render)
+	if diretor_dbg == 1 and fase == "jogo":
+		diretor_conferir()
+		medir_dano()
 	for c in inimigos:
 		if not em_jogo.has(c) or morto.has(c) or not ia.has(c):
 			continue
 		var d: Dictionary = ia[c]
-		var key := 300000 + inimigos.find(c) * 4
 		if d["st"] == "tele":
 			var u := clampf((s - float(d["t0"])) / float(d["tele"]), 0.0, 1.0)
 			c.todos("emis_k", 1.8 + 1.4 * (0.5 + 0.5 * sin(s * 0.9)) + 0.8 * u)
-			var g: Dictionary = GOLPES[c.nome][d["atk"]]
-			var fw := Vector3(sin(c.rotation.y), 0, cos(c.rotation.y))
-			var R := 0.7
-			var centro: Vector3 = c.global_position + fw * 0.6
-			match String(g["forma"]):
-				"cone":
-					R = float(g["alc"]) * 0.55; centro = c.global_position + fw * R * 0.9
-				"arco":
-					R = float(g["alc"]); centro = c.global_position
-				"area":
-					R = float(g["raio"]); centro = c.global_position + fw * float(g["alc"])
-				"linha":
-					R = float(g["alc"]) * 0.55; centro = c.global_position + fw * R * 0.95
-				"giro":
-					R = float(g["raio"]); centro = c.global_position
-				"salto":
-					R = float(g["raio"]); centro = d["mira"]
-				"piche", "teia":
-					R = 0.75; centro = d["mira"]
-				"nuvem":
-					R = 1.15; centro = c.global_position + fw * 1.0
-				"puxa":
-					R = 4.0; centro = c.global_position
-			var ia_i: int = ["ataque", "ataque2", "ataque3"].find(d["atk"])
-			var nome := "tele_" + String(d["atk"])
-			centro = chao(centro)
-			fx.marca_externa(key + ia_i, nome, centro, R, 6, {"prog": eo(u), "idade": 0.0, "cor": Color(0.94, 0.24, 0.62)})
-			var no_: Node3D = fx._nos["%d:%s" % [key + ia_i, nome]]
-			no_.global_position = centro
+			tele_marcas(c, d, u)
+		elif d["st"] == "ataca" and ((d.has("inv") and not bool(d["inv"]["fim_ok"])) or (d.has("pulo") and not bool(d["pulo"].get("fim", false)))):
+			tele_marcas(c, d, 1.0)
 		elif d["st"] == "pulso":
 			var no2 = fx._nos.get("%d:pulso" % (200000 + c.get_instance_id() % 100000))
 			if no2:
@@ -1965,6 +2474,101 @@ func telegrafias() -> void:
 			var key2 := 310000 + herois.find(b)
 			fx.marca_externa(key2, "rev", chao(b.global_position), 0.9, 6, {"prog": clampf(float(rev[b]), 0.02, 1.0), "idade": 0.0, "cor": Color(1.0, 0.82, 0.42)})
 			fx._nos["%d:rev" % key2].global_position = chao(b.global_position)
+
+var _md_prev := {}
+var _md_tot := 0.0
+var _md_quedas := 0
+var _md_ult := -1
+func medir_dano() -> void:
+	# teste (diretor=1): dano total recebido pelos heróis e quedas, a cada 10 s (balanceamento)
+	for b in herois:
+		var v := float(vida_h.get(b, 0.0))
+		var p := float(_md_prev.get(b, v))
+		if v < p - 0.001:
+			_md_tot += p - v
+			if v <= 0.0:
+				_md_quedas += 1
+		_md_prev[b] = v
+	if sf % 600 == 0 and sf != _md_ult:
+		_md_ult = sf
+		print("DANO q%d total %.1f quedas %d onda %d" % [sf, _md_tot, _md_quedas, onda])
+
+var diretor_dbg := -1
+var diretor_max := [0, 0]
+func diretor_conferir() -> void:
+	# teste (diretor=1): conta por quadro os comuns em carga/ataque contra cada herói e avisa se passar do limite
+	for b in herois:
+		var nc := 0; var nd := 0
+		for c in vivos():
+			if elite(c) or not ia.has(c) or not (String(ia[c]["st"]) in ["tele", "ataca"]) or ia[c].get("alvo") != b or not ia[c].has("atk"):
+				continue
+			if String(GOLPES[c.nome][ia[c]["atk"]]["forma"]) in VEZ_DIST:
+				nd += 1
+			else:
+				nc += 1
+		if nc > int(diretor_max[0]) or nd > int(diretor_max[1]):
+			diretor_max = [maxi(nc, int(diretor_max[0])), maxi(nd, int(diretor_max[1]))]
+			print("DIRETOR max corpo %d dist %d (q%d %s)" % [diretor_max[0], diretor_max[1], sf, b.nome])
+		if nc > (2 if qualidade == 0 else 3) or nd > 1:
+			print("DIRETOR EXCEDEU corpo %d dist %d q%d %s" % [nc, nd, sf, b.nome])
+
+func tele_marcas(c, d: Dictionary, u: float) -> void:
+	# v4: a marca tem a FORMA REAL do golpe (fx_chao desenho 6): cone e arco em SETOR a partir do corpo, linha e
+	# investida em FAIXA (cresce do começo para a ponta), um disco por projétil. Chave por inimigo, golpe e marca
+	# (300000 + i*32 + golpe*4 + j): cada nó tem um raio fixo (a grade da marca é criada no 1º uso).
+	var n: String = c.nome
+	var atk: String = d["atk"]
+	var g: Dictionary = GOLPES[n][atk]
+	var fw := Vector3(sin(c.rotation.y), 0, cos(c.rotation.y))
+	var p: Vector3 = c.global_position
+	if d.has("inv"):
+		fw = d["inv"]["fw"]
+		p = d["inv"]["p0"]
+	var base := 300000 + inimigos.find(c) * 32 + (GOLPES[n] as Dictionary).keys().find(atk) * 4
+	var marcas := []      # [centro, R, {setor, larg}]
+	match String(g["forma"]):
+		"cone":
+			var av := float(ficha(c, clip_golpe(n, atk)).get("avanco", 0.0))
+			marcas.append([p + fw * av, float(g["alc"]), {"setor": float(g["cone"])}])
+		"arco":
+			marcas.append([p, float(g["alc"]), {"setor": float(g["cone"])}])
+		"area":
+			marcas.append([p + fw * float(g["alc"]), float(g["raio"]), {}])
+		"linha":
+			var av2 := float(ficha(c, clip_golpe(n, atk)).get("avanco", 0.0))
+			var R := (float(g["alc"]) + 0.3) * 0.5
+			marcas.append([p + fw * (av2 - 0.3 + R), R, {"larg": float(g["larg"]) / R}])
+		"investida":
+			var R2 := (float(g["investida"]) + float(g.get("alc", 0.5))) * 0.5
+			marcas.append([p + fw * R2, R2, {"larg": float(g["larg"]) / R2}])
+		"giro":
+			marcas.append([p, float(g["raio"]), {}])
+		"salto":
+			# na carga, a marca já fica no alcance do pulo (salto_min..salto_max): fugir para além dele é desviar
+			var cm: Vector3 = d["mira"]
+			if d["st"] == "tele":
+				var dm: Vector3 = cm - p; dm.y = 0
+				if dm.length() > 0.05:
+					cm = p + dm.normalized() * clampf(dm.length(), float(g.get("salto_min", 1.0)), float(g.get("salto_max", 3.2)))
+			marcas.append([cm, float(g["raio"]), {}])
+		"piche", "teia":
+			for m in d.get("miras", [d["mira"]]):
+				marcas.append([m, 0.75, {}])
+		"chuva":
+			for m in d.get("miras", [d["mira"]]):
+				marcas.append([m, float(g.get("raio", 0.85)), {}])
+		"nuvem":
+			marcas.append([p + fw * 1.0, 1.15, {}])
+		"puxa":
+			marcas.append([p, 4.0, {}])
+	var nome := "tele_" + atk
+	for j in mini(marcas.size(), 4):
+		var mk: Array = marcas[j]
+		var centro := chao(mk[0])
+		var par := {"prog": eo(u), "idade": 0.0, "cor": Color(0.94, 0.24, 0.62), "setor": -1.0, "larg": 0.0, "setor_dir": Vector2(fw.x, fw.z)}
+		par.merge(mk[2], true)
+		fx.marca_externa(base + j, nome, centro, float(mk[1]), 6, par)
+		fx._nos["%d:%s" % [base + j, nome]].global_position = centro
 
 func podar_eventos() -> void:
 	if sf % 120 != 0:
