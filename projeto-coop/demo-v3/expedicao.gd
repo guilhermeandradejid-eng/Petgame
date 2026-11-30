@@ -650,13 +650,12 @@ func surgir_em(it: Dictionary) -> bool:
 	vida_max[c] = hp
 	em_jogo[c] = true
 	c.visible = true
-	var cds := {}
-	for a in GOLPES.get(tp, {}):
-		cds[a] = sf + 60 + randi() % 90
-	ia[c] = {"st": "surge", "t0": sf, "dur": surge_q, "cd": cds, "cd_geral": sf + 50, "alvo": alvo, "furia": -1, "pulso": sf + 240 + randi() % 120,
-		"fase": 1, "foge_n": 0, "guarda_cd": sf + 120, "firme": -1, "i": inimigos.find(c)}
+	ia[c] = {"st": "surge", "t0": sf, "dur": surge_q, "cd": cds_iniciais(tp), "cd_geral": sf + 50, "alvo": alvo, "furia": -1, "pulso": sf + 240 + randi() % 120,
+		"fase": 1, "foge_n": 0, "guarda_cd": sf + 120, "firme": -1, "i": inimigos.find(c), "dific": onda}
 	estado[c] = {"acao": "surge", "s0": sf, "fc": {}, "combo": -1, "fim": sf}
 	c.todos("emis_k", 1.0)
+	# v4: afixo de elite pela dificuldade da área (Mata 0, Ruína 12%, Poça 18%, Ninho e subida 25%)
+	aplicar_afixo(c, sortear_afixo(tp, float(AFIXO_CHANCE[clampi(onda, 0, AFIXO_CHANCE.size() - 1)])))
 	enc_de[c] = en
 	longe_s.erase(c)
 	poeira_em(chao(p), 8, 0.8)

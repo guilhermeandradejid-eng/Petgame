@@ -15,8 +15,9 @@ uniform vec3 cor2 : source_color = vec3(1.0, 0.6, 0.2);
 uniform float semente = 0.0;
 uniform float tempo = 0.0;
 uniform float R = 1.0;
-uniform vec2 setor_dir = vec2(1.0, 0.0);   // desenho 0: direção do setor (xz)
+uniform vec2 setor_dir = vec2(1.0, 0.0);   // desenhos 0 e 6: direção do setor / da faixa (xz)
 uniform float setor = -1.0;                // cos do meio ângulo do setor (-1 = círculo inteiro)
+uniform float larg = 0.0;                  // desenho 6: > 0 FAIXA (meia largura em UV); < 0 ANEL (meia largura -larg em prog)
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 float hs(float x) { return fract(sin(x * 91.3458) * 47453.5453); }
@@ -147,14 +148,59 @@ void fragment() {
 		c = mix(c, vec3(1.3), br);
 		c = mix(c, c * 0.7, idade * 0.5);
 	} else if (desenho == 6) {
-		// r2b: telegrafia (sombra que chega): preenchimento que cresce do centro, borda de 1-2 px
-		float rr = prog * (0.94 + 0.06 * n);
-		float s1 = smoothstep(rr + px_, rr - px_, d);
-		float aro = (1.0 - smoothstep(px_ * 0.4, px_ * 1.6, abs(d - 0.97))) * step(0.001, prog);
-		float fa = s1 * (0.12 + 0.14 * smoothstep(0.3, 1.0, d / max(rr, 1e-3)));
-		float fr = (1.0 - smoothstep(px_ * 0.3, px_ * 1.3, abs(d - rr))) * step(0.02, prog) * 0.55;
-		a = fa + aro * 0.18 + fr;
-		c = cor * clamp((aro * 0.18 + fr) / max(a, 1e-3), 0.0, 1.0) * 1.4;
+		// r2b: telegrafia (sombra que chega): preenchimento que cresce do centro, borda de 1-2 px.
+		// v4: a FORMA do golpe. Disco (padrão); SETOR (setor > -1: cone/arco a partir do centro, na direção setor_dir,
+		// com as bordas retas desenhadas); FAIXA (larg > 0: linha/investida ao longo de setor_dir, cresce do começo
+		// para a ponta); ANEL (larg < 0: onda de choque em prog, meia largura -larg, com o alcance máximo marcado).
+		vec2 sd_dir = normalize(setor_dir + vec2(1e-5, 0.0));
+		if (larg > 0.0) {
+			float al = dot(p, sd_dir);                               // -1 no começo, 1 na ponta
+			float lt = abs(dot(p, vec2(-sd_dir.y, sd_dir.x)));
+			float sdr = max(abs(al) - 0.97, lt - larg);            // distância ao retângulo (< 0 dentro)
+			float pxs = max(fwidth(sdr), 1e-4);
+			float gq = (al + 1.0) * 0.5;
+			float rr = prog * (0.96 + 0.04 * n);
+			float dentro = 1.0 - smoothstep(-pxs, pxs, sdr);
+			float s1 = dentro * (1.0 - smoothstep(rr - pxs * 0.5, rr + pxs * 0.5, gq));
+			float aro = (1.0 - smoothstep(pxs * 0.4, pxs * 1.6, abs(sdr))) * step(0.001, prog);
+			float fa = s1 * (0.14 + 0.14 * smoothstep(0.3, 1.0, gq / max(rr, 1e-3)));
+			float fr = (1.0 - smoothstep(pxs * 0.3, pxs * 1.3, abs(gq - rr) * 2.0)) * dentro * step(0.02, prog) * 0.6;
+			a = fa + aro * 0.3 + fr;
+			c = cor * clamp((aro * 0.3 + fr) / max(a, 1e-3), 0.0, 1.0) * 1.4;
+		} else if (larg < 0.0) {
+			float w = -larg;
+			float k = d - prog;
+			float banda = 1.0 - smoothstep(w - px_, w + px_, abs(k));
+			float frente = 1.0 - smoothstep(px_ * 0.4, px_ * 1.8, abs(k - w));
+			float tras = (1.0 - smoothstep(px_ * 0.4, px_ * 1.4, abs(k + w))) * 0.35;
+			float limite = (1.0 - smoothstep(px_ * 0.4, px_ * 1.6, abs(d - 0.97))) * 0.16;
+			// o miolo da banda se come pelo ruído e tudo apaga perto do alcance máximo
+			float fa = banda * (0.16 + 0.24 * smoothstep(-w, w, k)) * smoothstep(prog * 0.7 - 0.1, prog * 0.7 + 0.05, n + 0.25);
+			a = (fa + frente * 0.85 + tras + limite) * (1.0 - smoothstep(0.86, 1.0, prog));
+			c = mix(cor * 1.4, cor * 0.6 + 0.6, frente);
+		} else {
+			float rr = prog * (0.94 + 0.06 * n);
+			float s1 = smoothstep(rr + px_, rr - px_, d);
+			float aro = (1.0 - smoothstep(px_ * 0.4, px_ * 1.6, abs(d - 0.97))) * step(0.001, prog);
+			float fr = (1.0 - smoothstep(px_ * 0.3, px_ * 1.3, abs(d - rr))) * step(0.02, prog) * 0.55;
+			float msk = 1.0;
+			float ka = 0.18;
+			if (setor > -0.999) {
+				// setor: meio ângulo acos(setor); distância (com sinal) até a borda reta mais perto
+				float ha = acos(clamp(setor, -1.0, 1.0));
+				float ap = acos(clamp(dot(p / max(d, 1e-4), sd_dir), -1.0, 1.0));
+				float sds = d * sin(clamp(ap - ha, -1.5707, 1.5707));
+				float pxs = max(fwidth(sds), 1e-4);
+				msk = 1.0 - smoothstep(-pxs, pxs, sds);
+				float borda = (1.0 - smoothstep(pxs * 0.4, pxs * 1.6, abs(sds))) * step(d, 0.97) * step(0.001, prog);
+				aro = max(aro * msk, borda);
+				ka = 0.3;
+			}
+			float fa = s1 * msk * (0.12 + 0.14 * smoothstep(0.3, 1.0, d / max(rr, 1e-3)));
+			fr *= msk;
+			a = fa + aro * ka + fr;
+			c = cor * clamp((aro * ka + fr) / max(a, 1e-3), 0.0, 1.0) * 1.4;
+		}
 	}
 	if (a < 0.004) discard;
 	vec4 fg = atmos_k(wp, CAMERA_POSITION_WORLD);
