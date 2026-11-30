@@ -1449,8 +1449,12 @@ func golpe_leque(b, nc: Dictionary) -> void:
 	var dirs: Array = []
 	for i in n:
 		var a := yaw + deg_to_rad(16.0) * float(i - meio)
-		var d := Vector3(sin(a), 0, cos(a))
-		dirs.append(d)
+		dirs.append(Vector3(sin(a), 0, cos(a)))
+	# a flecha do meio escolhe primeiro (o alvo da mira), depois as dos lados, de dentro para fora
+	var ordem: Array = range(n)
+	ordem.sort_custom(func(x, y): return absi(x - meio) < absi(y - meio))
+	for i in ordem:
+		var d: Vector3 = dirs[i]
 		var alvo = _mira_unica(b, d, 10.0, 0.93, usados)
 		if alvo != null:
 			usados.append(alvo)
