@@ -21,6 +21,14 @@ static func _livre_de_jogo(p: Vector2, r: float) -> bool:
 	if (p - D.ESCOMBROS["p"]).length() < r + float(D.ESCOMBROS["r"]) + 0.5: return false
 	return true
 
+# a peça em p (raio r) deixa >= folga até todo obstáculo que já existe? (senão fecha um bolsão com fungos/colunas)
+static func _folga(fase, p: Vector2, r: float, folga := 1.1) -> bool:
+	for ko in fase.obstaculos:
+		var ob: Array = fase.obstaculos[ko]
+		if p.distance_to(ob[0]) < float(ob[1]) + r + folga:
+			return false
+	return true
+
 static func montar(fase, ter, pc: bool) -> Dictionary:
 	var rr := RandomNumberGenerator.new(); rr.seed = 31
 	var obs := {}
@@ -131,17 +139,25 @@ static func montar(fase, ter, pc: bool) -> Dictionary:
 					var rad := rr.randf_range(0.28, 0.34)
 					var e0: Vector2 = p - tg * L * 0.5
 					var e1: Vector2 = p + tg * L * 0.5
-					if not (ter.dist_trilha(e0) > 1.8 and ter.dist_trilha(e1) > 1.8 and ter.d_andavel(e0) < 0.6 and ter.d_andavel(e1) < 0.6):
-						_toco(m, ter, p, rr)
-						obs["toco_%s_%d" % [an, i]] = [p, 0.45]
+					# e deixa passagem (>= 1,1 m) até qualquer obstáculo que já existe (fungos, colunas...): encostado
+					# num fungo o tronco fecha um bolsão onde o herói e a IA ficam presos
+					var folga_ok := true
+					for j in 4:
+						if not _folga(fase, p + tg * L * (float(j) / 3.0 - 0.5), rad):
+							folga_ok = false
+					if not folga_ok or not (ter.dist_trilha(e0) > 1.8 and ter.dist_trilha(e1) > 1.8 and ter.d_andavel(e0) < 0.6 and ter.d_andavel(e1) < 0.6):
+						if _folga(fase, p, 0.45):
+							_toco(m, ter, p, rr)
+							obs["toco_%s_%d" % [an, i]] = [p, 0.45]
 						continue
 					_tronco(m, ter, p, tg, L, rad, rr)
 					for j in 4:
 						var q: Vector2 = p + tg * L * (float(j) / 3.0 - 0.5)
 						obs["tronco_h_%s_%d_%d" % [an, i, j]] = [q, rad + 0.1]
 				"toco":
-					_toco(m, ter, p, rr)
-					obs["toco_%s_%d" % [an, i]] = [p, 0.45]
+					if _folga(fase, p, 0.45):
+						_toco(m, ter, p, rr)
+						obs["toco_%s_%d" % [an, i]] = [p, 0.45]
 				"aventureiro":
 					_aventureiro(m, ter, p, rr)
 				"carga":

@@ -1019,6 +1019,13 @@ func _piloto(b) -> void:
 	elif sf - pil_melhor_t > 480 and acao != "guincho" and not acao.begins_with("fim:"):
 		pil_presos += 1
 		_log("PILOTO PRESO no ponto %d %s em %s (faltam %.1f m)" % [pil_i, str(wp[0]), str(Vector2(p.x, p.z)), L])
+		# v4: quem está no caminho (obstáculos a menos de 1,5 m do herói) — ajuda a achar prop mal posto
+		var perto_o := []
+		for k_o in mapa.obstaculos:
+			var ob: Array = mapa.obstaculos[k_o]
+			if (ob[0] as Vector2).distance_to(Vector2(p.x, p.z)) < float(ob[1]) + 1.5:
+				perto_o.append(k_o)
+		_log("PILOTO obstáculos perto: %s" % str(perto_o))
 		trilha[b] = [[0, limitar(alvo, alvo), b.rotation.y]]
 		pil_melhor = 1e9; pil_melhor_t = sf
 		return
