@@ -46,7 +46,7 @@ void fragment() {
 		float aq = mod(ang + giro + 0.5236, 1.0472) - 0.5236;
 		vec2 q = vec2(cos(aq), sin(aq)) * d;
 		// vesícula = interseção de dois círculos deslocados para os lados
-		float r_f = 0.28 * ra;
+		float r_f = 0.24 * ra;
 		float c1 = length(q - vec2(0.36 * ra, 0.17 * ra));
 		float c2 = length(q - vec2(0.36 * ra, -0.17 * ra));
 		float folha = step(c1, r_f) * step(c2, r_f) * step(0.08 * ra, d);
@@ -55,7 +55,7 @@ void fragment() {
 		float a24 = mod(ang + giro * 0.5, 0.2618) - 0.1309;
 		vec2 q2 = vec2(d - (ra - 0.12), a24 * d);
 		float folhinha = step(length(q2 * vec2(1.0, 2.2)), 0.035) * step(0.2, prog);
-		float desenho = max(folha * 0.075, folhinha * 0.35);
+		float desenho = max(folha * 0.045, folhinha * 0.3);
 		a = fill + desenho + aro * 0.45 + fio * 0.85 + nervura * 0.08;
 		// branco quente na base; o verde de vida só nas folhas e na faixa do aro
 		c = mix(cq, cv, clamp(folha * 0.9 + folhinha * 0.7 + aro * (1.0 - fio) * 0.75, 0.0, 1.0));

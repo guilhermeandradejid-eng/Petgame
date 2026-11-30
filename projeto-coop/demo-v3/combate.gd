@@ -605,12 +605,6 @@ func roteiro_passo() -> void:
 		elif a.begins_with("carga="):
 			pedir(b, "atk"); atk_desde[b] = s; toque_atk = false
 			roteiro_carga_ate = fr + int(a.substr(6))
-		elif a == "obst_dbg" and get("mapa") != null:
-			for ko in get("mapa").obstaculos:
-				var oo: Array = get("mapa").obstaculos[ko]
-				if (oo[0] as Vector2).distance_to(Vector2(b.global_position.x, b.global_position.z)) < 7.0:
-					print("OBST %s %s r=%.2f" % [ko, oo[0], float(oo[1])])
-			print("HEROI em %s" % b.global_position)
 		elif a.begins_with("fev="):
 			# testes v4: foto relativa a um evento das habilidades: fev=evento:atraso_q_reais:nome
 			var pf := a.substr(4).split(":")

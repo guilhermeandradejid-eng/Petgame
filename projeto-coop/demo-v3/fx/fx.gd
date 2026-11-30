@@ -1639,7 +1639,7 @@ func _fx_bencao(e: Dictionary, k: int) -> void:
 #   juízo  = mira dourada de pouso, arco do salto, CRATERA com rachas e PEDRAS QUE LEVITAM e caem (nada de estrela);
 #   santuário = disco branco-quente com folhas verdes e MURETA de luz baixa com 8 pilares (dentro/fora claros);
 #   arpão = arpão 3D grosso de ponta larga com CORDA, túnel de vento, crava na parede.
-const ACO_FRIO := Color(0.55, 0.72, 0.95)
+const ACO_FRIO := Color(0.42, 0.64, 1.0)
 const ACO_CLARO := Color(0.82, 0.92, 1.0)
 const SANT_COR := Color(1.0, 0.95, 0.82)
 const SANT_VIDA := Color(0.6, 1.0, 0.62)
@@ -2135,8 +2135,8 @@ func _fx_arpao(e: Dictionary, k: int) -> void:
 	for j in 3:
 		var kj := k - j
 		if kj >= 0 and kj < 10:
-			var pj := de + D * (0.6 + 0.8 * j)
-			pe(SOLIDO, ANEL_PLANO, pj, D * (0.18 + 0.25 * j + 0.35 * eo(kj / 10.0)), 0.0, kj / 10.0, 811.0 + j, ACO_CLARO, 1.2)
+			var pj := de + D * (0.5 + 0.6 * j)
+			pe(SOLIDO, ANEL_PLANO, pj, D * (0.14 + 0.1 * j + 0.22 * eo(kj / 10.0)), 0.0, kj / 10.0, 811.0 + j, ACO_CLARO, 1.3)
 	if k < voo + 2:
 		for hl in 2:
 			var sp := []; var sl := []
