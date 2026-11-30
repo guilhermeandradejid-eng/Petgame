@@ -163,8 +163,20 @@ func no_de(area_id: String) -> Node3D:
 func area_nome(i: int) -> String:
 	return D.ORDEM_AREAS[clampi(i, 0, D.ORDEM_AREAS.size() - 1)]
 
+# v4: gramados (fase/grama.gd): manchas de grama pelo mapa do chão, leito pintado, pisadas e cortes
+const Grama = preload("res://fase/grama.gd")
+var grama: Grama = null
+
+# qualidade do jogo (0 baixa/iPhone, 1 média): a média liga a camada extra de grama
+func definir_qualidade(q: int) -> void:
+	if grama:
+		grama.extra(pc or q == 1)
+
 func montar_chao() -> void:
 	mat_chao = P.mat_para("chao", {"real_k": 0.2, "caustica_k": 1.0, "poca_c": Vector4(D.POCA_AGUA["c"].x, D.POCA_AGUA["c"].y, D.POCA_AGUA["r"].x, D.POCA_AGUA["r"].y)})
+	grama = Grama.new()
+	grama.preparar(self)
+	grama.ligar_mapa(mat_chao)
 	for b in ter.blocos:
 		var mi := MeshInstance3D.new()
 		mi.mesh = b["mesh"]
@@ -198,15 +210,17 @@ func montar_espalho() -> void:
 		var c: Color = cores[k][0]
 		mats["cogu%d" % k] = P.malha("cogu%d" % k, {"cor_luz": Vector3(c.r, c.g, c.b), "energia": float(cores[k][1]) * (1.35 if pc else 1.0), "altura": 0.2})
 	mats["flor"] = P.malha("flor", {"cor_luz": Vector3(0.95, 0.72, 0.42), "energia": 0.9 if pc else 0.7, "cor_base": Vector3(0.02, 0.035, 0.02), "altura": 0.15})
-	mats["musgo"] = P.malha("musgo", {"altura": 0.08, "vento_k": 0.3, "tom": 0.5}, "tufo")
-	mats["samambaia"] = P.malha("samambaia", {"altura": 0.45, "base_cor": Vector3(0.010, 0.02, 0.016), "meio_cor": Vector3(0.03, 0.068, 0.045), "ponta_cor": Vector3(0.075, 0.15, 0.09)})
+	# v4: almofada e samambaia procedurais (fase/grama.gd): 18 e 119 triângulos no lugar de 324 e 574 das GLB
+	mats["musgo"] = Grama.com_material(Grama.malha_almofada(), P.mat_para("tufo", {"altura": 0.08, "vento_k": 0.3, "tom": 0.5}))
+	mats["samambaia"] = Grama.com_material(Grama.malha_samambaia(), P.mat_para("planta", {"altura": 0.45, "base_cor": Vector3(0.010, 0.02, 0.016), "meio_cor": Vector3(0.03, 0.068, 0.045), "ponta_cor": Vector3(0.075, 0.15, 0.09)}))
 	mats["pendente0"] = P.malha("pendente_musgo", {"pendente": 1.0, "altura": 1.2, "base_cor": Vector3(0.02, 0.03, 0.02), "meio_cor": Vector3(0.05, 0.08, 0.045), "ponta_cor": Vector3(0.09, 0.13, 0.07)})
 	mats["pendente1"] = P.malha("pendente_raiz", {"pendente": 1.0, "altura": 1.6, "base_cor": Vector3(0.016, 0.011, 0.008), "meio_cor": Vector3(0.05, 0.035, 0.022), "ponta_cor": Vector3(0.075, 0.055, 0.035)})
 	mats["coluna"] = P.malha("coluna_ruina", {"tom": 0.58, "lavagem": 0.85, "tex_k": 1.0, "tex_esc": 0.35, "oclui": 1.0}, "mini")
 	mats["coluna_caida"] = mats["coluna"]
 	mats["pedrisco"] = mats["rocha1"]
-	var gm := P.malha("grama_m", {"altura": 0.3})
-	var gpc := [P.malha("grama0", {"altura": 0.19}), P.malha("grama1", {"altura": 0.3}), P.malha("grama2", {"altura": 0.44})]
+	grama.montar(self)
+	var jq = get_parent().get("qualidade") if get_parent() != null else null
+	definir_qualidade(int(jq) if jq != null else 0)
 	var poste := P.malha("poste2", {}, "mini")
 	var escala := {"fungo_gig0": 5.0, "fungo_gig1": 5.0, "fungo_gig2": 5.0, "fungo_med0": 1.7, "fungo_med1": 1.7, "fungo_med2": 1.7}
 	for cat in E:
@@ -215,27 +229,7 @@ func montar_espalho() -> void:
 			var its: Array = por[an]
 			var pai := no_de(an)
 			if cat.begins_with("grama"):
-				var k := int(cat.substr(5))
-				if pc:
-					# LOD da grama: touceira cheia até 24 m, a econômica depois (blocos de 10 m)
-					var cel := {}
-					for it in its:
-						var key := Vector2i(floori(float(it[0]) / 10.0), floori(float(it[2]) / 10.0))
-						if not cel.has(key):
-							cel[key] = []
-						cel[key].append(it)
-					for key in cel:
-						var a := P.multi(pai, gpc[k], cel[key])
-						a.visibility_range_end = 24.0; a.visibility_range_end_margin = 3.0
-						var b := P.multi(pai, gm, cel[key])
-						b.visibility_range_begin = 24.0; b.visibility_range_begin_margin = 3.0
-						b.visibility_range_end = 60.0
-				else:
-					# iPhone: só a touceira econômica, metade das instâncias no modo leve, some aos 34 m
-					var sel := its if not lite else its.filter(func(x): return int(x[0] * 7.0 + x[2] * 3.0) % 2 == 0)
-					var g := P.multi(pai, gm, sel)
-					g.visibility_range_end = 34.0
-				continue
+				continue           # v4: a grama é de fase/grama.gd (gramados)
 			if cat == "poste":
 				P.multi(pai, poste, its, 1.0, pc)
 				for it in its:
@@ -565,7 +559,10 @@ func montar_clima() -> void:
 	# vagalumes e esporos-luz na mata e na volta
 	var vg := []
 	var E: Dictionary = ter.espalho
-	for cat in ["grama2", "cogu0", "cogu1"]:
+	var alta: Array = grama.pontos_alta()
+	for i in range(0, alta.size(), maxi(1, alta.size() / (40 if pc else 22))):
+		vg.append([alta[i][0] + Vector3(0, rng.randf_range(0.3, 1.4), 0), alta[i][1]])
+	for cat in ["cogu0", "cogu1"]:
 		var L: Array = E.get(cat, [])
 		for i in range(0, L.size(), maxi(1, L.size() / (40 if pc else 22))):
 			var it: Array = L[i]
@@ -757,6 +754,7 @@ func atualizar(dt: float, herois_: Array) -> void:
 	t += dt
 	_animas(dt)
 	_luzes()
+	grama.passo(dt, herois)
 	if agua_mat:
 		agua_mat.set_shader_parameter("tempo", t)
 		_poca_passo(dt)
@@ -862,6 +860,17 @@ func _luzes() -> void:
 			RenderingServer.global_shader_parameter_set("lq%d" % (i + 4), Vector4(lp.x, lp.y, lp.z, 2.7 * tremor))
 		else:
 			RenderingServer.global_shader_parameter_set("lq%d" % (i + 4), Vector4(0, -999, 0, 0))
+	RenderingServer.global_shader_parameter_set("rajada", _rajada(t))
+
+# v4: a respiração do abismo na expedição: a cada ~10 s uma rajada sobe do lábio sul (o abismo) para o norte e
+# atravessa os gramados com a crista clara (a mesma conta da Arena, mundo.gd rajada_em, na direção deste andar)
+static func _rajada(tt: float) -> Vector4:
+	var u := fmod(tt + 6.5, 10.0)
+	var env := smoothstep(0.0, 1.1, u) * exp(-maxf(u - 1.1, 0.0) / 2.2)
+	var u2 := fmod(tt + 1.5, 10.0)
+	env = maxf(env, 0.35 * smoothstep(0.0, 0.8, u2) * exp(-maxf(u2 - 0.8, 0.0) / 1.4))
+	var dir := Vector2(0.1, -1.0).rotated(0.3 * sin(tt * 0.13)).normalized()
+	return Vector4(env, u, dir.x, dir.y)
 
 # ------------------------------------------------------------------ encontros
 func _iniciar_encontro(id: String) -> void:
@@ -1098,6 +1107,7 @@ func estado_placas() -> Dictionary:
 # ------------------------------------------------------------------ segredo (golpe médio/pesado na parede rachada)
 # a frente de combate chama em todo golpe com área: forca 1 = leve, 2 = médio, 3 = pesado
 func golpe_em(p: Vector3, raio: float, forca := 2) -> void:
+	grama.cortar(p, raio * 0.8)
 	if segredo_aberto_ or forca < 2:
 		return
 	if (Vector2(p.x, p.z) - D.PAREDE_SEGREDO["p"]).length() < raio + float(D.PAREDE_SEGREDO["r"]) + 0.3:

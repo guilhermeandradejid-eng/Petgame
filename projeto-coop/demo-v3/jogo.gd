@@ -210,6 +210,8 @@ func aplicar_qualidade() -> void:
 	if pos:
 		pos.visible = qualidade == 1
 	n_esporos = 14 if qualidade == 0 else 40
+	if get("mapa") != null:
+		get("mapa").definir_qualidade(qualidade)       # v4: a média liga a camada extra de grama da expedição
 
 func elenco() -> void:
 	var nomes := ["cavaleiro", "arqueira", "maga", "clerigo"]
