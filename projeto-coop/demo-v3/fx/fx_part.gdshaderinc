@@ -2,7 +2,8 @@
 // Cada instância desenha uma FORMA (SDF recortada, 2-3 tons + beirada escura do próprio tom), nunca um borrão.
 // Por instância:  base X = eixo (vetor no mundo: direção de esticar e meio comprimento; ou só o tamanho),
 //                 base Y.x = meia largura;  COLOR = tom do corpo (rgb) e brilho (a);
-//                 INSTANCE_CUSTOM = (forma, idade 0..1, semente, rotação).
+//                 INSTANCE_CUSTOM = (forma, idade 0..1, semente, rotação); base Y.y = 'branco' (quanto o tom claro
+//                 puxa para o branco: 0,72 é o de sempre; 0,2-0,4 guarda a cor da habilidade no aditivo).
 // O decaimento é por EROSÃO (o desenho se come por dentro e pelas pontas) e por encolher o miolo, não por alfa.
 // Incluído por fx_part_solido (MODO 0: recorte opaco), fx_part_veu (MODO 1: alfa chapado) e fx_part_add (MODO 2).
 #include "res://shaders/comum.gdshaderinc"
@@ -11,6 +12,7 @@ uniform float alfa_veu = 0.6;
 varying vec4 v_cust;
 varying vec4 v_cor;
 varying vec3 v_wp;
+varying float v_branco;
 
 #define FAISCA 0
 #define ESTRELA 1
@@ -28,10 +30,20 @@ varying vec3 v_wp;
 #define BRILHO 13
 #define CRESCENTE 14
 #define MAROLA 15
+// v4 (vocabulário das habilidades): formas próprias para cada assinatura
+#define QUEIMADO 16
+#define MIRA 17
+#define RUNA 18
+#define RUNA_CHAO 19
+#define FLOCO 20
+#define PROVOCA 21
+#define PLUMA 22
+#define CRUZ 23
 
 void vertex() {
 	v_cust = INSTANCE_CUSTOM;
 	v_cor = COLOR;
+	v_branco = MODEL_MATRIX[1].y;
 	vec3 c = MODEL_MATRIX[3].xyz;
 	vec3 A = MODEL_MATRIX[0].xyz;
 	float w = MODEL_MATRIX[1].x;
@@ -51,6 +63,12 @@ void vertex() {
 	} else if (f == ANEL_CHAO || f == MAROLA) {
 		float s = length(A) * 2.0;
 		P = c + vec3(VERTEX.x, 0.0, VERTEX.y) * s;
+	} else if (f == QUEIMADO || f == MIRA || f == RUNA_CHAO) {
+		// deitadas no chão e giradas pela rotação da instância (queimadura, mira, runa que corre no chão)
+		float s = length(A) * 2.0;
+		float r = INSTANCE_CUSTOM.w;
+		vec2 q = mat2(vec2(cos(r), sin(r)), vec2(-sin(r), cos(r))) * VERTEX.xy;
+		P = c + vec3(q.x, 0.0, q.y) * s;
 	} else if (f == ANEL_PLANO) {
 		// anel num plano do mundo: A = normal do plano x meio tamanho (choque do escudo, soltura do arco, cura)
 		float s = length(A) * 2.0;
@@ -71,6 +89,19 @@ void vertex() {
 float hs(float x) { return fract(sin(x * 91.3458) * 47453.5453); }
 // ruído de valor sem suavizar (quinas duras) para bordas desenhadas
 float lnz(float x) { float i = floor(x); return mix(hs(i), hs(i + 1.0), fract(x)); }
+// traço reto com ponta afinada (runas)
+float traco(vec2 q, vec2 a, vec2 b, float w) {
+	vec2 pa = q - a, ba = b - a;
+	float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+	return step(length(pa - ba * h), w);
+}
+// runa: haste vertical + diagonal + travessa sorteadas pela semente (a mesma mão de fx_consagra)
+float runa_f(vec2 q, float id, float w) {
+	float r = traco(q, vec2(0.0, -0.62), vec2(0.0, 0.62), w);
+	r = max(r, traco(q, vec2(0.0, 0.62 - hs(id) * 0.6), vec2(0.46 * sign(hs(id + 1.0) - 0.5), 0.15 - hs(id + 2.0) * 0.45), w * 0.9));
+	r = max(r, traco(q, vec2(-0.4, -0.15 + hs(id + 3.0) * 0.4), vec2(0.4, -0.3 + hs(id + 4.0) * 0.55), w * 0.85) * step(0.35, hs(id + 5.0)));
+	return r;
+}
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
@@ -80,7 +111,7 @@ void fragment() {
 	float sem = v_cust.z;
 	vec3 hue = v_cor.rgb;
 	float br = v_cor.a;
-	vec3 claro = mix(hue, vec3(1.0), 0.72);
+	vec3 claro = mix(hue, vec3(1.0), clamp(v_branco, 0.0, 1.0));
 	vec3 escuro = hue * vec3(0.16, 0.2, 0.3);
 	vec3 c = hue;
 	float a = 0.0;
@@ -244,6 +275,120 @@ void fragment() {
 		float q = clamp(1.0 - d, 0.0, 1.0);
 		a = q * q * q * 0.55 + exp(-d * d * 18.0) * 0.45;
 		c = mix(hue, claro, exp(-d * d * 30.0) * 0.6);
+	} else if (f == QUEIMADO) {
+		// QUEIMADURA de Lichtenberg (no chão): fuligem escura em lóbulos e galhos que se ramificam; no aditivo só os
+		// galhos em brasa, que esfriam na 1ª metade da idade; na 2ª metade tudo se come por ruído
+		float ang = atan(p.y, p.x);
+		float gal = 0.0; float fio = 0.0;
+		for (int i = 0; i < 6; i++) {
+			float fi = float(i);
+			float a0 = fi * 1.0472 + (hs(sem + fi) - 0.5) * 0.9;
+			float len = 0.55 + 0.42 * hs(sem * 3.0 + fi);
+			float off = (lnz(d * 6.0 + fi * 5.0 + sem * 3.0) - 0.5) * 0.55 + (lnz(d * 17.0 + fi * 2.0 + sem) - 0.5) * 0.18;
+			float da = abs(mod(ang - a0 - off + 3.14159265, 6.2831853) - 3.14159265) * d;
+			float w = 0.07 * (1.0 - d / len) * step(d, len);
+			gal = max(gal, step(da, w)); fio = max(fio, step(da, w * 0.42));
+			float lado = sign(hs(fi + sem * 7.0) - 0.5);
+			float db = abs(mod(ang - a0 - off - lado * 0.9 * (d - len * 0.4) + 3.14159265, 6.2831853) - 3.14159265) * d;
+			float wb = 0.04 * (1.0 - d / len) * step(len * 0.4, d) * step(d, len * 0.85);
+			gal = max(gal, step(db, wb)); fio = max(fio, step(db, wb * 0.42));
+		}
+		float lob = 0.3 + 0.12 * vnoise(p * 4.0 + sem * 9.0);
+		float miolo = step(d, lob);
+		float fuli = step(d, 0.62 + 0.2 * vnoise(p * 2.5 + sem * 5.0)) * step(0.45, vnoise(p * 5.0 - sem * 3.0) + 0.35 * (1.0 - d));
+		float er = step(clamp(idade * 2.0 - 1.0, 0.0, 1.0) * 1.1, vnoise(p * 6.0 + sem * 11.0) * 0.9 + 0.05);
+		float brasa = 1.0 - smoothstep(0.0, 0.55, idade);
+#if MODO == 2
+		a = max(fio, miolo * step(d, lob * 0.6) * 0.5) * brasa * er;
+		c = mix(hue, claro, fio * brasa);
+#else
+		a = max(max(gal, miolo), fuli) * er;
+		c = mix(vec3(0.02, 0.018, 0.02), hue * 0.12, fuli * (1.0 - miolo));
+		c = mix(c, hue * mix(0.18, 0.75, brasa), gal);
+		c = mix(c, vec3(0.012, 0.01, 0.014), miolo * (1.0 - gal));
+#endif
+	} else if (f == MIRA) {
+		// MIRA no chão: aro tracejado que gira (a rotação vem da instância), aro interno fino, 4 marcas que apontam
+		// para o centro e um ponto; o véu desenha o mesmo traço grosso e escuro por baixo (borda escura)
+#if MODO == 1
+		float wx = 2.6;
+#else
+		float wx = 1.0;
+#endif
+		float ang = atan(p.y, p.x);
+		float w1 = max(0.022, px_ * 1.2) * wx;
+		float aro = step(abs(d - 0.88), w1) * step(0.3, fract(ang * 12.0 / 6.2831853));
+		float aro2 = step(abs(d - 0.56), w1 * 0.6);
+		vec2 q = abs(p);
+		float marca = max(step(q.x, w1 * 1.3) * step(0.62, q.y) * step(q.y, 0.8), step(q.y, w1 * 1.3) * step(0.62, q.x) * step(q.x, 0.8));
+		float ponto = step(d, 0.05 * wx);
+		a = max(max(aro, aro2), max(marca, ponto));
+		a *= step(idade, vnoise(p * 7.0 + sem * 5.0) * 0.8 + 0.25);
+		c = mix(hue, claro, max(marca, ponto));
+#if MODO == 1
+		c = escuro * 0.7;
+#endif
+	} else if (f == RUNA || f == RUNA_CHAO) {
+		// RUNA: glifo de 3 traços (sorteado pela semente) dentro de um aro fino; corpo no tom, miolo claro e beirada
+		// escura; com a idade os traços afinam e se comem
+		float w = 0.11 * (1.0 - idade * 0.5);
+		float rn = runa_f(p * 1.12, floor(sem * 7.0), w);
+		float rn2 = runa_f(p * 1.12, floor(sem * 7.0), w * 0.45);
+		float aro = step(abs(d - 0.86), 0.045 * (1.0 - idade * 0.6));
+		float fora = runa_f(p * 1.12, floor(sem * 7.0), w * 1.7) + step(abs(d - 0.86), 0.09);
+		float er = step(idade * 1.1 - 0.1, vnoise(p * 6.0 + sem * 3.0));
+		a = max(max(rn, aro), clamp(fora, 0.0, 1.0) * step(0.5, float(MODO == 0))) * er;
+		c = mix(escuro, hue, max(rn, aro));
+		c = mix(c, claro, rn2);
+	} else if (f == FLOCO) {
+		// FLOCO de neve: 6 braços com 2 pares de galhos, miolo claro e beirada escura; os braços encurtam com a idade
+		float ang = atan(p.y, p.x);
+		float seg = 6.2831853 / 6.0;
+		float af = abs(mod(ang + 3.14159265 + sem, seg) - seg * 0.5);
+		vec2 q = vec2(cos(af), sin(af)) * d;
+		float L = 0.92 * (1.0 - idade * 0.55);
+		float w = 0.075;
+		float braco = step(q.y, w) * step(q.x, L);
+		float g1 = traco(q, vec2(0.4 * L, 0.0), vec2(0.62 * L, 0.2 * L), w * 0.8);
+		float g2 = traco(q, vec2(0.66 * L, 0.0), vec2(0.82 * L, 0.13 * L), w * 0.7);
+		float corpo = max(braco, max(g1, g2));
+		float miolo = step(d, 0.2);
+		a = max(corpo, miolo);
+		c = mix(hue, claro, step(q.y, w * 0.4) * step(q.x, L * 0.8) + step(d, 0.12));
+		c = mix(c, escuro, step(w * 0.72, q.y) * braco * (1.0 - max(g1, g2)));
+	} else if (f == PROVOCA) {
+		// PROVOCA: a 'veia de raiva' de anime: 4 colchetes curvos com vão nos eixos; vermelho com contorno escuro
+		vec2 q = abs(p);
+		vec2 cc = vec2(0.76, 0.76);
+		float rr = 0.62;
+		float k = length(q - cc) - rr;
+		float lado = step(q.x, cc.x) * step(q.y, cc.y);
+		float w = 0.11;
+		a = step(abs(k), w * 1.6) * lado;
+		c = mix(escuro * 0.5, hue, step(abs(k), w));
+		c = mix(c, claro, step(abs(k + 0.02), w * 0.32));
+	} else if (f == PLUMA) {
+		// PLUMA (pena): vexilo assimétrico com raque, barbas em diagonal e um corte; cai girando (a rotação é da instância)
+		float x = p.x - 0.06 * p.y * p.y;
+		float lx = x / max(0.34 * sqrt(max(1.0 - p.y * p.y, 0.0)) * (x < 0.0 ? 0.8 : 1.0), 1e-3);
+		float corpo = step(abs(lx), 1.0) * step(-0.95, p.y) * step(p.y, 0.92);
+		float corte = step(abs(p.y - 0.15 - 0.4 * x), 0.04) * step(0.0, x);
+		float raque = step(abs(x), 0.03) * step(-1.0, p.y) * step(p.y, 0.92);
+		a = max(corpo * (1.0 - corte), raque) * step(idade * 1.2 - 0.15, vnoise(p * 6.0 + sem));
+		float barba = step(0.5, fract((p.y - abs(x) * 0.8) * 9.0));
+		c = mix(hue, claro, barba * 0.6);
+		c = mix(c, escuro, step(0.82, abs(lx)) * corpo);
+		c = mix(c, claro, raque);
+	} else if (f == CRUZ) {
+		// CRUZ de pontas abertas (luz sagrada): braços que alargam para fora, miolo claro, beirada escura
+		vec2 q = abs(p);
+		float L = 0.95 * (1.0 - idade * 0.4);
+		float bv = step(q.x, 0.1 + 0.2 * q.y) * step(q.y, L);
+		float bh = step(q.y, 0.1 + 0.2 * q.x) * step(q.x, L);
+		float corpo = max(bv, bh);
+		a = corpo;
+		c = mix(hue, claro, max(step(q.x, 0.05 + 0.08 * q.y) * step(q.y, L * 0.8), step(q.y, 0.05 + 0.08 * q.x) * step(q.x, L * 0.8)));
+		c = mix(c, escuro, max(step(0.08 + 0.17 * q.y, q.x) * bv, step(0.08 + 0.17 * q.x, q.y) * bh));
 	} else if (f == RISCO) {
 		a = step(abs(p.x), 0.6 * (1.0 - idade * 0.5)) * step(abs(p.y), 0.95);
 		c = mix(hue, claro, step(0.5, p.y));

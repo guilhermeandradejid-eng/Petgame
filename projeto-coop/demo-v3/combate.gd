@@ -1186,7 +1186,9 @@ func hab_investida(b) -> bool:
 	st["trava_ate"] = st["q1"]
 	armadura_ate[b] = st["q1"] + 4
 	b.rotation.y = atan2(dirm.x, dirm.z)
-	reg_ev(b, fx.disparar("investida", int(st["q0"]), {"no": b, "dir": dirm, "dur": int(fc["ativo"][1]) - int(fc["ativo"][0])}))
+	# v4: 'dash' é a arrancada; 'dur' inclui a frenagem e os sulcos; 'hits' recebe os atropelados (investida_passo)
+	var dash: int = int(fc["ativo"][1]) - int(fc["ativo"][0])
+	st["ev"] = reg_ev(b, fx.disparar("investida", int(st["q0"]), {"no": b, "dir": dirm, "dash": dash, "dur": dash + 60, "p0": st["p0"], "dist": st["dist"], "hits": []}))
 	contato_h(b, int(st["q0"]), func():
 		Som.tocar("investida", b.global_position, 1.0)
 		J.tremer(0.2, dirm); J.soco(0.02)
@@ -1223,7 +1225,9 @@ func investida_passo(b, st: Dictionary) -> void:
 			acertar_h(b, x, fc, {}, "escudo", 0, "investida", "", pc)
 			if em_jogo.has(x) and not morto.has(x):
 				kb[x].append([sf, (lado * sg * 0.9 + d * 0.8) * 1.3 * float(FI[x.nome]["kb"]), 16])
-			fx.disparar("escudo", sf, {"heroi": chao(b.position), "dir": d, "alvo": x, "pre": 0, "dur": 40, "c_fn": func(_kf: float) -> Vector3: return pc})
+			# v4: impacto lateral pequeno desenhado pela própria Investida (não mais uma Pancada inteira por inimigo)
+			if st.has("ev"):
+				(st["ev"]["hits"] as Array).append([sf - int(st["ev"]["f0"]), pc, sg])
 			Som.tocar("escorador_impacto_final", pc, 0.9, {"alvo": "carne"})
 	if u >= 0.999 and not st.get("fim_feito", false):
 		st["fim_feito"] = true
@@ -1236,10 +1240,13 @@ func hab_grito(b) -> bool:
 	var s0 := iniciar_h(b, "grito", fc, -1, "especial", null)
 	var fg: int = s0 + int(fc["contato"])
 	var R := 6.0 * area_k(b)
-	reg_ev(b, fx.disparar("grito", fg, {"no": b, "R": R, "dur": 240}))
+	reg_ev(b, fx.disparar("grito", fg, {"no": b, "R": R, "dur": 240, "pre": 16}))
 	contato_h(b, fg, func():
 		Som.tocar("grito", b.global_position, 1.0)
 		J.golpe(fc, b.global_position + Vector3(0, 0.8, 0), Vector3.DOWN, null, b, "grito")
+		# v4 (efeito): a FOV abre por um instante e a grama e os fungos se curvam no raio inteiro do grito
+		J.soco(-0.03)
+		J.choque_cenario(b.global_position, 1.0, R)
 		vibrar(0.4, 120)
 		armadura_ate[b] = sf + 240
 		var st = status_de(b)
@@ -1256,7 +1263,7 @@ func hab_grito(b) -> bool:
 			if ia[c]["st"] == "persegue":
 				ia[c]["t0"] = sf
 			atraidos.append(c)
-			fx.disparar("provocado", sf, {"alvo": c, "alt": float(FI[c.nome]["alt"]), "dur": 240})
+			fx.disparar("provocado", sf, {"alvo": c, "alt": float(FI[c.nome]["alt"]), "dur": 240, "de": b})
 			if dd < 1.8:
 				var dv: Vector3 = c.global_position - b.global_position
 				empurrar(c, dv, 0.8, 12, 0, 30, b)
@@ -1330,6 +1337,8 @@ func hab_flecha_gelo(b) -> bool:
 			skill_acertou(b, "flecha_gelo", [aliado]))
 		return true
 	var e2 := tiro_h(b, fc, alvo, "gelo", 0, "flecha_gelo")
+	# v4 (efeito): a flecha de gelo tem desenho próprio (cristal na ponta, trilha de cristais, flor no impacto)
+	e2["tipo"] = "flecha_gelo"
 	if alvo != null:
 		contato(int(e2["f0"]), func():
 			if int(e2.get("_cancelada", 0)) == 1:
@@ -1369,7 +1378,8 @@ func hab_salto_chuva(b) -> bool:
 		var p := centro + Vector3(cos(ang) * r, 0, sin(ang) * r)
 		quedas.append([14 + i * 4, chao(p)])
 	var f_lanca: int = s0 + int(fc["contato"])
-	var ev: Dictionary = reg_ev(b, fx.disparar("chuva", f_lanca, {"de": b.global_position + Vector3(0, 0.9, 0), "centro": centro, "R": R, "quedas": quedas, "dur": 14 + n * 4 + 50}))
+	var ev: Dictionary = reg_ev(b, fx.disparar("chuva", f_lanca, {"de": b.global_position + Vector3(0, 0.9, 0), "centro": centro, "R": R, "quedas": quedas, "dur": 14 + n * 4 + 64,
+		"no": b, "p0": st["p0"]}))
 	contato_h(b, s0 + 2, func(): Som.tocar("esquiva", b.global_position, 1.0, {"pitch": 0.9}); poeira_em(b.global_position, 4, 0.5))
 	contato_h(b, f_lanca, func():
 		ev["de"] = b.osso_global("arco").origin
@@ -1501,7 +1511,8 @@ func hab_cadeia(b) -> bool:
 		return true
 	# a cadeia é escolhida no contato (os inimigos andam durante a carga)
 	var saltos: Array = [alvo]
-	var ec: Dictionary = reg_ev(b, fx.disparar("cadeia", fcon, {"ponta_fn": func(_f) -> Vector3: return b.osso_global("cristal").origin, "saltos": saltos, "passo": 5}))
+	var ec: Dictionary = reg_ev(b, fx.disparar("cadeia", fcon, {"ponta_fn": func(_f) -> Vector3: return b.osso_global("cristal").origin, "saltos": saltos, "passo": 5,
+		"dur": 5 * 6 + 130}))
 	Som.tocar_antes_do_contato("cristaleira_carga", b.global_position, float(fcon - sf) / 60.0, 1.0)
 	contato_h(b, fcon, func():
 		var n_max := 4
@@ -1550,7 +1561,7 @@ func hab_lampejo(b) -> bool:
 	var p1 := limitar(p0 + d * 3.6 * area_k(b), p0)
 	var fl: int = s0 + int(fc["contato"])
 	var R := 1.4 * area_k(b)
-	var ev: Dictionary = reg_ev(b, fx.disparar("lampejo", fl, {"de": chao(p0), "para": chao(p1), "k_exp": 36, "R": R, "dur": 80}))
+	var ev: Dictionary = reg_ev(b, fx.disparar("lampejo", fl, {"de": chao(p0), "para": chao(p1), "k_exp": 36, "R": R, "dur": 120, "no": b}))
 	invul[b] = fl + 12
 	contato_h(b, fl, func():
 		ev_acao[b].erase(ev)
@@ -1725,7 +1736,8 @@ func reacao_congelar(ctx: Dictionary) -> void:
 	st.aplicar(&"congelado", fonte, dur, 1.0)
 	var durq := int(st.restante(&"congelado") * 60.0)
 	congelar_ia(a, durq)
-	congela_ev[a] = fx.disparar("congela", sf, {"alvo": a, "dura": durq, "alt": float(FI[a.nome]["alt"]), "dur": durq + 24})
+	congela_ev[a] = fx.disparar("congela", sf, {"alvo": a, "dura": durq, "alt": float(FI[a.nome]["alt"]), "dur": durq + 24,
+		"y_min": (POCA_Y + 0.02) if na_agua(a.global_position) else -99.0})
 	_num_reacao(a.global_position, "CONGELADO", Color(0.6, 0.92, 1.0), 30)
 	Som.tocar("gelo_congela", a.global_position, 1.0)
 	J.golpe(nivel_hab({}, "corrente"), a.global_position + Vector3(0, 0.5, 0), Vector3.DOWN, a, fonte, "congela")
@@ -1803,7 +1815,8 @@ func reacao_corrente(ctx: Dictionary) -> void:
 		var R := 2.5 + 1.5 * (1.0 if stat(fonte, "corrente_salto_molhado") > 0.0 else 0.0)
 		if molh and dist2(c, a) < R if a != null else (molh and Vector2(c.global_position.x - p.x, c.global_position.z - p.z).length() < 2.5):
 			alvos.append(c)
-	var ev: Dictionary = fx.disparar("cadeia", sf, {"ponta": p + Vector3(0, 0.6, 0), "saltos": alvos, "passo": 3, "pre": 0})
+	var ev: Dictionary = fx.disparar("cadeia", sf, {"ponta": p + Vector3(0, 0.6, 0), "saltos": alvos, "passo": 3, "pre": 0, "estilo": "corrente",
+		"y_agua": (POCA_Y + 0.02) if na_agua(p) else -99.0, "dur": 3 * alvos.size() + 30})
 	ctx["alvos"] = alvos
 	Som.tocar("corrente_reacao", p, 0.9)
 	for i in alvos.size():
