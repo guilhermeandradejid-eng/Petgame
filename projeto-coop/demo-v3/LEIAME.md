@@ -12,6 +12,8 @@ A Guilda do Prumo desce por uma corda até o **Andar 1 do abismo (Mata de Lume)*
 
 Resposta ao teste: "a grama ainda não está legal", "props de baixa qualidade e texturas", "habilidades muito
 parecidas", "gameplay repetitiva sem variações de ataques". As ideias que ficaram para depois estão em **IDEIAS.md**.
+Folhas antes/depois (render por software, qualidade iPhone): `../provas-fantasia/plumbdeep-v3/midia/v4_cenario_antes_depois.jpg`,
+`v4_habilidades_antes_depois.jpg` e `v4_combate_inimigos.jpg`.
 
 **Cenário**
 - **Gramados de verdade** (`fase/grama.gd`, `shaders/grama.gdshader`, `shaders/gramado.gdshaderinc`): manchas densas e
