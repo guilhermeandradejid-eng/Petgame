@@ -546,6 +546,11 @@ func _ocupado_frente_ninho(p: Vector3) -> bool:
 # pré-passo (antes de montar_espalho): peças da composição nas categorias que já existem (sem chamada nova)
 func _prepasso_composicao() -> void:
 	var t0 := Time.get_ticks_usec()
+	# o espalho vem do cache (um Resource que pode seguir vivo de uma corrida anterior): copia antes de acrescentar
+	var E: Dictionary = ter.espalho.duplicate()
+	for cat in E:
+		E[cat] = (E[cat] as Array).duplicate()
+	ter.espalho = E
 	for o in Acampamento.ocupado():
 		_ocupar(o[0], o[1])
 	Acampamento.pedras_fogueira(ter, ter.espalho)
