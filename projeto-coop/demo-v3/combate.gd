@@ -546,6 +546,28 @@ func roteiro_passo() -> void:
 			recomecar(int(a.substr(5)))
 		elif a.begins_with("foto="):
 			fotos_pedidas.append(a.substr(5))
+		elif a.begins_with("tp="):
+			# teletransporta o grupo (tour de capturas): tp=x,z[,yaw em graus]
+			var xz := a.substr(3).split(",")
+			var yaw_tp := deg_to_rad(float(xz[2])) if xz.size() > 2 else PI
+			var k_tp := 0
+			for h_ in em_campo():
+				var p_tp: Vector3 = limitar(Vector3(float(xz[0]) + 0.9 * k_tp, 0, float(xz[1]) + 0.6 * k_tp), Vector3(float(xz[0]), 0, float(xz[1])))
+				trilha[h_] = [[0, Vector3(p_tp.x, 0, p_tp.z), yaw_tp]]; agenda[h_] = []; kb[h_] = []
+				h_.position = chao(p_tp)
+				k_tp += 1
+			cam_ok_j = false
+		elif a.begins_with("inim="):
+			# põe um inimigo na frente do herói: inim=tipo,dist[,lado]
+			var ps := a.substr(5).split(",")
+			var dd_i := float(ps[1]) if ps.size() > 1 else 2.5
+			var lado_i := float(ps[2]) if ps.size() > 2 else 0.0
+			var fw_i := fw_de(b)
+			var p_i: Vector3 = limitar(b.global_position + fw_i * dd_i + Vector3(fw_i.z, 0, -fw_i.x) * lado_i)
+			if has_method("surgir_em") and get("mapa") != null:
+				call("surgir_em", {"tipo": ps[0], "pos": p_i, "yaw": 0.0, "enc": "teste", "surge": false, "chefe": false})
+			else:
+				surgir(ps[0])
 		elif a.begins_with("perto="):
 			# põe o inimigo vivo mais perto a N m na frente do herói (testes de contato)
 			var c = mais_perto(b.global_position, vivos())
