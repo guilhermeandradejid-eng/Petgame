@@ -3353,7 +3353,7 @@ func _fx_grito(e: Dictionary, k: int) -> void:
 		if bt < 4 and k > 10:
 			clarear(b, 0.25 * (1.0 - fim), Color(1.0, 0.5, 0.25))
 		luz(cint, GRITO_COR, (0.6 + 0.6 * bate) * (1.0 - fim), 2.2)
-	luz(peito, GRITO_COR, 2.4 * pow(1.0 - cl(k / 16.0), 2.0), R * 0.75)
+	luz(peito, GRITO_COR, 1.3 * pow(1.0 - cl(k / 12.0), 2.0), R * 0.45)   # v4: clarão contido (antes tingia a área toda)
 
 # ------------------------------------------------------------------ SALTO E CHUVA DE FLECHAS (Arqueira)
 # {de: arco no salto, centro, R, quedas: [[k, Vector3 ponto no chão]...], no: Arqueira (opcional), p0: pé antes do
