@@ -913,6 +913,9 @@ func altura(p: Vector3) -> float:
 	var c: Dictionary = D.CAMINHOS[3]
 	if Terreno.sd_poli(Vector2(p.x, p.z), c["pts"]) < float(c["r"]) + 0.3:
 		y = maxf(y, 0.0)
+	# v4: sobre o piso de lajes da Ruína o chão é a pedra
+	if pavimento != null and Pavimento.k_praca(Vector2(p.x, p.z)) < 1.3:
+		y += pavimento.elevacao(p)
 	return y
 
 func andavel(p: Vector3, raio := 0.0) -> bool:

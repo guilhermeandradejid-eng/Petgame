@@ -49,6 +49,18 @@ func sobre_laje(p: Vector3) -> bool:
 		return false
 	return ocup[j * nx + i] != 0
 
+# altura extra do piso (as lajes ficam 3-7 cm acima do terreno): média da ocupação em volta, então a altura sobe
+# suave da junta para a pedra. fase.altura() soma isto: os pés pisam a laje e as marcas de chão (telegrafias,
+# áreas, efeitos) ficam por cima dela em vez de escondidas embaixo
+const ELEVA := 0.075
+const _ELEVA_AM := [Vector2(0, 0), Vector2(0.18, 0), Vector2(-0.18, 0), Vector2(0, 0.18), Vector2(0, -0.18)]
+func elevacao(p: Vector3) -> float:
+	var n := 0
+	for d in _ELEVA_AM:
+		if sobre_laje(Vector3(p.x + d.x, 0.0, p.z + d.y)):
+			n += 1
+	return ELEVA * float(n) / 5.0
+
 # polígono convexo (mundo, anti-horário) varrido por linha da grade
 func marcar_poli(poly: PackedVector2Array) -> void:
 	var lo := Vector2(1e9, 1e9); var hi := -lo
