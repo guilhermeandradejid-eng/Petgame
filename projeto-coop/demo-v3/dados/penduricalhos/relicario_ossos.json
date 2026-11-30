@@ -11,7 +11,7 @@
  "maldicao": null,
  "tags": [],
  "registro_inicial": true,
- "texto_curto": "Esmagamento e Martelo +25%; cada inimigo atingido cura o grupo em 0,3.",
+ "texto_curto": "Salto do Juízo e Martelo +25%; cada inimigo atingido cura o grupo em 0,3.",
  "efeitos": [
   {
    "gancho": "pre_hit",

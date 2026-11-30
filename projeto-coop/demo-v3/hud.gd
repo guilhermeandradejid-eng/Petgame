@@ -400,6 +400,16 @@ func _controles() -> void:
 		if pr > 0.0:
 			# recarga PRONTA: anel que abre e some
 			draw_arc(c, rr + 14.0 * (1.0 - pr), 0.0, TAU, 48, Color(1, 1, 1, pr), 3.0 * pr + 1.0, true)
+		var av: float = float(b.get("aviso", 0.0))
+		if av > 0.0:
+			# v4 APARAR: um golpe de frente vai chegar no Cavaleiro: o botão pisca em aço frio e pede "APARE!"
+			b["aviso"] = maxf(av - 0.07, 0.0)
+			var pu := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * 24.0)
+			var aco := Color(0.62, 0.84, 1.0)
+			draw_circle(c, rr, Color(aco, 0.22 * av))
+			draw_arc(c, rr + 5.0 + 5.0 * pu, 0.0, TAU, 48, Color(aco, (0.55 + 0.45 * pu) * av), 4.0 + 2.0 * pu, true)
+			draw_arc(c, rr + 15.0 + 3.0 * pu, -PI * 0.75, -PI * 0.25, 16, Color(0.9, 0.97, 1.0, 0.8 * av), 3.0, true)
+			_texto(c + Vector2(0, -rr - 22.0), "APARE!", 20, Color(0.88, 0.96, 1.0, av), HORIZONTAL_ALIGNMENT_CENTER, -1.0, 6)
 		if b["id"] == "atk" and float(b.get("carga_atk", 0.0)) > 0.0:
 			_anel_carga(c, rr, b)
 		if b["id"] == "pausa":
@@ -486,10 +496,14 @@ func _icone(id: String, c: Vector2, r: float, cor: Color) -> void:
 			for i in 3:
 				draw_arc(o + Vector2(8, 0) * k, (12.0 + i * 8.0) * k, -0.7, 0.7, 10, cor, 3.0 * k, true)
 		"tiro_carregado":
-			_l(o, Vector2(-28, 0), Vector2(22, 0), k, cor, 5)
-			draw_colored_polygon(PackedVector2Array([o + Vector2(32, 0) * k, o + Vector2(18, -9) * k, o + Vector2(18, 9) * k]), cor)
-			for i in 3:
-				draw_arc(o + Vector2(-8 + i * 12, 0) * k, 10.0 * k, PI * 0.6, PI * 1.4, 8, cor, 2.5 * k, true)
+			# v4 Flecha-Arpão: haste grossa, ponta larga com farpas e a corda enrolada atrás
+			_l(o, Vector2(-16, 6), Vector2(18, -6), k, cor, 6)
+			draw_colored_polygon(PackedVector2Array([o + Vector2(34, -12) * k, o + Vector2(16, -14) * k, o + Vector2(20, 0) * k]), cor)
+			draw_colored_polygon(PackedVector2Array([o + Vector2(14, -16) * k, o + Vector2(8, -6) * k, o + Vector2(18, -8) * k]), cor)
+			draw_colored_polygon(PackedVector2Array([o + Vector2(22, 2) * k, o + Vector2(12, -2) * k, o + Vector2(18, -10) * k]), cor)
+			draw_arc(o + Vector2(-22, 14) * k, 9.0 * k, -PI * 0.3, PI * 1.5, 12, cor, 2.5 * k, true)
+			draw_arc(o + Vector2(-26, 22) * k, 6.0 * k, PI * 0.2, PI * 1.9, 10, cor, 2.5 * k, true)
+			draw_rect(Rect2(o + Vector2(-34, -24) * k, Vector2(5, 30) * k), Color(cor, 0.6))
 		"flecha_gelo":
 			_l(o, Vector2(-26, 18), Vector2(14, -10), k, cor, 4)
 			for i in 6:
@@ -516,12 +530,25 @@ func _icone(id: String, c: Vector2, r: float, cor: Color) -> void:
 				var a2 := i * TAU / 4.0 + 0.4
 				_l(o + Vector2(18, -8) * k, Vector2(cos(a2), sin(a2)) * 13.0, Vector2(cos(a2), sin(a2)) * 20.0, k, cor, 3)
 		"esmagamento":
-			_l(o, Vector2(-14, 24), Vector2(6, -2), k, cor, 6)
-			draw_rect(Rect2(o + Vector2(-2, -22) * k, Vector2(24, 20) * k), cor)
-			_l(o, Vector2(-30, 28), Vector2(30, 28), k, cor, 4)
+			# v4 Salto do Juízo: arco do salto caindo numa cratera com setas que puxam para o centro
+			draw_arc(o + Vector2(-6, 14) * k, 22.0 * k, PI * 1.05, PI * 1.85, 14, cor, 4.0 * k, true)
+			draw_rect(Rect2(o + Vector2(8, -18) * k, Vector2(14, 12) * k), cor)
+			_l(o, Vector2(15, -6), Vector2(12, 6), k, cor, 4)
+			draw_arc(o + Vector2(12, 26) * k, 14.0 * k, PI, TAU, 12, cor, 4.0 * k, true)
+			_l(o, Vector2(-30, 26), Vector2(-14, 26), k, cor, 4); _l(o, Vector2(-18, 22), Vector2(-14, 26), k, cor, 3)
+			_l(o, Vector2(38, 26), Vector2(28, 26), k, cor, 4); _l(o, Vector2(32, 22), Vector2(28, 26), k, cor, 3)
 		"bencao":
-			_l(o, Vector2(0, -26), Vector2(0, 26), k, cor, 7); _l(o, Vector2(-18, -8), Vector2(18, -8), k, cor, 7)
-			draw_arc(o, 28.0 * k, 0.0, TAU, 24, Color(cor, 0.6), 2.0 * k, true)
+			# v4 Santuário: círculo no chão (elipse) com pilares de luz baixos e uma folha no meio
+			var pts_e := PackedVector2Array()
+			for i in 25:
+				var ae := i * TAU / 24.0
+				pts_e.append(o + Vector2(cos(ae) * 30.0, 14.0 + sin(ae) * 11.0) * k)
+			draw_polyline(pts_e, cor, 3.0 * k, true)
+			for i in 5:
+				var xp := -24.0 + i * 12.0
+				var yb := 14.0 + sqrt(maxf(1.0 - pow(xp / 30.0, 2.0), 0.0)) * 11.0 * (1.0 if i % 2 == 0 else -1.0)
+				_l(o, Vector2(xp, yb), Vector2(xp, yb - 14.0), k, Color(cor, 0.85), 4)
+			draw_colored_polygon(PackedVector2Array([o + Vector2(0, -26) * k, o + Vector2(9, -12) * k, o + Vector2(0, 4) * k, o + Vector2(-9, -12) * k]), cor)
 		"int_bau":
 			draw_rect(Rect2(o + Vector2(-24, -4) * k, Vector2(48, 26) * k), cor)
 			draw_arc(o + Vector2(0, -4) * k, 24.0 * k, PI, TAU, 14, cor, 6.0 * k, true)

@@ -11,7 +11,7 @@
  "maldicao": null,
  "tags": [],
  "registro_inicial": true,
- "texto_curto": "A Bênção também dá escudo de 2 a quem curou (5 s).",
+ "texto_curto": "O Santuário também dá escudo de 2 a quem curou (5 s).",
  "efeitos": [
   {
    "gancho": "on_skill",

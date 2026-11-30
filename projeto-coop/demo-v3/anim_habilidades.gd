@@ -9,6 +9,7 @@ const FICHAS := {
 	},
 	"arqueira": {
 		"tiro_gelo": {"antecipacao": [0, 20], "ativo": [20, 22], "contato": 20, "recuperacao": [22, 44], "cancelamento": 28},
+		"arpao": {"antecipacao": [0, 38], "ativo": [38, 40], "contato": 38, "recuperacao": [40, 68], "cancelamento": 52},
 		"salto_tras": {"antecipacao": [0, 4], "ativo": [4, 20], "contato": 12, "recuperacao": [20, 34], "cancelamento": 24},
 	},
 	"maga": {
@@ -17,6 +18,9 @@ const FICHAS := {
 	},
 	"clerigo": {
 		"esmagamento": {"antecipacao": [0, 40], "ativo": [40, 42], "contato": 41, "recuperacao": [42, 74], "cancelamento": 56},
+		# v4: Salto do Juízo (ativo = o voo; contato = o pouso) e Santuário (ajoelha e planta o símbolo)
+		"salto_juizo": {"antecipacao": [0, 14], "ativo": [14, 38], "contato": 38, "recuperacao": [38, 72], "cancelamento": 52},
+		"santuario": {"antecipacao": [0, 20], "ativo": [20, 26], "contato": 20, "recuperacao": [26, 52], "cancelamento": 34},
 		"invocar": {"antecipacao": [0, 18], "ativo": [18, 22], "contato": 20, "recuperacao": [22, 46], "cancelamento": 30},
 	},
 	"todos": {
@@ -48,6 +52,11 @@ static func aplicar(b) -> void:
 		"arqueira":
 			# Flecha de Gelo: o tiro carregado na metade do tempo (puxada curta e firme)
 			b.compor("tiro_gelo", [["tiro_carregado", 0.0, 0.63, 0.34], ["tiro_carregado", 0.63, 1.13, 0.4]])
+			# v4 Flecha-Arpão: a puxada do tiro carregado com o corpo jogado para trás (peso do arpão) e o tranco da soltura
+			b.compor("arpao", [["tiro_carregado", 0.0, 0.6, 0.6], ["tiro_carregado", 0.6, 0.64, 0.04], ["tiro_carregado", 0.64, 1.13, 0.49]], {
+				"extras": {"spine": [[0.0, Vector3(0, 0, 0)], [0.3, Vector3(-8, 0, 0)], [0.6, Vector3(-12, 0, 0)], [0.66, Vector3(-22, 0, 0)], [0.8, Vector3(-6, 0, 0)], [1.0, Vector3(0, 0, 0)]],
+					"chest": [[0.0, Vector3(0, 0, 0)], [0.6, Vector3(-6, 0, 0)], [0.66, Vector3(-10, 0, 0)], [0.9, Vector3(0, 0, 0)]]},
+				"quadril": [[0.0, Vector3(0, 0, 0)], [0.3, Vector3(0, -0.06, 0)], [0.62, Vector3(0, -0.08, 0)], [0.7, Vector3(0, -0.03, 0)], [1.0, Vector3(0, 0, 0)]]})
 			# Salto para trás: recua agachando, pula (quadril sobe e vai para trás) mirando para o alto, aterrissa
 			b.compor("salto_tras", [["queda", 0.0, 0.12, 0.08], ["tiro_carregado", 0.45, 0.62, 0.25], ["tiro_carregado", 0.62, 1.0, 0.27]], {
 				"extras": {"spine": [[0.0, Vector3(0, 0, 0)], [0.12, Vector3(-18, 0, 0)], [0.3, Vector3(-24, 0, 0)], [0.6, Vector3(0, 0, 0)]],
@@ -67,6 +76,26 @@ static func aplicar(b) -> void:
 			# Esmagamento: segura a maça no alto (carga), pula um pouco e desce com tudo
 			b.compor("esmagamento", [["ataque3", 0.0, 0.5, 0.45], ["ataque3", 0.5, 0.53, 0.22], ["ataque3", 0.53, 1.13, 0.6]], {
 				"quadril": [[0.0, Vector3(0, 0, 0)], [0.45, Vector3(0, -0.05, 0)], [0.6, Vector3(0, 0.12, 0)], [0.68, Vector3(0, -0.06, 0)], [0.85, Vector3(0, 0, 0)]]})
+			# v4 Salto do Juízo: agacha com a maça subindo, salta encolhido com a maça no alto (o corpo sobe pela cena_raiz),
+			# desce arqueando para a frente e crava a maça no pouso; recupera agachado
+			b.compor("salto_juizo", [["ataque3", 0.0, 0.4, 0.233], ["ataque3", 0.4, 0.52, 0.367], ["ataque3", 0.52, 0.58, 0.033], ["ataque3", 0.58, 1.13, 0.567]], {
+				"extras": {"spine": [[0.0, Vector3(0, 0, 0)], [0.2, Vector3(14, 0, 0)], [0.4, Vector3(-22, 0, 0)], [0.58, Vector3(-10, 0, 0)], [0.64, Vector3(30, 0, 0)], [0.8, Vector3(22, 0, 0)], [1.1, Vector3(0, 0, 0)]],
+					"head": [[0.0, Vector3(0, 0, 0)], [0.4, Vector3(-12, 0, 0)], [0.64, Vector3(-16, 0, 0)], [1.0, Vector3(0, 0, 0)]],
+					"thigh.L": [[0.18, Vector3(0, 0, 0)], [0.3, Vector3(-50, 0, 0)], [0.58, Vector3(-40, 0, 0)], [0.66, Vector3(-30, 0, 0)], [0.95, Vector3(0, 0, 0)]],
+					"thigh.R": [[0.18, Vector3(0, 0, 0)], [0.3, Vector3(-36, 0, 0)], [0.58, Vector3(-30, 0, 0)], [0.66, Vector3(-22, 0, 0)], [0.95, Vector3(0, 0, 0)]],
+					"shin.L": [[0.18, Vector3(0, 0, 0)], [0.3, Vector3(75, 0, 0)], [0.58, Vector3(60, 0, 0)], [0.66, Vector3(48, 0, 0)], [0.95, Vector3(0, 0, 0)]],
+					"shin.R": [[0.18, Vector3(0, 0, 0)], [0.3, Vector3(60, 0, 0)], [0.58, Vector3(50, 0, 0)], [0.66, Vector3(40, 0, 0)], [0.95, Vector3(0, 0, 0)]]},
+				"quadril": [[0.0, Vector3(0, 0, 0)], [0.2, Vector3(0, -0.1, 0)], [0.26, Vector3(0, 0.04, 0)], [0.6, Vector3(0, 0.02, 0)], [0.65, Vector3(0, -0.14, 0)], [0.85, Vector3(0, -0.05, 0)], [1.1, Vector3(0, 0, 0)]]})
+			# v4 Santuário: a Bênção numa reverência funda, joelhos dobrados, plantando o símbolo no chão (o círculo nasce dali)
+			b.compor("santuario", [["bencao", 0.0, 0.25, 0.3], ["bencao", 0.25, 0.3, 0.12], ["bencao", 0.3, 0.73, 0.45]], {
+				"extras": {"spine": [[0.0, Vector3(0, 0, 0)], [0.25, Vector3(12, 0, 0)], [0.36, Vector3(32, 0, 0)], [0.62, Vector3(26, 0, 0)], [0.85, Vector3(0, 0, 0)]],
+					"chest": [[0.0, Vector3(0, 0, 0)], [0.36, Vector3(10, 0, 0)], [0.62, Vector3(8, 0, 0)], [0.85, Vector3(0, 0, 0)]],
+					"head": [[0.0, Vector3(0, 0, 0)], [0.36, Vector3(18, 0, 0)], [0.62, Vector3(14, 0, 0)], [0.85, Vector3(0, 0, 0)]],
+					"thigh.L": [[0.1, Vector3(0, 0, 0)], [0.34, Vector3(-20, 0, 0)], [0.62, Vector3(-18, 0, 0)], [0.85, Vector3(0, 0, 0)]],
+					"shin.L": [[0.1, Vector3(0, 0, 0)], [0.34, Vector3(32, 0, 0)], [0.62, Vector3(28, 0, 0)], [0.85, Vector3(0, 0, 0)]],
+					"thigh.R": [[0.1, Vector3(0, 0, 0)], [0.34, Vector3(-16, 0, 0)], [0.62, Vector3(-14, 0, 0)], [0.85, Vector3(0, 0, 0)]],
+					"shin.R": [[0.1, Vector3(0, 0, 0)], [0.34, Vector3(28, 0, 0)], [0.62, Vector3(24, 0, 0)], [0.85, Vector3(0, 0, 0)]]},
+				"quadril": [[0.0, Vector3(0, 0, 0)], [0.25, Vector3(0, -0.03, 0)], [0.36, Vector3(0, -0.07, 0)], [0.62, Vector3(0, -0.06, 0)], [0.85, Vector3(0, 0, 0)]]})
 			# Invocar o Martelo Sagrado: a Bênção com o símbolo erguido e segurado (o martelo cai depois, com atraso)
 			b.compor("invocar", [["bencao", 0.0, 0.27, 0.3], ["bencao", 0.27, 0.3, 0.2], ["bencao", 0.3, 0.73, 0.32]], {
 				"extras": {"head": [[0.2, Vector3(0, 0, 0)], [0.32, Vector3(-20, 0, 0)], [0.5, Vector3(-20, 0, 0)], [0.7, Vector3(0, 0, 0)]]}})

@@ -18,6 +18,9 @@ const DEF := {
 	"juramento": {"dur": 9999.0, "max": 5},
 	"escudo": {"dur": 5.0, "absorve": 2.0},
 	"armadura": {"dur": 4.0, "reduz": 0.5},
+	# v4 Santuário (Bênção do Clérigo): dentro do círculo. Aliado: -30% de dano; inimigo: anda a 60%. A cena renova
+	# enquanto a entidade está dentro (some 0,3 s depois de sair).
+	"santuario": {"dur": 0.3, "reduz": 0.3, "lento": 0.6},
 }
 signal aplicado(id: StringName, entrada: Dictionary)
 signal removido(id: StringName)

@@ -11,7 +11,7 @@
  "maldicao": null,
  "tags": [],
  "registro_inicial": true,
- "texto_curto": "O Tiro Carregado atravessa +1 inimigo e aplica Gelo em todos.",
+ "texto_curto": "A Flecha-Arpão atravessa +1 inimigo e aplica Gelo em todos.",
  "efeitos": [
   {
    "gancho": "passivo",
