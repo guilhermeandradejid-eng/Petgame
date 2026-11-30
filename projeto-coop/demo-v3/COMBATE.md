@@ -94,7 +94,7 @@ tempo do clipe), `solta_giro`, `solta_leque`, `solta_globo`, `solta_onda` e `est
 - **Execução**: o finalizador (3º golpe, 4º com Fio 3, finalizador ritmado, golpe carregado) num alvo **indefeso**
   (atordoado, congelado, preso ou derrubado) dá **x1,75** (x1,3 em elite), vira pesado (quebra a hiper-armadura e
   estilhaça congelado), "EXECUÇÃO!" e 10 q de câmera lenta. Quem apanhou indefeso fica "tonto" mais **20 q** depois
-  que o status passa: habilidade que atordoa (Pancada, Tiro Carregado, Arco Voltaico, Esmagamento) + combo de 3
+  que o status passa: habilidade que atordoa (Pancada, Flecha-Arpão, Arco Voltaico, Salto do Juízo) + combo de 3
   chega a tempo.
 - Os críticos não somam: com o **Olho de Carrasco** (x2) vale o maior dos dois (para a execução, o contra-ataque e
   a soltura perfeita).
@@ -135,25 +135,44 @@ normal o combo é o de sempre.
 
 | Classe | Tecla | Habilidade | Recarga | O que faz | Impacto (nível, hit-stop, tremor, câm. lenta) |
 |---|---|---|---|---|---|
-| Cavaleiro | K | **Pancada de Escudo** | 2,5 s | avança até encostar, 3 de dano no arco de 1,7 m, atordoa 1 s, empurra 1,1 m | pesado, 10, 0,62, 12 |
+| Cavaleiro | K | **Pancada de Escudo** (APARAR) | 2,5 s | avança até encostar, 3 de dano no arco de 1,7 m, atordoa 1 s, empurra 1,1 m. **Aparar**: golpe corpo a corpo de frente que chega nos 12 primeiros quadros = sem dano, atacante atordoado 80 q (elite/chefe 45 q), a pancada sai x1,5 e crítica e devolve meia recarga | pesado, 10, 0,62, 12 (aparar: 8, 0,4, 14) |
 | Cavaleiro | L | **Investida** | 5 s | arranca 4,2 m atravessando; cada inimigo leva 2, é jogado para o lado e atordoado; armadura durante | médio, 4, 0,26, — |
 | Cavaleiro | U | **Grito de Guerra** | 10 s | provoca os inimigos a 6 m por 4 s (o alvo vira o Cavaleiro), empurra quem está colado, ARMADURA 4 s (dano pela metade, sem recuo) | médio, 6, 0,45, — |
-| Arqueira | K | **Tiro Carregado** | 3 s | 3 de dano, atravessa +1 na linha, empurra 1 m | pesado, 8, 0,55, 12 |
+| Arqueira | K | **Flecha-Arpão** (id `tiro_carregado`) | 3 s | atravessa a fila (até 3 + Perfurar), 3 de dano em cada e empurra 1,4 m na linha. Contra parede, coluna, obstáculo ou beira: **PREGADO** (atordoa 90 q, elite 50 q, +1). Contra outro inimigo: os dois levam 1 e ficam atordoados 40 q | pesado, 8, 0,55, 12 (pregado: 7, 0,5, 8) |
 | Arqueira | L | **Flecha de Gelo** | 5 s | mira inimigos E aliados. Inimigo: Gelo (molhado/na água -> CONGELA 2 s; seco -> gelado/lento, a 2ª congela). Aliado: **CASCA DE GELO** 3 s (absorve 4, imune ao raio da Corrente) | médio, 4, 0,2, — |
 | Arqueira | U | **Salto e Chuva** | 7 s | pula 2,6 m para trás invulnerável e atira para o alto; 7 flechas caem em 1,8 m em volta do alvo (1 de dano cada) | leve por flecha |
 | Maga | K | **Arco Voltaico** | 5 s | seco: 2 de dano em 2,6 m. Na poça: **a Corrente** em 4,4 m (molha, atordoa 50 q); aliados na água sem Casca levam 1; gelo no chão estilhaça | pesado, 10, 0,7, 16 |
 | Maga | L | **Corrente em Cadeia** | 4 s | o raio salta até 4 vezes (3,5 m), 2 de dano caindo 20% por salto; molhado -> Corrente, **congelado -> Estilhaço** | médio, 4, 0,28, — |
 | Maga | U | **Lampejo** | 3,3 s | teleporte de 3,6 m para o direcional (invulnerável); deixa uma faísca que estoura em 0,6 s (2 de dano em 1,4 m, Estalo) | médio, 5, 0,3, — |
-| Clérigo | K | **Esmagamento** | 3,5 s | segura a maça no alto, pula e desce: 4 no alvo, 3 em 1,6 m, atordoa 1 s, consagra o chão, estilhaça congelado | pesado, 9, 0,62, 10 |
-| Clérigo | L | **Bênção** | 8 s | cura 3 a 2,8 m, levanta caídos, empurra inimigos, consagra o chão | pesado, 8, 0,55, 12 |
+| Clérigo | K | **Salto do Juízo** (id `esmagamento`) | 4 s | salta até 4,5 m no alvo (ou no direcional; 2,4 m parado), invulnerável no ar; no pouso 4 no centro (1,1 m) e 3 até 2 m, atordoa 1 s, **PUXA** quem está a 3 m 0,7 m para o centro, consagra o chão (Sal), estilhaça congelado | pesado, 9, 0,7, 12 |
+| Clérigo | L | **Santuário** (id `bencao`) | 9 s | cura 2 a 2,8 m e levanta caídos; o círculo fica **5 s**: aliados dentro regeneram 0,5 a cada 0,5 s e tomam **30% menos** dano; inimigos dentro andam a **60%**; só empurra quem está colado (1,2 m) | médio, 4, 0,3, — |
 | Clérigo | U | **Martelo Sagrado** | 9 s | um martelo de luz cai do céu 1 s depois no alvo (até 7,5 m): 5 de dano em 1,8 m, atordoa 70 q; o Clérigo só trava a invocação | pesado, 12, 0,8, 16 |
 
 Clipes próprios (compostos no rig por `anim_habilidades.gd`, folha em `combate_capturas/poses_habilidades.png`):
-`esquiva` (todos), `investida`, `grito`, `tiro_gelo`, `salto_tras`, `cadeia`, `lampejo`, `esmagamento`, `invocar`.
-Pancada, Tiro Carregado, Arco Voltaico e Bênção usam os clipes de origem.
+`esquiva` (todos), `investida`, `grito`, `tiro_gelo`, `salto_tras`, `cadeia`, `lampejo`, `esmagamento`, `invocar`;
+v4: `arpao`, `salto_juizo`, `santuario`. Pancada e Arco Voltaico usam os clipes de origem.
 
-Aliados de IA usam as mesmas habilidades por situação (Cavaleiro grita com 3+ inimigos perto; Arqueira põe Casca de
-Gelo na Maga que está na água; Maga solta a Corrente na poça; Clérigo abençoa quem está ferido) com recarga 1,6x.
+Aliados de IA usam as mesmas habilidades por situação (Cavaleiro grita com 3+ inimigos perto e APARA telegrafias de
+frente; Arqueira põe Casca de Gelo na Maga que está na água e usa o Arpão com parede atrás do alvo ou 2+ na linha; Maga
+solta a Corrente na poça; Clérigo leva o Santuário até quem está ferido e salta no meio de grupos de 2+) com recarga 1,6x.
+
+## v4: habilidades redesenhadas
+
+Resposta ao teste ("habilidades muito parecidas"): Pancada e Esmagamento eram dois melee em área que atordoam; Bênção e
+Grito, duas explosões centradas que empurram; o Tiro Carregado, uma flecha comum maior. Cada uma ganhou um PAPEL (os ids
+ficam iguais: relíquias, HUD e roteiros continuam valendo). Números em `combate.gd`, bloco "v4: HABILIDADES REDESENHADAS".
+
+| Habilidade | Papel | Mecânica (quadros de 60 Hz) | Leitura (silhueta / cor) |
+|---|---|---|---|
+| **Pancada = APARAR** | defesa no tempo certo | `APARAR_Q` 12: golpe corpo a corpo de frente (atacante a até 3,4 m na frente, golpe vindo da frente) que chega nos 12 primeiros quadros não dá dano (vale contra elite); o atacante fica atordoado 80 q (elite/chefe 45 q; nunca no urro do Carrasco) num atordoamento FORÇADO (ignora a hiper-armadura; outro golpe no meio não encurta); a Pancada sai x1,5 e crítica e acerta o aparado mesmo um pouco fora do arco; meia recarga de volta. Projéteis e áreas no chão (piche, teia, nuvem, puxão) não são aparáveis. O botão K pisca em aço com "APARE!" quando um golpe de frente vai chegar em até 18 q (e a Pancada já vira para quem vai bater) | Pancada inteira em AÇO FRIO azulado; o aparar é uma cruz de luz fria, estrela, 2 anéis no plano do escudo e faíscas azuis |
+| **Esmagamento = SALTO DO JUÍZO** | mobilidade + juntar | salta até 4,5 m (`JUIZO_MAX`) no alvo (pousa 0,75 m antes dele) ou no direcional (2,4 m parado); voo de 24 q invulnerável; trilha com `limitar()` a cada quadro e ponto de pouso andável (nunca cai no abismo; na ponte para na beira); o corpo sobe pela `cena_raiz` em parábola (0,45 + 0,14 x distância m). Pouso: 4 / 3 de dano, puxa 0,7 m para o centro (a Pancada empurra; o Salto junta), Sal de 1,6 m por 6 s | mira dourada de pouso que se fecha no ar, arco dourado do salto, CRATERA com rachas em brasa que esfriam, 9 pedras que levitam, pairam com aura e caem quicando, riscos rasteiros dos puxados para o centro; sem a estrela do 3º golpe |
+| **Bênção = SANTUÁRIO** | zona de defesa | cura 2 e levanta caídos; o círculo de 2,8 m fica 300 q; status `santuario` (reliquias/status.gd) renovado a cada 0,3 s em quem está dentro: aliado -30% de dano (antes da casca/escudo) e regenera 0,5 a cada 30 q; inimigo anda a 60%. Empurra (1 de dano, atordoa 40 q) só quem está a 1,2 m. Não pinta Sal (o Salto pinta) | disco branco-quente com folhas verdes girando, MURETA de luz baixa em volta (3 degraus) com 8 pilares; feixes que sobem de dentro; anel verde nos pés de quem está dentro; nada do círculo de glifos dourado |
+| **Tiro Carregado = FLECHA-ARPÃO** | controle de posição | sai na direção do alvo; voa a 0,5 m/q até a primeira parede/coluna/beira na linha (`limitar`) ou 11 m; acerta até 3 + `perfura_extra` na linha (0,55 m de cada lado; elite +0,25); empurra cada um 1,4 m (x kb do tipo, mín. 0,5) passo a passo: bateu na parede/coluna/beira = PREGADO (90 q, elite 50 q, +1); bateu em outro inimigo (fora do arpão) = os dois levam 1 e 40 q | arpão 3D grosso (1,27 m) de ponta larga com farpas e CORDA de fios torcidos até a mão; túnel de vento (3 anéis) e espirais; crava na parede tremendo, com lascas; pregado: estrela fria, anel de pó na parede, o alvo achata contra ela |
+
+Custo: Santuário +2 chamadas por 5 s (disco e mureta, ~400 + 192 triângulos); Salto +1 marca no voo e +1 na cratera
+(~2,4 s); Arpão +1 malha (~190 triângulos) por ~2,7 s; aparar só partículas e fitas dos pools. Nenhum material ou malha
+criado por quadro (a malha do arpão é estática e cacheada; as grades de chão nascem uma vez por evento).
+Aliados de IA: o aparar acerta 70% das vezes; dano, empurrões e atordoamentos x0,5 / x0,6 como o resto.
 
 ## Gelo no lugar da resina (reações)
 
@@ -201,7 +220,7 @@ Design completo: `../reliquias_design.md`. Implementado:
 
 - **43 Penduricalhos** em `dados/penduricalhos/<id>.json` (os **30 do design**, 3 Amaldiçoadas do Altar, 6 do pedido
   anterior que mudam habilidades: Rastro de Geada na Investida, Pena Saltitante (ricochete), Faísca no Calcanhar,
-  Olho de Carrasco (crítico em congelado/preso/atordoado), Manto de Vigia (Bênção dá escudo), Pedra de Raio (golpe
+  Olho de Carrasco (crítico em congelado/preso/atordoado), Manto de Vigia (o Santuário dá escudo), Pedra de Raio (golpe
   leve eletriza) e 4 **Lapidações** (upgrades de habilidade: Carga Dupla, Pavio Curto, Colheita, Alcance)),
   `_indice.json`, `conjuntos.json` (12 conjuntos de 2 e 3 peças) e `sorteio.json`. Gerados por
   `../tools/gerar_penduricalhos.py` (edite lá e rode `python3 tools/gerar_penduricalhos.py demo`).
@@ -265,7 +284,9 @@ Quimica.veio = "degelo"                             # Veio do andar
 
 `-- jogar=1 heroi=N sozinho=1 roteiro=<arquivo> fotos=<pasta> ancora=1 reliquias=id,id` roda um roteiro
 "quadro: ação" (`mov=x,y`, `solta`, `atk`, `esq`, `h0`..`h2`, `bau`, `carta=N`, `rel=id`, `perto=m`, `treino`,
-`foto=nome`, `fim`). Roteiros e capturas em `../combate_capturas/`:
+`foto=nome`, `fim`; `tp=x,z,yaw` agora também gira o herói). v4: `apara` (aperta a Pancada quando o próximo golpe de frente
+estiver a 8 q), `fev=evento:atraso:nome` (foto N quadros reais depois de `aviso`, `aparou`, `salto`, `juizo`,
+`santuario`, `arpao`, `pregou` ou `bateu`). Roteiros e capturas em `../combate_capturas/`:
 
 | Pasta | O que mostra |
 |---|---|

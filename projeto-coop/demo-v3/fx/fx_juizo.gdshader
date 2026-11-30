@@ -59,7 +59,7 @@ void fragment() {
 	} else {
 		// cratera: miolo afundado com 2 tons + beira de pedra levantada
 		float n = vnoise(p * 3.0 * R + semente * 17.0) * 0.6 + vnoise(p * 9.0 * R - semente * 3.0) * 0.4;
-		float rc = 0.34 * (0.9 + 0.2 * n) * clamp(prog * 1.4, 0.0, 1.0);
+		float rc = 0.42 * (0.9 + 0.2 * n) * clamp(prog * 1.4, 0.0, 1.0);
 		float cratera = step(d, rc);
 		float beira = step(d, rc * 1.32) * (1.0 - cratera);
 		// a luz fria vem de cima e do fundo da tela: beira do lado de lá clara, do lado de cá em sombra
@@ -72,10 +72,10 @@ void fragment() {
 		for (int i = 0; i < 9; i++) {
 			float fi = float(i);
 			float a0 = fi * 0.698 + (hs(semente + fi) - 0.5) * 0.5;
-			float len = (0.62 + 0.38 * hs(semente * 3.0 + fi)) * clamp(prog, 0.0, 1.0);
+			float len = (0.75 + 0.25 * hs(semente * 3.0 + fi)) * clamp(prog, 0.0, 1.0);
 			float off = (lnz(d * 7.0 + fi * 5.0 + semente) - 0.5) * 0.34 + (lnz(d * 21.0 + fi * 2.0) - 0.5) * 0.1;
 			float da = abs(mod(ang - a0 - off + 3.14159265, 6.2831853) - 3.14159265) * d;
-			float w = 0.05 * (1.0 - d / max(len, 0.01)) * step(d, len) * step(rc * 0.9, d);
+			float w = 0.075 * (1.0 - d / max(len, 0.01)) * step(d, len) * step(rc * 0.9, d);
 			acc = max(acc, step(da, max(w, px_ * 0.6 * step(d, len) * step(rc * 0.9, d))));
 		}
 		float brasa = acc * step(0.05, calor);

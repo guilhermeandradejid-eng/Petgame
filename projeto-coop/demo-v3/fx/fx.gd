@@ -1687,12 +1687,17 @@ func _fx_aparar(e: Dictionary, k: int) -> void:
 		var u := k / 9.0
 		var L := 1.3 * (1.0 - u * u) + 0.05
 		# o "ting": cruz de luz fria (horizontal larga, vertical menor), núcleo branco
-		fita(ADD, D_RAIO2, [p - lado * L, p + lado * L], [0.07 * (1.0 - u), 0.07 * (1.0 - u)], ACO_CLARO, 1.6 * (1.0 - u))
-		fita(ADD, D_RAIO2, [p - Vector3.UP * L * 0.6, p + Vector3.UP * L * 0.6], [0.05 * (1.0 - u), 0.05 * (1.0 - u)], ACO_CLARO, 1.4 * (1.0 - u))
-		fita(ADD, D_RAIO_HALO, [p - lado * L * 0.8, p + lado * L * 0.8], [0.3 * (1.0 - u), 0.3 * (1.0 - u)], ACO_FRIO, 1.0 - u)
+		fita(ADD, D_RAIO2, [p - lado * L, p + lado * L], [0.06 * (1.0 - u), 0.06 * (1.0 - u)], ACO_CLARO, 1.5 * (1.0 - u))
+		fita(ADD, D_RAIO2, [p - Vector3.UP * L * 0.7, p + Vector3.UP * L * 0.7], [0.06 * (1.0 - u), 0.06 * (1.0 - u)], ACO_CLARO, 1.5 * (1.0 - u))
+		fita(ADD, D_RAIO_HALO, [p - lado * L * 0.8, p + lado * L * 0.8], [0.45 * (1.0 - u), 0.45 * (1.0 - u)], ACO_FRIO, 1.4 * (1.0 - u))
+		fita(ADD, D_RAIO_HALO, [p - Vector3.UP * L * 0.5, p + Vector3.UP * L * 0.5], [0.35 * (1.0 - u), 0.35 * (1.0 - u)], ACO_FRIO, 1.2 * (1.0 - u))
 	if k < 3:
-		pt(SOLIDO, ESTRELA, p, [0.95, 0.7, 0.4][k], k / 3.0, 501.0, 0.0, ACO_CLARO, 1.4)
-		pt(ADD, HALO, p, 1.3, 0.0, 0.0, 0.0, ACO_FRIO, 0.9 * (1.0 - k / 3.0))
+		pt(SOLIDO, ESTRELA, p, [0.95, 0.7, 0.4][k], k / 3.0, 501.0, 0.0, ACO_FRIO.lerp(ACO_CLARO, 0.4), 1.4)
+		pt(ADD, HALO, p, 1.6, 0.0, 0.0, 0.0, ACO_FRIO, 1.0 * (1.0 - k / 3.0))
+	# o escudo deflete: meia-lua de aço que abre para o atacante (silhueta própria, não a meia-lua de choque)
+	if k < 12:
+		var u4 := eo(k / 12.0)
+		pt(SOLIDO, CRESCENTE, p + D * (0.1 + 0.35 * u4) + Vector3.UP * 0.1, 0.7 + 0.5 * u4, k / 12.0, 504.0, rot_tela(D), ACO_FRIO, 1.2)
 	if k < 10:
 		pe(SOLIDO, ANEL_PLANO, p + D * 0.05, D * (0.15 + 0.75 * eo(k / 10.0)), 0.0, k / 10.0, 502.0, ACO_CLARO, 1.4)
 	if k < 18:
@@ -1750,8 +1755,12 @@ func _fx_juizo(e: Dictionary, k: int) -> void:
 				var hp := p0.lerp(p1, t)
 				hp.y = h(hp.x, hp.z) + 0.7 + 4.0 * float(e.get("alt", 0.9)) * t * (1.0 - t)
 				pts.append(hp)
-				L.append(0.16 * (1.0 - j / 9.0) + 0.01)
-			fita(ADD, D_RASTRO, pts, L, LATAO.lerp(SAGRADO, 0.5), 1.0 - 0.3 * cl(alt), 0.0, 0.2)
+				L.append(0.3 * (1.0 - j / 9.0) + 0.02)
+			fita(ADD, D_RASTRO, pts, L, LATAO.lerp(SAGRADO, 0.6), 1.3, 0.0, 0.2)
+			var L2 := []
+			for w in L:
+				L2.append(float(w) * 0.35)
+			fita(SOLIDO, D_RASTRO, pts, L2, SAGRADO.lerp(Color.WHITE, 0.3), 1.2, 0.0, 0.25)
 			var mc2: Vector3 = b.osso_global("maca_cabeca").origin
 			pt(ADD, HALO, mc2, 0.5, 0.0, 0.0, 0.0, SAGRADO, 0.6)
 		return
@@ -1782,8 +1791,8 @@ func _fx_juizo(e: Dictionary, k: int) -> void:
 		var r0 := 0.45 + 0.9 * hh(i, 632)
 		var base := g + Vector3(cos(ang) * r0, 0.0, sin(ang) * r0)
 		base.y = h(base.x, base.z) + 0.04
-		var topo := 0.55 + 0.6 * hh(i, 633)
-		var tam := 0.13 + 0.11 * hh(i, 634)
+		var topo := 0.6 + 0.6 * hh(i, 633)
+		var tam := 0.2 + 0.14 * hh(i, 634)
 		var k_up := 10.0 + 4.0 * hh(i, 635)
 		var k_cai := 30.0 + 10.0 * hh(i, 636)
 		var pp: Vector3
@@ -1804,10 +1813,14 @@ func _fx_juizo(e: Dictionary, k: int) -> void:
 			rot += k_up * 0.12 + (k_cai - k_up) * 0.04 + t * 8.0 * (1.0 - cl(t * 1.5))
 			if k > k_cai + 60:
 				continue
-		pt(SOLIDO, LASCA, pp, tam, cl((k - k_cai - 30) / 30.0), hh(i, 639) + 5.0, rot, ROCHA * (1.0 + 0.4 * hh(i, 640)), 1.0)
-		if aura > 0.0:
-			pt(ADD, HALO, pp, tam * 3.2, 0.0, 0.0, 0.0, SAGRADO, 0.45)
-			pt(ADD, MOTE, pp + Vector3(cos(T * 3.0 + i) * tam * 1.2, -tam * 0.6, sin(T * 3.0 + i) * tam * 1.2), 0.05, 0.0, hh(i, 641), 0.0, SAGRADO, 1.2)
+		pt(SOLIDO, LASCA, pp, tam, cl((k - k_cai - 30) / 30.0), hh(i, 639) + 5.0, rot, ROCHA * (0.55 + 0.2 * hh(i, 640)), 1.0)
+		if k >= 3 and k < k_cai + 4:
+			# a terra obedece: aro dourado girando embaixo da pedra e um fio de luz até o chão
+			var ka := cl((k - 3) / 6.0) * (1.0 - cl((k - k_cai) / 4.0))
+			pe(ADD, ANEL_PLANO, pp - Vector3(0, tam * 0.45, 0), Vector3.UP * tam * (1.0 + 0.15 * sin(T * 6.0 + i)), 0.0, 0.3, 642.0 + i, Color(1.0, 0.62, 0.18), 1.6 * ka)
+			pt(ADD, HALO, pp, tam * 2.0, 0.0, 0.0, 0.0, SAGRADO, 0.35 * ka)
+			fita(ADD, D_RAIO2, [base, pp - Vector3(0, tam * 0.5, 0)], [0.035 * ka, 0.012 * ka], SAGRADO, 0.9 * ka)
+			pt(ADD, MOTE, pp + Vector3(cos(T * 3.0 + i) * tam * 1.3, -tam * 0.4, sin(T * 3.0 + i) * tam * 1.3), 0.07, 0.0, hh(i, 641), 0.0, SAGRADO, 1.3 * ka)
 	# o PUXÃO: riscos rasteiros correndo dos puxados PARA o centro (a Pancada empurra; o Salto junta)
 	if k < 18:
 		var al: Array = e.get("alvos", [])
@@ -1826,7 +1839,7 @@ func _fx_juizo(e: Dictionary, k: int) -> void:
 				var lado := Vector3.UP.cross(dn) * (j - 1) * 0.18
 				var pr := c.global_position + lado + dn * (0.2 + 0.5 * eo(kj / 12.0))
 				pr.y = h(pr.x, pr.z) + 0.12
-				pe(ADD, RISCO, pr, dn * 0.25 * (1.0 - kj / 12.0), 0.025, kj / 12.0, hh(i * 3 + j, 651), SAGRADO.lerp(Color.WHITE, 0.3), 1.3)
+				pe(SOLIDO, RISCO, pr, dn * 0.32 * (1.0 - kj / 12.0), 0.045, kj / 12.0, hh(i * 3 + j, 651), SAGRADO.lerp(Color.WHITE, 0.3), 1.3)
 			var pf := c.global_position - dn * 0.25; pf.y = h(pf.x, pf.z) + 0.1
 			if k < 14:
 				pt(SOLIDO, SOPRO, pf, 0.22 + 0.1 * eo(k / 14.0), k / 14.0, hh(i, 652) + 9.0, 0.0, POEIRA, 1.0)
@@ -1914,7 +1927,7 @@ func _fx_santuario(e: Dictionary, k: int) -> void:
 	mmat.set_shader_parameter("pulso", pulso)
 	mmat.set_shader_parameter("tempo", T)
 	mmat.set_shader_parameter("semente", float(e["id"]) * 0.23)
-	mmat.set_shader_parameter("alt_mureta", 0.42)
+	mmat.set_shader_parameter("alt_mureta", 0.3)
 	mmat.set_shader_parameter("forca", 1.0 if pc else 0.85)
 	mmat.set_shader_parameter("cor", SANT_COR)
 	mmat.set_shader_parameter("cor2", SANT_VIDA)
@@ -2094,6 +2107,8 @@ func _fx_arpao(e: Dictionary, k: int) -> void:
 	var cab := de + D * Lm * t
 	var dir_v := D
 	var g_fim := de + D * Lm
+	if e.get("beira", false):
+		g_fim -= D * 0.35          # na beira: crava no chão de cá, antes do vazio
 	g_fim.y = h(g_fim.x, g_fim.z)
 	if not parede:
 		var q := cl((t - 0.55) / 0.45)

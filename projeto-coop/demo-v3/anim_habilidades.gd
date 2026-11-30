@@ -86,15 +86,16 @@ static func aplicar(b) -> void:
 					"shin.L": [[0.18, Vector3(0, 0, 0)], [0.3, Vector3(75, 0, 0)], [0.58, Vector3(60, 0, 0)], [0.66, Vector3(48, 0, 0)], [0.95, Vector3(0, 0, 0)]],
 					"shin.R": [[0.18, Vector3(0, 0, 0)], [0.3, Vector3(60, 0, 0)], [0.58, Vector3(50, 0, 0)], [0.66, Vector3(40, 0, 0)], [0.95, Vector3(0, 0, 0)]]},
 				"quadril": [[0.0, Vector3(0, 0, 0)], [0.2, Vector3(0, -0.1, 0)], [0.26, Vector3(0, 0.04, 0)], [0.6, Vector3(0, 0.02, 0)], [0.65, Vector3(0, -0.14, 0)], [0.85, Vector3(0, -0.05, 0)], [1.1, Vector3(0, 0, 0)]]})
-			# v4 Santuário: a Bênção curvada, ajoelhando para plantar o símbolo no chão (o círculo nasce dali)
+			# v4 Santuário: a Bênção numa reverência funda, joelhos dobrados, plantando o símbolo no chão (o círculo nasce dali)
 			b.compor("santuario", [["bencao", 0.0, 0.25, 0.3], ["bencao", 0.25, 0.3, 0.12], ["bencao", 0.3, 0.73, 0.45]], {
-				"extras": {"spine": [[0.0, Vector3(0, 0, 0)], [0.25, Vector3(10, 0, 0)], [0.36, Vector3(24, 0, 0)], [0.6, Vector3(20, 0, 0)], [0.85, Vector3(0, 0, 0)]],
-					"head": [[0.0, Vector3(0, 0, 0)], [0.36, Vector3(14, 0, 0)], [0.6, Vector3(10, 0, 0)], [0.85, Vector3(0, 0, 0)]],
-					"thigh.L": [[0.1, Vector3(0, 0, 0)], [0.34, Vector3(-55, 0, 0)], [0.6, Vector3(-50, 0, 0)], [0.85, Vector3(0, 0, 0)]],
-					"shin.L": [[0.1, Vector3(0, 0, 0)], [0.34, Vector3(80, 0, 0)], [0.6, Vector3(75, 0, 0)], [0.85, Vector3(0, 0, 0)]],
-					"thigh.R": [[0.1, Vector3(0, 0, 0)], [0.34, Vector3(-10, 0, 0)], [0.6, Vector3(-8, 0, 0)], [0.85, Vector3(0, 0, 0)]],
-					"shin.R": [[0.1, Vector3(0, 0, 0)], [0.34, Vector3(70, 0, 0)], [0.6, Vector3(65, 0, 0)], [0.85, Vector3(0, 0, 0)]]},
-				"quadril": [[0.0, Vector3(0, 0, 0)], [0.25, Vector3(0, -0.08, 0)], [0.36, Vector3(0, -0.2, 0)], [0.6, Vector3(0, -0.18, 0)], [0.85, Vector3(0, 0, 0)]]})
+				"extras": {"spine": [[0.0, Vector3(0, 0, 0)], [0.25, Vector3(12, 0, 0)], [0.36, Vector3(32, 0, 0)], [0.62, Vector3(26, 0, 0)], [0.85, Vector3(0, 0, 0)]],
+					"chest": [[0.0, Vector3(0, 0, 0)], [0.36, Vector3(10, 0, 0)], [0.62, Vector3(8, 0, 0)], [0.85, Vector3(0, 0, 0)]],
+					"head": [[0.0, Vector3(0, 0, 0)], [0.36, Vector3(18, 0, 0)], [0.62, Vector3(14, 0, 0)], [0.85, Vector3(0, 0, 0)]],
+					"thigh.L": [[0.1, Vector3(0, 0, 0)], [0.34, Vector3(-20, 0, 0)], [0.62, Vector3(-18, 0, 0)], [0.85, Vector3(0, 0, 0)]],
+					"shin.L": [[0.1, Vector3(0, 0, 0)], [0.34, Vector3(32, 0, 0)], [0.62, Vector3(28, 0, 0)], [0.85, Vector3(0, 0, 0)]],
+					"thigh.R": [[0.1, Vector3(0, 0, 0)], [0.34, Vector3(-16, 0, 0)], [0.62, Vector3(-14, 0, 0)], [0.85, Vector3(0, 0, 0)]],
+					"shin.R": [[0.1, Vector3(0, 0, 0)], [0.34, Vector3(28, 0, 0)], [0.62, Vector3(24, 0, 0)], [0.85, Vector3(0, 0, 0)]]},
+				"quadril": [[0.0, Vector3(0, 0, 0)], [0.25, Vector3(0, -0.03, 0)], [0.36, Vector3(0, -0.07, 0)], [0.62, Vector3(0, -0.06, 0)], [0.85, Vector3(0, 0, 0)]]})
 			# Invocar o Martelo Sagrado: a Bênção com o símbolo erguido e segurado (o martelo cai depois, com atraso)
 			b.compor("invocar", [["bencao", 0.0, 0.27, 0.3], ["bencao", 0.27, 0.3, 0.2], ["bencao", 0.3, 0.73, 0.32]], {
 				"extras": {"head": [[0.2, Vector3(0, 0, 0)], [0.32, Vector3(-20, 0, 0)], [0.5, Vector3(-20, 0, 0)], [0.7, Vector3(0, 0, 0)]]}})

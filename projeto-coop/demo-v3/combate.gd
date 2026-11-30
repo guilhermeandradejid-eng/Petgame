@@ -611,6 +611,12 @@ func roteiro_passo() -> void:
 				if (oo[0] as Vector2).distance_to(Vector2(b.global_position.x, b.global_position.z)) < 7.0:
 					print("OBST %s %s r=%.2f" % [ko, oo[0], float(oo[1])])
 			print("HEROI em %s" % b.global_position)
+		elif a.begins_with("fev="):
+			# testes v4: foto relativa a um evento das habilidades: fev=evento:atraso_q_reais:nome
+			var pf := a.substr(4).split(":")
+			if not fotos_evento.has(pf[0]):
+				fotos_evento[pf[0]] = []
+			(fotos_evento[pf[0]] as Array).append([int(pf[1]), pf[2]])
 		elif a == "apara":
 			roteiro_apara = true      # testes v4: aperta a Pancada quando o próximo golpe de frente estiver a 8 q
 		elif a == "esq_perfeita" and esquiva.has(b):
@@ -2510,6 +2516,7 @@ func hab_esmagamento(b) -> bool:
 	st["ponto"] = chao(p1)
 	invul[b] = int(st["q1"])
 	b.rotation.y = atan2(dir.x, dir.z)
+	_evento_teste("salto")
 	var fcon: int = st["q1"]
 	var R := JUIZO_R * area_k(b)
 	var ej: Dictionary = reg_ev(b, fx.disparar("juizo", fcon, {"no": b, "p0": chao(p0), "p1": chao(p1), "dir": dir, "R": R, "R_puxa": JUIZO_PUXA_R * area_k(b),
@@ -2561,6 +2568,7 @@ func hab_bencao(b) -> bool:
 				empurrar(c, d, 0.9, 14, 1, 40, b)
 				acertos.append(c)
 		santuarios.append({"p": g, "R": R, "ate": sf + SANT_Q, "dono": b, "prox": sf + SANT_TIQUE, "ev": es})
+		_evento_teste("santuario")
 		if b == heroi():
 			print("JOGADOR santuário: curou %d, empurrou %d" % [curados.size(), acertos.size()])
 		skill_acertou(b, "bencao", curados + acertos))
@@ -2594,6 +2602,22 @@ const ARPAO_BATE := 40          # dois inimigos que se chocam
 const ARPAO_FICA := 110         # o arpão fica cravado na parede (quadros)
 var santuarios: Array = []      # [{p, R, ate, dono, prox, ev}]
 var roteiro_apara := false      # testes: o roteiro pediu "apara"
+var fotos_evento := {}          # testes: evento -> [[atraso, nome]] (fev=)
+var fotos_agenda: Array = []    # testes: [[quadro real, nome]]
+func _evento_teste(ev: String) -> void:
+	if fotos_evento.has(ev):
+		for it in fotos_evento[ev]:
+			fotos_agenda.append([fr + int(it[0]), it[1]])
+		fotos_evento.erase(ev)
+
+func _fotos_teste() -> void:
+	var resto: Array = []
+	for it in fotos_agenda:
+		if fr >= int(it[0]):
+			fotos_pedidas.append(it[1])
+		else:
+			resto.append(it)
+	fotos_agenda = resto
 var salto_alt := {}             # herói -> altura atual do Salto do Juízo (o modelo sobe; a trilha fica no chão)
 
 # ---- atordoamento FORÇADO (aparar, pregar): ignora a hiper-armadura; durante ele, outro atordoamento não encurta
@@ -2672,6 +2696,7 @@ func _aparou(c, b, dv: Vector3) -> void:
 	if b.mola:
 		b.mola.empurrao(-fora_d * 0.8)
 	fx.disparar("aparar", sf, {"p": pa, "dir": fora_d, "no": b, "alvo": c, "pre": 0, "dur": 46})
+	_evento_teste("aparou")
 	Som.tocar("guarda_bloqueio", pa, 1.2, {"pitch": 1.25})
 	Som.tocar("escorador_impacto_final", pa, 0.9, {"alvo": "pedra", "pitch": 1.3, "volume_db": -3.0})
 	hud.numero(c.global_position + Vector3(0, float(FI[c.nome]["alt"]) + 0.5, 0), "APARADO!", Color(0.62, 0.85, 1.0), 32, "perfeita")
@@ -2735,6 +2760,7 @@ func _aviso_aparar() -> void:
 	if fb.dot(dc.normalized()) < 0.2:
 		return
 	hud.botao("h0")["aviso"] = 1.0
+	_evento_teste("aviso")
 	if roteiro_apara and _q_ate_golpe(c) <= 8:
 		roteiro_apara = false
 		pedir(b, "h0")
@@ -2818,6 +2844,7 @@ func _juizo_pouso(b, fc: Dictionary, ej: Dictionary) -> void:
 			kb[c].append([sf + 1, desl, 16])
 			puxados.append(c)
 	ej["alvos"] = puxados
+	_evento_teste("juizo")
 	if acertos.is_empty():
 		J.golpe(fc, g, Vector3.DOWN, null, b, "maca")
 	J.choque_cenario(g, 1.0, R * 1.6)
@@ -2922,6 +2949,7 @@ func _arpao_solta(b, fc: Dictionary, ev: Dictionary, alvo) -> void:
 	# até onde vai: a primeira parede / coluna / beira na linha (limitar), ou o alcance
 	var fim := ARPAO_ALCANCE
 	var parede := false
+	var beira := false
 	var cur := p0
 	var t := 0.0
 	while t < ARPAO_ALCANCE:
@@ -2929,6 +2957,9 @@ func _arpao_solta(b, fc: Dictionary, ev: Dictionary, alvo) -> void:
 		var q := limitar(nxt, cur); q.y = 0.0
 		if (q - cur).dot(d) < 0.1:
 			fim = t + 0.3; parede = true
+			# beira do abismo (o chão some além do bloqueio): o arpão crava no chão da beira, não no ar
+			var alem := p0 + d * (t + 0.7)
+			beira = h(alem.x, alem.z) < h(cur.x, cur.z) - 0.8
 			break
 		cur = nxt
 		t += 0.25
@@ -2948,12 +2979,14 @@ func _arpao_solta(b, fc: Dictionary, ev: Dictionary, alvo) -> void:
 	ev["de"] = de
 	ev["dir"] = d
 	ev["L"] = maxf(fim - off, 1.0)
-	ev["parede"] = parede
+	ev["parede"] = parede and not beira
+	ev["beira"] = beira
 	ev["voo"] = maxi(4, int(ceil(float(ev["L"]) / ARPAO_VEL)))
 	ev["solto"] = true
+	_evento_teste("arpao")
 	ev_acao[b].erase(ev)        # soltou: o arpão não some mais se a Arqueira esquivar
 	if b == heroi():
-		print("JOGADOR arpão: %.1f m, parede=%s, %d na linha, de %s dir %s" % [float(ev["L"]), str(parede), atingidos.size(), de.snapped(Vector3.ONE * 0.01), d.snapped(Vector3.ONE * 0.01)])
+		print("JOGADOR arpão: %.1f m, parede=%s, beira=%s, %d na linha, de %s dir %s" % [float(ev["L"]), str(parede), str(beira), atingidos.size(), de.snapped(Vector3.ONE * 0.01), d.snapped(Vector3.ONE * 0.01)])
 	J.tremer(0.3, -d); J.soco(0.045)
 	Som.tocar("gancho_lancar", b.global_position, 1.3, {"pitch": 0.8})
 	Som.tocar("gancheiro_swing", b.global_position, 1.0, {"pitch": 0.9, "volume_db": -4.0})
@@ -2964,8 +2997,8 @@ func _arpao_solta(b, fc: Dictionary, ev: Dictionary, alvo) -> void:
 		var fq := sf + maxi(1, int(round((proj - off) / ARPAO_VEL)))
 		contato(fq, func(): _arpao_acerta(b, c, fc, d, ev, atingidos))
 	contato(sf + int(ev["voo"]), func():
-		Som.tocar("gancheiro_impacto_final" if parede else "aterrissagem_pesada", de + d * float(ev["L"]), 1.0, {"alvo": "pedra"})
-		if parede:
+		Som.tocar("gancheiro_impacto_final" if parede and not beira else "aterrissagem_pesada", de + d * float(ev["L"]), 1.0, {"alvo": "pedra"})
+		if parede and not beira:
 			J.tremer(0.12, d)
 		skill_acertou(b, "tiro_carregado", atingidos.filter(func(x): return is_instance_valid(x) and em_jogo.has(x))))
 
@@ -3031,6 +3064,7 @@ func _pregar(b, c, d: Vector3, muro: Vector3, ev: Dictionary) -> void:
 	ferir(c, 1.0 * ia_k, b)
 	cor_num = Color(0, 0, 0, 0); estilo_num = ""
 	hud.numero(c.global_position + Vector3(0, alt + 0.55, 0), "PREGADO!", Color(0.7, 0.92, 1.0), 32, "reacao")
+	_evento_teste("pregou")
 	J.golpe(nivel_hab({}, "pregado"), chao(muro) + Vector3(0, 0.6, 0), d, c, b, "flecha")
 	J.choque_cenario(chao(muro), 0.7, 2.2)
 	Som.tocar("gancheiro_impacto_final", muro, 1.2, {"alvo": "pedra"})
@@ -3053,6 +3087,7 @@ func _arpao_bate(b, c, o, d: Vector3, ev: Dictionary) -> void:
 	if em_jogo.has(o) and not morto.has(o):
 		kb[o].append([sf, d * 0.45 * clampf(float(FI[o.nome]["kb"]), 0.4, 1.0), 10])
 	hud.numero(meio + Vector3(0, 1.6, 0), "BATEU!", Color(1.0, 0.85, 0.5), 28, "reacao")
+	_evento_teste("bateu")
 	J.golpe({"tremor": 0.3, "hitstop": 5, "zoom": 0.02, "peso": "medio"}, meio + Vector3(0, 0.55, 0), d, o, b, "flecha")
 	Som.tocar("escorador_impacto_final", meio, 0.9, {"alvo": "carne"})
 
@@ -3326,6 +3361,8 @@ func celulas_desenho() -> void:
 
 # ================================================================== STATUS, METADES, ARMADURA, CURA
 func status_passo(dt: float) -> void:
+	if not fotos_agenda.is_empty():
+		_fotos_teste()          # testes v4 (fev=): também durante o hit-stop
 	if dt <= 0.0:
 		return
 	for x in herois + inimigos:
