@@ -1,7 +1,7 @@
 extends RefCounted
 # v4: PROPS INTERATIVOS que variam a luta (resposta à 'gameplay repetitiva'):
-#  URNAS de barro na Ruína e no Ninho: quebram com o golpe médio/pesado (o 3º golpe do combo e as habilidades, os
-#    mesmos que abrem a parede do segredo) e soltam ouro, com cacos voando.
+#  URNAS de barro na Ruína e no Ninho: quebram com qualquer golpe que as alcance (combo, golpe carregado e
+#    habilidades avisam fase.golpe_em) e soltam ouro, com cacos voando.
 #  ESTALACTITES na Poça: durante a luta da arena, o teto molhado solta pedras. Aviso de 1,3 s (sombra que cresce
 #    com o anel magenta do perigo), a pedra cai em 0,3 s e fere QUEM estiver embaixo — herói e inimigo. A fase só
 #    decide e anima: emite perigo_ambiente(pos, raio, dano) e a expedição aplica (heróis: dano; inimigos: dano x 3).
@@ -107,9 +107,9 @@ func _malha_urna(mat: Material) -> ArrayMesh:
 	m.torno(perfil, 12, barro, cor_fn, Callable(), true, false)
 	return m.gerar(mat)
 
-# chamado de fase.golpe_em (forca 2 = médio, 3 = pesado)
+# chamado de fase.golpe_em (forca 1 = leve, 2 = médio, 3 = pesado): qualquer golpe quebra a urna
 func golpe(p: Vector3, raio: float, forca: int) -> void:
-	if forca < 2:
+	if forca < 1:
 		return
 	for u in urnas:
 		if not u["viva"]:

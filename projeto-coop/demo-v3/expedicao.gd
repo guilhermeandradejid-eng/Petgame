@@ -351,13 +351,28 @@ func morrer(c) -> void:
 		if mapa != null:
 			mapa.registrar_abate(en, c.nome)
 
-# o 3º golpe do combo e as habilidades quebram a parede rachada do segredo (golpe médio/pesado)
+# o 3º golpe do combo e as habilidades quebram a parede rachada do segredo (golpe médio/pesado); v4: todo golpe avisa
+# a fase (força 1 = leve) para as urnas quebrarem com qualquer acerto
 func atacar(b) -> bool:
 	var ok := super.atacar(b)
-	if ok and mapa != null and int(estado[b].get("combo", 0)) >= 2:
+	if ok and mapa != null:
 		var fw := fw_de(b)
-		contato(sf + 12, func(): mapa.golpe_em(b.global_position + fw * 1.2, 1.4, 2))
+		var forca := 2 if int(estado[b].get("combo", 0)) >= 2 else 1
+		contato(sf + (12 if forca == 2 else 8), func(): mapa.golpe_em(b.global_position + fw * (1.2 if forca == 2 else 0.9), 1.4 if forca == 2 else 1.0, forca))
 	return ok
+
+# v4: o golpe carregado também quebra (o giro do Cavaleiro em volta; os outros na frente)
+func soltar_carga(b) -> void:
+	var tinha: bool = not carga_h.get(b, {}).is_empty()
+	var k := float(nivel_carga(b)["k"]) if tinha else 0.0
+	super.soltar_carga(b)
+	if not tinha or mapa == null or k < CARGA_MIN:
+		return
+	var fw := fw_de(b)
+	var giro: bool = b.nome == "cavaleiro"
+	contato(sf + 10, func():
+		if is_instance_valid(b):
+			mapa.golpe_em(b.global_position + (Vector3.ZERO if giro else fw * 1.5), 2.2 if giro else 1.5, 3 if k >= 0.99 else 2))
 
 # ================================================================== quadro
 func passo(f_real: int) -> void:
