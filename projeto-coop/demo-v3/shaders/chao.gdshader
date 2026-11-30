@@ -34,6 +34,7 @@ uniform float tex_k = 1.0;
 uniform float tex_esc = 0.42;       // pedra: repetições por metro (micro); a macro é x 0,27
 uniform float terra_esc = 0.9;
 uniform float laje_esc = 0.4;
+uniform vec4 praca = vec4(0.0);     // v4 (props): xy centro, zw raios da praça de lajes 3D da Ruína (fase/pavimento.gd)
 uniform vec4 poca_c = vec4(0.3, 0.2, 4.4, 3.0);
 uniform float caustica_k = 0.0;
 global uniform float dbg;
@@ -140,6 +141,13 @@ void fragment() {
 	P = mix(P, P * 0.72, bordaT * 0.6);
 	P = mix(P, T, tm);
 	// ---------------- r2: lajes antigas com rejunte sob o pó de cal da ruína
+	// v4 (props): na praça de Thessimor as lajes são peças 3D; aqui embaixo só se vê o que aparece pelas juntas e
+	// pelos buracos: terra escura e úmida com limo (a junta lê como sulco fundo). Fora da praça, as lajes pintadas.
+	float pk = 0.0;
+	if (praca.z > 0.0) {
+		float kpr = length((wp.xz - praca.xy) / praca.zw) + (vnoise(wp.xz * 0.9) - 0.5) * 0.2;
+		pk = 1.0 - smoothstep(0.86, 1.04, kpr);
+	}
 	if (tex_k > 0.0 && ruina > 0.05) {
 		vec2 luv = rot2(wp.xz, 0.14) * laje_esc;
 		vec4 dL = texture(tex_laje, luv);
@@ -149,7 +157,12 @@ void fragment() {
 		LJ *= 1.0 + (dot(nL, L) - L.y) * 1.4;
 		LJ = mix(LJ, LJ * vec3(0.3, 0.32, 0.38), (1.0 - dL.g) * 0.9);
 		LJ = mix(LJ, musgo_a * 1.2, dL.b * smoothstep(0.3, 0.7, vnoise(wp.xz * 3.0)) * 0.7);
-		P = mix(P, LJ, smoothstep(0.2, 0.6, ruina) * 0.85);
+		P = mix(P, LJ, smoothstep(0.2, 0.6, ruina) * 0.85 * (1.0 - pk));
+	}
+	if (pk > 0.0) {
+		vec3 J = mix(terra * 0.72, musgo_a * 1.15, smoothstep(0.35, 0.7, vnoise(wp.xz * 2.3)) * 0.7);
+		J *= 0.7 + 0.55 * vnoise(wp.xz * 11.0);
+		P = mix(P, J, pk * 0.85);
 	}
 	// ---------------- musgo em almofada: borda recortada, miolo mais claro em tufos, franja escura por fora
 	float br = (vnoise(wp.xz * 2.2 * det) - 0.5) * 0.45 + (vnoise(wp.xz * 8.0 * det) - 0.5) * 0.22;
