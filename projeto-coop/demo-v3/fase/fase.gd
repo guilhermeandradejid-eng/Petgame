@@ -518,7 +518,12 @@ func montar_ninho() -> void:
 const NinhoProc = preload("res://fase/ninho_proc.gd")
 const Acampamento = preload("res://fase/acampamento.gd")
 const Composicao = preload("res://fase/composicao.gd")
+const Interativos = preload("res://fase/interativos.gd")
+# v4: o cenário fere (estalactite que cai na luta da Poça): a frente de combate aplica em quem estiver no raio
+# (heróis: dano; inimigos: dano x 3)
+signal perigo_ambiente(pos: Vector3, raio: float, dano: float)
 var fogo_mat: ShaderMaterial        # a chama da fogueira do Pouso (o tempo anda em _poca_passo)
+var interativos = null              # urnas quebráveis e estalactites (fase/interativos.gd)
 var _ocupa_grade := {}              # célula de 2 m -> [[centro, raio]]: onde a vegetação não nasce (esta frente)
 
 func _ocupar(c: Vector2, r: float) -> void:
@@ -552,7 +557,9 @@ func _prepasso_composicao() -> void:
 func montar_composicao() -> void:
 	var t0 := Time.get_ticks_usec()
 	var r: Dictionary = Composicao.montar(self, ter, pc)
-	print("FASE v4 composição (cristais, estalagmites, Mata e Trilha) em %d ms" % ((Time.get_ticks_usec() - t0) / 1000))
+	interativos = Interativos.new()
+	obstaculos.merge(interativos.montar(self, ter, pc))
+	print("FASE v4 composição (cristais, estalagmites, Mata e Trilha, interativos) em %d ms" % ((Time.get_ticks_usec() - t0) / 1000))
 	obstaculos.merge(r.get("obstaculos", {}))
 	pocas_frias.append_array(r.get("pocas_frias", []))
 
@@ -751,6 +758,8 @@ func _poca_passo(dt: float) -> void:
 	agua_mat.set_shader_parameter("corrente_t", poca["corrente_t"])
 	if fogo_mat:
 		fogo_mat.set_shader_parameter("tempo", t)
+	if interativos != null and fase == "exploracao":
+		interativos.passo(dt)
 
 func mult_velocidade(heroi) -> float:
 	return float(D.PESADO["lento"]) if pesado["portador"] == heroi and heroi != null else 1.0
@@ -1177,6 +1186,7 @@ func estado_placas() -> Dictionary:
 # ------------------------------------------------------------------ segredo (golpe médio/pesado na parede rachada)
 # a frente de combate chama em todo golpe com área: forca 1 = leve, 2 = médio, 3 = pesado
 func golpe_em(p: Vector3, raio: float, forca := 2) -> void:
+	if interativos != null: interativos.golpe(p, raio, forca)   # v4: urnas quebráveis
 	if segredo_aberto_ or forca < 2:
 		return
 	if (Vector2(p.x, p.z) - D.PAREDE_SEGREDO["p"]).length() < raio + float(D.PAREDE_SEGREDO["r"]) + 0.3:

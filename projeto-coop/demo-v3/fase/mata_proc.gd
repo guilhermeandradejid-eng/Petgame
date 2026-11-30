@@ -104,8 +104,7 @@ static func montar(fase, ter, pc: bool) -> Dictionary:
 				var s := 1.0 if k % 2 == 0 else -1.0
 				var ini: Vector2 = a.lerp(b, rr.randf_range(0.15, 0.85)) + nrm * s * rr.randf_range(0.2, 1.4)
 				_racha(m, mb, ter, ini, (nrm * s + dv * rr.randf_range(-0.6, 0.6)).normalized(), rr.randf_range(1.6, 3.2), rr)
-			# postes tombados (os que o desabamento arrancou), fora do caminho
-			var poste := P.malha("poste2", {}, "mini")
+			# postes da guilda tombados (os que o desabamento arrancou), fora do caminho: na mesma malha (sem chamada)
 			for k in 2:
 				var i := 1 + k * 2
 				var a: Vector2 = volta[i]; var b: Vector2 = volta[i + 1]
@@ -113,14 +112,13 @@ static func montar(fase, ter, pc: bool) -> Dictionary:
 				var q: Vector2 = a.lerp(b, 0.45) + Vector2(-dv.y, dv.x) * (2.3 if k == 0 else -2.2)
 				if ter.d_andavel(q) > 0.8:
 					continue
-				var pi := P.inst(fase.no_de(an), poste, Vector3(q.x, float(ter.h(q)) + 0.05, q.y), atan2(dv.x, dv.y) + 0.4 * float(k), 1.0)
-				pi.rotation.x = deg_to_rad(76.0 + 6.0 * float(k))
+				_poste_caido(m, ter, q, atan2(dv.x, dv.y) + 0.6 + 0.9 * float(k), rr)
 		# ---- peças que contam história DENTRO do chão de jogo, perto da trilha (o que o jogador vê ao passar):
 		# troncos caídos, tocos com raízes, os restos de um aventureiro e, na Trilha, a carga da guilda espalhada
 		var hist := _pontos_historia(ter, an, rr, 5 if an == "mata" else 3)
 		for i in hist.size():
 			var p: Vector2 = hist[i]
-			var tipo: String = (["tronco", "toco", "aventureiro", "toco", "tronco"] if an == "mata" else ["carga", "tronco", "toco"])[i]
+			var tipo: String = (["aventureiro", "tronco", "toco", "toco", "tronco"] if an == "mata" else ["carga", "tronco", "toco"])[i]
 			match tipo:
 				"tronco":
 					var a := rr.randf() * TAU
@@ -163,6 +161,8 @@ static func montar(fase, ter, pc: bool) -> Dictionary:
 
 # lugares para as peças de história: dentro do andável, ao lado da trilha (2,3 a 4,5 m dela), longe dos baús,
 # sacos e pontos de entrada dos inimigos, e longe uns dos outros
+const PREFERIDOS := {"mata": [Vector2(-22.0, -9.6)]}
+
 static func _pontos_historia(ter, an: String, rr: RandomNumberGenerator, n: int) -> Array:
 	# amostra ao lado das trilhas da área (barato: poucas tentativas, sem varrer a área inteira)
 	var segs := []
@@ -174,6 +174,10 @@ static func _pontos_historia(ter, an: String, rr: RandomNumberGenerator, n: int)
 	var res := []
 	if segs.is_empty():
 		return res
+	# o primeiro lugar é escolhido a dedo (a entrada da Mata pela trilha do Pouso: o primeiro aviso do perigo)
+	for q in PREFERIDOS.get(an, []):
+		if ter.d_andavel(q) < -1.0 and _livre_de_jogo(q, 1.8):
+			res.append(q)
 	for k in 400:
 		if res.size() >= n:
 			break
@@ -260,6 +264,26 @@ static func _carga(m, ter, p: Vector2, rr: RandomNumberGenerator) -> void:
 		var t := p + Vector2(cos(a), sin(a)) * rr.randf_range(0.6, 1.3)
 		var bt := Basis(Vector3.UP, rr.randf() * TAU) * Basis(Vector3.RIGHT, rr.randf_range(-0.12, 0.12))
 		m.caixa(Vector3(t.x, float(ter.h(t)) + 0.02, t.y), bt * Basis.from_scale(Vector3(0.38, 0.015, 0.07)), Color(0.33, 0.22, 0.12, O.MADEIRA), 1.0, 0.35)
+
+# poste de lanterna da guilda arrancado: a haste deitada (a base quebrada ainda presa num toco), o braço e a
+# lanterna apagada caída ao lado
+static func _poste_caido(m, ter, q: Vector2, yaw: float, rr: RandomNumberGenerator) -> void:
+	var d := Vector3(cos(yaw), 0, sin(yaw))
+	var y0: float = ter.h(q)
+	var madeira := Color(0.2, 0.12, 0.065, O.MADEIRA)
+	var base := Vector3(q.x, y0 + 0.07, q.y)
+	var topo := base + d * 1.7 + Vector3(0, 0.04, 0)
+	m.tubo(PackedVector3Array([base, base.lerp(topo, 0.5), topo]), PackedFloat32Array([0.065, 0.06, 0.055]), 6, madeira, null, false, true)
+	# o toco quebrado que ficou no chão
+	var tq := base - d * 0.25
+	m.tubo(PackedVector3Array([Vector3(tq.x, y0 - 0.1, tq.z), Vector3(tq.x, y0 + 0.22, tq.z)]), PackedFloat32Array([0.07, 0.065]), 6, madeira, Color(0.3, 0.22, 0.13, O.MADEIRA), true, false)
+	# braço da lanterna (perpendicular, deitado) e a lanterna apagada
+	var lado := d.cross(Vector3.UP).normalized()
+	var b0 := topo - d * 0.08
+	m.tubo(PackedVector3Array([b0, b0 + lado * 0.38 + Vector3(0, 0.01, 0)]), PackedFloat32Array([0.03, 0.028]), 5, madeira, null, false, true)
+	m.xf = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.FORWARD, PI * 0.5), b0 + lado * 0.5 + Vector3(0, 0.07, 0))
+	m.torno([Vector2(0.06, -0.1), Vector2(0.075, -0.07), Vector2(0.07, 0.08), Vector2(0.035, 0.13)], 8, Color(0.15, 0.15, 0.17, O.METAL), Callable(), Callable(), true, true)
+	m.xf = Transform3D.IDENTITY
 
 # tronco caído: tora levemente torta com caroços, a base cortada (anéis), a ponta quebrada em lascas e tocos
 static func _tronco(m, ter, p: Vector2, tg: Vector2, L: float, rad: float, rr: RandomNumberGenerator) -> bool:
